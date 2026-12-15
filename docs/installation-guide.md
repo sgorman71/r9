@@ -2,13 +2,15 @@
 
 > **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save the [recovery instructions](advanced-installation.md#return-to-slot-a) before starting.
 
-**You need a copy of the guided test kit (`r9-a12-kit.zip`) to follow these steps.** There is no public kit download yet. GitHub’s **Download ZIP** contains source code and lacks the boot images and apps. If you don’t have the kit, stop here. Developers can [build the apps and kernel from source](https://github.com/sgorman71/r9/blob/main/docs/developer-guide.md).
+**[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
+
+If you already extracted this kit, use the files you have. The **Source code** downloads on GitHub lack the apps and boot images.
 
 ## 1. Which version do you have?
 
-**On your R9**, open **Settings → About device** and look for **Android version**.
+**On your R9**, open **Settings → About device** and look for **Android version**. If Settings is missing from your home screen, swipe down twice from the top and look for the gear. With USB debugging already authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works).
 
-The R9 stores two system installations in areas called slots A and B. Both share your personal data. This procedure keeps A as a possible fallback and replaces software on B. The script checks which slot is running, but it cannot tell what’s installed on the other one.
+The R9 stores two system installations in areas called slots A and B. Both share your personal data. This procedure keeps A as a possible fallback and replaces software on B. You won’t see the slot letter in About device. If you know the firmware history, follow the row for your Android version. The script checks the active slot, build and bootloader before asking for `CHECK`. It cannot identify the software on the other slot.
 
 | Starting point | Follow these steps |
 |---|---|
@@ -16,6 +18,11 @@ The R9 stores two system installations in areas called slots A and B. Both share
 | FiiO’s original November 5 Android 12 beta on B, with Android 10 1.0.6 preserved on A | Follow steps 2 and 3, skip step 4, then continue at step 5. |
 | RGB kernel already installed | [Update just the apps](advanced-installation.md#7-install-and-test-the-apps). |
 | Locked bootloader, different firmware or unsure what’s on either slot | **Stop.** Read [how the slots work](advanced-installation.md#what-happens-to-the-two-slots). Don’t guess or switch slots. |
+
+**What to expect on your computer**
+
+- **Android 10** — `CHECK` → `COPY` → upgrade on the R9 → reopen the script → `CHECK` → `FLASH` → `APPS`.
+- **Android 12** — `CHECK` → `FLASH` → `APPS`.
 
 **Before continuing**, back up files, playlists, EQ presets and app settings off the R9. Keep the matching original firmware and boot images. Connect reliable power, pause playback and turn down your amplifier.
 
@@ -46,21 +53,20 @@ r9-a12-kit/
 
 1. In **Settings → About device**, tap **Build number** repeatedly until developer mode is enabled.
 2. Open **Settings → System → Developer options** and turn on **USB debugging**.
-3. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
+3. **Already on Android 12?** Open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
+4. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
 
 ## 3. Open the installation script on your computer
-
-**If the R9 is running Android 12**, first open Settings, Equalizer and FiiO Music. Test playback through your usual output. [If an app crashes, stop here](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Pause playback and turn down the amplifier again.
 
 Open **r9-a12-kit → scripts**. Follow only the row for your computer.
 
 | Computer | What to do |
 |---|---|
-| Windows | Install [Git for Windows](https://gitforwindows.org/) with its default location if needed. Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
+| Windows | Install [Git for Windows](https://gitforwindows.org/) with its default location if needed. If the files all say **install**, enable **File name extensions** in File Explorer’s **View** menu (under **Show** on Windows 11). Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
 | Mac | Double-click **install.command**. If it won’t open, open **Applications → Utilities → Terminal**. Type `bash`, press **Space**, drag **install.sh** into that window and press **Return**. |
 | Linux | Right-click an empty area in the **scripts** folder and choose **Open in Terminal**. Type `bash install.sh` and press **Enter**. |
 
-**Keep the text window on your computer open.** This is the terminal. It shows progress and asks you to confirm each action. For example, when you see this line, type just `CHECK` in that same window and press **Enter** (**Return** on a Mac).
+**Keep the text window on your computer open.** This is the terminal. It shows progress and asks you to confirm each action. Read the summary first. Expect **Android 10 on A** or **Android 12 on B**. If the prompts differ or you cannot confirm the slot history, press **Enter** alone at the prompt to stop. Otherwise, when you see this line, type just `CHECK` in that same window and press **Enter** (**Return** on a Mac).
 
 ```text
 Type CHECK here and press Enter to continue, or press Enter alone to stop:
@@ -73,8 +79,9 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 1. **R9** — The script checks both slots and restarts Android automatically. Unlock the screen and tap **Allow** if asked.
 2. **Computer** — When the same window asks for `COPY`, type `COPY` and press **Enter**. Wait for **Ready**. The script has checked and copied the ZIP. It has not started the upgrade. You can close this window now.
 3. **R9** — Open **Technical Support → Firmware Upgrade → Local upgrade → Internal Storage → Download**. **Selecting the ZIP starts the upgrade immediately and replaces slot B.** Tap **R9-A12beta-20241105.zip**. Keep power connected and wait for the R9 to restart on its own.
-4. **R9** — Unlock the screen and confirm **Settings → About device** shows Android 12. If you still see Android 10, stop.
-5. **Computer and R9** — [Repeat step 3](#3-open-the-installation-script-on-your-computer), including the Android 12 audio check. Open the same script in **scripts** and enter `CHECK` when prompted.
+4. **R9** — Unlock the screen and confirm **Settings → About device** shows Android 12. If you still see Android 10, stop. If USB debugging prompts you again, tap **Allow** for your computer.
+5. **R9** — Before changing anything else, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
+6. **Computer** — [Reopen the same installation script](#3-open-the-installation-script-on-your-computer). Type `CHECK` when prompted and press **Enter**.
 
 ## 5. Install RGB on Android 12
 

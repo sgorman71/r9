@@ -29,6 +29,10 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 
 ## Get started
 
+**[Download the guided test kit (ZIP, 32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
+
+The guided scripts have only been tested with simulated devices. The manual installation worked on one R9. GitHub’s source ZIP does not contain the apps or boot images.
+
 **[Start with the step-by-step installation guide](docs/installation-guide.md).** Check which version of Android is on your R9 before opening any files. Owners starting on Android 10 use the installation script twice, first to prepare FiiO’s upgrade and then to install RGB. Owners already on the supported stock Android 12 beta use it once.
 
 - **On your computer**, open the extracted kit’s **scripts** folder. The guide shows which file to open on Windows, Mac or Linux. Type each confirmation word in the text window on your computer only when it asks. Press **Enter** (Mac **Return**) after each one.

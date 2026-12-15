@@ -227,9 +227,13 @@ Require `b` and `no`. Run `fastboot reboot`. Repeat the step 3 boot check and co
 
 ## 7. Install and test the apps
 
-For app-only recovery after the guided flash, first confirm the expected Android 12 build and slot B. From the extracted kit folder run the command below in Bash with Platform Tools on PATH. On Windows use Git Bash with `export MSYS_NO_PATHCONV=1`. Never repeat the flash to resolve an APK error.
+**If you used the guided kit** and only the apps failed, confirm the R9 is running the expected Android 12 beta on B. Unlock it and approve USB debugging. On your computer, open Terminal (Git Bash on Windows), type `cd` followed by a space, drag the extracted **r9-a12-kit** folder into the window and press Enter. Run this line from that folder, which contains both **platform-tools** and **scripts**.
 
-Once Android is running and USB debugging is authorized, run this from `r9-install`.
+```sh
+PATH="$PWD/platform-tools:$PATH" MSYS_NO_PATHCONV=1 bash scripts/install-apps.sh
+```
+
+**If you followed the manual Mac steps**, run this from `r9-install` once Android is running and USB debugging is authorized.
 
 ```sh
 bash scripts/install-apps.sh
