@@ -29,9 +29,17 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 
 ## Get started
 
-1. **[Choose your starting point](docs/installation-guide.md).** On Android 10, use FiiO’s local upgrade first. Already on the supported stock Android 12 beta? Skip the upgrade. The guided kit checks your R9 before flashing and installing the apps. See the [manual walkthrough](docs/advanced-installation.md) for individual commands and recovery.
-2. **Verify the knob.** Open RGB Lab and tap **Verify → Test pink**. Confirm only if the knob turns pink and the strip stays unchanged.
-3. **Follow your player.** Start a track with artwork. In **Now Playing**, enable notification access if you accept Android’s broad permission. Check the cover, select **Knob**, **Strip** or **Both**, then tap **Auto off** to turn it on. Switch albums to test it.
+**[Start with the step-by-step installation guide](docs/installation-guide.md).** Check which version of Android is on your R9 before opening any files. Owners starting on Android 10 use the installation script twice, first to prepare FiiO’s upgrade and then to install RGB. Owners already on the supported stock Android 12 beta use it once.
+
+- **On your computer**, open the extracted kit’s **scripts** folder. The guide shows which file to open on Windows, Mac or Linux. Type each confirmation word in the text window on your computer only when it asks. Press **Enter** (Mac **Return**) after each one.
+- **On your R9**, follow the guide to approve USB access, install FiiO’s beta if needed and test the lights. Leave the recovery menu alone while the script runs.
+
+Already installed the RGB kernel? [Install or update just the apps](docs/advanced-installation.md#7-install-and-test-the-apps).
+
+### After installation
+
+1. **Verify the knob.** Open RGB Lab and tap **Verify → Test pink**. Confirm only if the knob turns pink and the strip stays unchanged.
+2. **Follow your player.** Start a track with artwork. In **Now Playing**, enable notification access if you accept Android’s broad permission. Check the cover, select **Knob**, **Strip** or **Both**, then tap **Auto off** to turn it on. Switch albums to test it.
 
 ## Common questions
 

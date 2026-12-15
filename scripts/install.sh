@@ -10,7 +10,7 @@ trap 'if (( $? != 0 )); then echo "Stopped while $stage. Keep power connected. S
 stop() { echo "$*" >&2; exit 1; }
 confirm() {
     local answer
-    read -r -p "Type $1 to continue, or press Enter to stop: " answer
+    read -r -p "Type $1 here and press Enter to continue, or press Enter alone to stop: " answer
     [[ "$answer" == "$1" ]] || stop "Cancelled."
 }
 for tool in adb fastboot; do
@@ -78,7 +78,7 @@ else
     echo "Confirm Settings, Equalizer and audio work. If RGB is already installed, stop here."
 fi
 echo "The script cannot prove slot history. Confirm backups and recovery access. Pause and mute audio."
-echo "The R9 will restart into recovery Fastboot to check both slots. Leave the menu alone."
+echo "The R9 will restart to check both slots. Leave the recovery menu alone. Keep this window open."
 confirm CHECK
 check_android
 stage="checking recovery Fastboot"
@@ -158,7 +158,7 @@ if [[ $slot == a ]]; then
     [[ ${sum%% *} == "$digest" ]] || stop "Wrong ZIP on the R9. Do not start the update."
     check_android
     echo "Ready. Selecting $zip in Local upgrade replaces B immediately."
-    echo "Follow the guide, check stock audio after the update, then run this launcher again."
+    echo "Follow the guide, check stock audio after the update, then reopen the installation script on your computer."
 else
     stage="installing apps. Do not flash again for an app error"
     echo "Android 12 booted on B. Install RGB Lab and the Settings shortcut if missing?"
