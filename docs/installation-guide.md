@@ -80,7 +80,7 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 
 ## 4. Update R9 slot B from Android 10 to Android 12
 
-**Already running the supported Android 12 beta?** Skip to [step 5](#5-install-rgb-app-on-android-12).
+**Already running the supported Android 12 beta?** Skip to [step 5](#5-flash-modified-android-12-kernel-and-install-rgb-lab-apk).
 
 1. **R9** — The script checks both slots and restarts Android automatically. Unlock the screen and tap **Allow** if asked.
 2. **Computer** — When the same window asks for `COPY`, type `COPY` and press **Enter**. Wait for **Ready**. The script has checked and copied the ZIP. It has not started the upgrade. You can close this window now.
@@ -89,7 +89,7 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 5. **R9** — Before changing anything else, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
 6. **Computer** — [Reopen the same installation script](#3-check-your-r9-before-installation). Type `CHECK` when prompted and press **Enter**.
 
-## 5. Install RGB App on Android 12
+## 5. Flash Modified Android 12 kernel and Install RGB Lab APK
 
 RGB Lab needs a modified kernel to control the lights. The script first flashes that kernel to slot B, then installs the app after the R9 restarts.
 
