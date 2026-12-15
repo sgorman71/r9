@@ -30,7 +30,7 @@ The R9 stores two system installations in areas called slots A and B. Both share
 
 **On your computer**
 
-1. Extract **r9-a12-kit.zip** into a new folder called **r9-a12-kit**.
+1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
 2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
 3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract that ZIP too. Move the **platform-tools** folder into **r9-a12-kit**, alongside **scripts**.
 4. **Android 10 only** — Download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**. Leave this ZIP unopened. Keep its original name. Check the R9 has space for the 1.19 GB file and the update.
