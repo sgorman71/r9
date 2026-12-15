@@ -29,16 +29,16 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import java.io.File;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class Lab extends Activity {
     private static final int PALE = 0xff9df1d5, INK = 0xff101216, PANEL = 0xff23272f,
             MUTED = 0xffb2bac6, WHITE = 0xfff5f7fb;
-    private final Lights lights = new Lights(new File("/sys/devices/platform/leds_common_module"));
+    private final Lights lights = Now.lights;
     private final ExecutorService images = Executors.newSingleThreadExecutor();
-    private final Output output = new Output(lights::write);
+    private final Output output = Now.output;
     private final Button[] tabs = new Button[3], pairButtons = new Button[2], sampleButtons = new Button[3];
     private final ScrollView[] pages = new ScrollView[3];
     private final int[] pair = {0xff69b4,0x40e0d0};
@@ -60,7 +60,6 @@ public final class Lab extends Activity {
     private EditText hex;
     private Lights.Zone target = Lights.Zone.KNOB;
     private int color = 0xff69b4;
-    private boolean verified;
     private int sequence;
 
     private int dp(int n) {
@@ -148,14 +147,14 @@ public final class Lab extends Activity {
 
     private void footer(boolean busy) {
         sending = busy;
-        stop.setText(busy ? "Stop" : verified ? "Ready" : "Verify");
-        stop.setEnabled(busy || !verified);
-        stop.setTextColor(busy ? 0xffff949a : verified ? MUTED : PALE);
+        stop.setText(busy ? "Stop" : Now.verified ? "Ready" : "Verify");
+        stop.setEnabled(busy || !Now.verified);
+        stop.setTextColor(busy ? 0xffff949a : Now.verified ? MUTED : PALE);
     }
 
     private void halt() {
         sequence++;
-        output.stop();
+        if (sending) output.stop();
         if (stop != null && sending) {
             footer(false);
             status.setText("Stopped");
@@ -163,6 +162,7 @@ public final class Lab extends Activity {
     }
 
     private void send(Lights.Zone zone, int left, int right, int ms, int test, boolean probe) {
+        if (Now.connected != null) Now.connected.manual();
         int request = ++sequence;
         footer(true);
         status.setText(test >= 0 ? Colors.TESTS[test] : "Sending…");
@@ -181,7 +181,7 @@ public final class Lab extends Activity {
                 new AlertDialog.Builder(this).setTitle("Is the knob pink?")
                     .setMessage("Confirm only if you saw pink. For Rainbow or no change use factory presets.")
                     .setPositiveButton("Yes, pink", (d,w) -> {
-                        verified = true;
+                        Now.verified = true;
                         footer(false);
                         status.setText("RGB enabled · Knob pink");
                     }).setNegativeButton("No", (d,w) -> status.setText("Use factory presets")).show();
@@ -194,12 +194,12 @@ public final class Lab extends Activity {
     }
 
     private void apply() {
-        if (!verified) { confirm(); return; }
+        if (!Now.verified) { confirm(); return; }
         send(target, Lights.rgb(color), Lights.rgb(color), fade, -1, false);
     }
 
     private void live(boolean released) {
-        if (verified) send(target, Lights.rgb(color), Lights.rgb(color), 0, -1, false);
+        if (Now.verified) send(target, Lights.rgb(color), Lights.rgb(color), 0, -1, false);
         else if (released) confirm();
     }
 
@@ -272,6 +272,7 @@ public final class Lab extends Activity {
                     pair[1] = Lights.parse(parts[1]);
                     refreshPair();
                     showTab(1);
+                    localMode(true);
                     status.setText("Preview · " + pairApply.getText());
                 }
             }).setNegativeButton("Close",null).show();
@@ -307,7 +308,7 @@ public final class Lab extends Activity {
     }
 
     private void applyPair() {
-        if (!verified) { confirm(); return; }
+        if (!Now.verified) { confirm(); return; }
         send(target, Lights.rgb(pair[0]), Lights.rgb(pair[1]), fade, -1, false);
     }
 
@@ -413,7 +414,166 @@ public final class Lab extends Activity {
         add(line, values[i], 34, 0);
     }
 
+    private LinearLayout livePanel;
+    private TextView track, detail, playerName, liveStatus;
+    private ImageView liveCover;
+    private Button access, automatic, liveApply;
+    private final Button[] roles = new Button[2];
+    private final String[] roleKeys = {"knobRole","stripRole"};
+    private final Now.Observer observer = this::updateLive;
+
+    private void accessSettings() {
+        new AlertDialog.Builder(this).setTitle("Notification access")
+            .setMessage("Android grants broad notification access. RGB Lab uses the playing media session and its matching media notification for artwork. No history is saved. Enable RGB Lab in Settings, then come back.")
+            .setPositiveButton("Open settings", (d,w) -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+                catch (ActivityNotFoundException e) { status.setText("Open notification access in Settings"); }
+            }).setNegativeButton("Cancel",null).show();
+    }
+
+    private void nowPage() {
+        livePanel = root;
+        access = button("Enable notification access", v -> accessSettings());
+        root.addView(access,new LinearLayout.LayoutParams(-1,dp(48)));
+        playerName = label("",13,PALE);
+        playerName.setMaxLines(1);
+        add(row(32,0),playerName,0,0);
+        liveCover = new ImageView(this);
+        liveCover.setContentDescription("Current cover");
+        liveCover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        liveCover.setBackground(shape(PANEL,14));
+        add(row(150,0),liveCover,0,0);
+        track = label("",17,WHITE);
+        track.setTypeface(Typeface.DEFAULT_BOLD);
+        detail = label("",13,MUTED);
+        for (TextView t : new TextView[]{track,detail}) {
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
+        add(row(26,5),track,0,0);
+        add(row(22,0),detail,0,0);
+        LinearLayout mapping = row(54,6);
+        for (int i=0;i<2;i++) {
+            int index=i;
+            roles[i] = button("", v -> new AlertDialog.Builder(this)
+                .setTitle(index == 0 ? "Knob palette" : "Strip palette")
+                .setItems(sampleNames, (d,j) -> {
+                    prefs.edit().putInt(roleKeys[index],j).apply();
+                    updateLive();
+                    status.setText("Apply now or wait for a track");
+                }).setNegativeButton("Cancel",null).show());
+            roles[i].setTextSize(13);
+            add(mapping,roles[i],0,i*6);
+        }
+        LinearLayout actions = row(45,7);
+        automatic = button("Auto off", v -> {
+            Now n = Now.connected;
+            if (n == null) { accessSettings(); return; }
+            if (!Now.verified && !n.automatic) { confirm(); return; }
+            if (!n.automatic) halt();
+            n.toggle(!n.automatic);
+            status.setText(n.automatic ? "Following playback" : "Auto off");
+        });
+        liveApply = button("Apply now", v -> {
+            Now n = Now.connected;
+            if (n == null || n.palette == null) return;
+            if (!Now.verified) { confirm(); return; }
+            int[] cmds = Playback.choose(n.palette,role(0),role(1));
+            send(target,cmds[0],cmds[1],fade,-1,false);
+        });
+        add(actions,automatic,0,0);
+        add(actions,liveApply,0,6);
+        liveStatus = label("",12,MUTED);
+        root.addView(liveStatus);
+    }
+
+    private int role(int i) { return prefs.getInt(roleKeys[i], i==0 ? 1 : 0); }
+
+    private void updateLive() {
+        if (livePanel == null) return;
+        Now n = Now.connected;
+        boolean enabled = Now.granted(this);
+        if (!enabled) n = null;
+        boolean playing = n != null && !n.player.isEmpty();
+        boolean ready = playing && n.palette != null;
+        boolean on = n != null && n.automatic;
+        access.setVisibility(n == null ? View.VISIBLE : View.GONE);
+        access.setText(enabled ? "Reconnect in Settings" : "Enable notification access");
+        String name = "";
+        if (playing) {
+            name = n.player;
+            try { name = getPackageManager().getApplicationLabel(
+                    getPackageManager().getApplicationInfo(name,0)).toString(); }
+            catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        }
+        playerName.setText(playing ? name + "   /   " + n.source : "NOW PLAYING");
+        liveCover.setImageBitmap(ready ? n.image : null);
+        ((View)liveCover.getParent()).setVisibility(ready ? View.VISIBLE : View.GONE);
+        track.setText(!playing ? "No active player" : n.title.isEmpty() ? "Playing" : n.title);
+        detail.setText(playing ? n.artist + (n.album.isEmpty() ? "" : "  ·  " + n.album) :
+                n == null ? "Allow access to see cover art" : "Start music in a player");
+        for (int i=0;i<2;i++) {
+            int k = role(i);
+            int c = ready ? n.palette[k] : 0;
+            roles[i].setText((i==0 ? "Knob · " : "Strip · ") + sampleNames[k]
+                    + (ready ? "\n#" + Lights.hex(c) : ""));
+            roles[i].setBackground(shape(ready ? 0xff000000 | c : PANEL,12));
+            roles[i].setTextColor(ready ? contrast(c) : WHITE);
+        }
+        automatic.setText(on ? "Auto on" : "Auto off");
+        automatic.setTextColor(on ? INK : WHITE);
+        automatic.setBackground(shape(on ? PALE : PANEL,12));
+        liveApply.setEnabled(ready);
+        liveApply.setTextColor(ready ? WHITE : MUTED);
+        liveStatus.setText(on && !n.result.isEmpty() ? n.result : "Tap a zone color to change its palette");
+        if (n != null && n.writing && sending) {
+            sequence++;
+            footer(false);
+            status.setText("Following playback");
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (livePanel == null) return;
+        Now.observer = observer;
+        updateLive();
+    }
+
+    @Override protected void onStop() {
+        if (Now.observer == observer) Now.observer = null;
+        if (liveCover != null) {
+            liveCover.setImageDrawable(null);
+            track.setText("");
+            detail.setText("");
+        }
+        super.onStop();
+    }
+
+    private LinearLayout localPanel;
+    private Button mode;
+
+    private void localMode(boolean local) {
+        livePanel.setVisibility(local ? View.GONE : View.VISIBLE);
+        localPanel.setVisibility(local ? View.VISIBLE : View.GONE);
+        mode.setText(local ? "Back to Now Playing" : "Manual artwork & saved pairs");
+        pages[1].scrollTo(0,0);
+    }
+
     private void artPage() {
+        LinearLayout parent = root;
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        parent.addView(root);
+        nowPage();
+        root = parent;
+        mode = button("",v -> localMode(livePanel.getVisibility()==View.VISIBLE));
+        add(row(42,6),mode,0,0);
+        localPanel = new LinearLayout(this);
+        localPanel.setOrientation(LinearLayout.VERTICAL);
+        parent.addView(localPanel);
+        root = localPanel;
+        localMode(false);
         add(row(44,6),button("Choose local artwork",v -> pickImage()),0,0);
         cover = new ImageView(this);
         cover.setContentDescription("Artwork preview");
@@ -462,7 +622,7 @@ public final class Lab extends Activity {
             for (int j=0;j<2;j++) {
                 int id = i+j;
                 Button option = button(Colors.TESTS[id],v -> {
-                    if (!verified) { confirm(); return; }
+                    if (!Now.verified) { confirm(); return; }
                     send(target,0,0,8000,id,false);
                 });
                 option.setTextSize(13);
@@ -478,7 +638,7 @@ public final class Lab extends Activity {
         halt();
         new AlertDialog.Builder(this).setTitle("Light access")
             .setMessage(lights.diagnostics()+"\n\n"+Build.MODEL+"  ·  Android "+Build.VERSION.RELEASE
-                +"\n"+Build.VERSION.INCREMENTAL+"\n\n"+(verified ? "Pink confirmed." : "RGB unconfirmed.")
+                +"\n"+Build.VERSION.INCREMENTAL+"\n\n"+(Now.verified ? "Pink confirmed." : "RGB unconfirmed.")
                 +" Sent means the driver accepted a write. The LEDs have no color readback.")
             .setPositiveButton("Close",null).setNeutralButton("Test pink",(d,w) -> confirm()).show();
     }
@@ -571,10 +731,11 @@ public final class Lab extends Activity {
         setFade(prefs.getInt("fade",0));
         add(head,fadeButton,94,0);
         LinearLayout nav = row(42,0);
-        String[] names = {"Colors","Artwork","Lab"};
+        String[] names = {"Colors","Now Playing","Lab"};
         for (int i=0;i<3;i++) {
             int index = i;
             tabs[i] = button(names[i],v -> showTab(index));
+            tabs[i].setTextSize(13);
             add(nav,tabs[i],0,0);
         }
         LinearLayout controls = row(42,6);
@@ -597,9 +758,10 @@ public final class Lab extends Activity {
         LinearLayout footer = row(48,4);
         status = label("Verify RGB to begin",12,MUTED);
         add(footer,status,0,0);
+        if (Now.verified) status.setText("RGB enabled");
         stop = button("Verify",v -> {
             if (sending) halt();
-            else if (!verified) confirm();
+            else if (!Now.verified) confirm();
         });
         footer(false);
         add(footer,stop,65,6);
@@ -612,7 +774,7 @@ public final class Lab extends Activity {
         root = shell;
         select(Lights.Zone.valueOf(prefs.getString("zone","KNOB")));
         render(prefs.getInt("color",0xff69b4));
-        showTab(0);
+        showTab(1);
     }
 
     @Override protected void onPause() {
@@ -624,7 +786,7 @@ public final class Lab extends Activity {
     @Override protected void onDestroy() {
         loadId++;
         images.shutdownNow();
-        output.close();
+        halt();
         super.onDestroy();
     }
 }

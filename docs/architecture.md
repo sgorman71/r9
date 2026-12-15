@@ -1,6 +1,6 @@
 # Lighting architecture
 
-Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. [RGB Lab](../app/README.md) selects one or both zones for manual input. Local album cover import is manual. Symfonium playback integration is pending.
+Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. [RGB Lab](../app/README.md) selects one or both zones for manual input. Local album cover import is optional. Now Playing follows Android media sessions.
 
 ## Encoder contract
 
@@ -24,7 +24,7 @@ The [shared simulator](../tests/simulator.py) decodes the actual image, models t
 
 ## Ownership
 
-Last writer wins. In the planned automation, a track change triggers a write only for enabled zones. A subsequent FiiO command may override it. Disabling automation stops future writes. Investigate actual conflicts before adding background behavior.
+Last writer wins. In Auto mode, a track change triggers a write only for enabled zones. A subsequent FiiO command may override it. Disabling automation stops future writes. Investigate actual conflicts before adding background behavior.
 
 ## RGB Lab 0.2
 
@@ -33,3 +33,12 @@ Last writer wins. In the planned automation, a track change triggers a write onl
 Android's document picker grants access to the selected image. The app requests local content and decodes an sRGB preview up to 320 pixels on its longest side off the UI thread. It ignores pixels below half opacity. Dominant is the average of the largest 4-bit-per-channel bin. Vibrant weights chroma by the square root of the bin count. Opposite rotates the dominant hue by 180 degrees, so gray stays gray. The algorithm deliberately allows duplicate colors for monochrome artwork.
 
 [Output](../app/src/Output.java) serializes writes on one worker. A new generation invalidates old frames. Each frame updates only the selected zones, sequentially. A fade starts from the last known app color and uses elapsed time. The worker waits at least 100 ms after writing a frame, skips repeated colors within a sequence and stops a sequence on a reported write failure. Stop cannot undo an in-flight write.
+
+
+## RGB Lab 0.3 playback
+
+Android binds [Now](../app/src/Now.java) as a notification listener after the user grants access. The listener watches session membership, metadata, playback state and matching media notification changes. It chooses the first playing controller in Android priority order and ignores paused sessions. No package allowlist or polling is needed.
+
+The service checks embedded album art, track art and display icon in order. If unavailable it checks the playing package and session token, plus matching title when available, before loading a notification bitmap. It does not fetch remote artwork. Image scaling and palette analysis run off the UI thread. A 200 ms debounce coalesces callbacks. [Playback](../app/src/Playback.java) invalidates old work on each selection and deduplicates by track and pixel hash. Manual writes suppress automatic updates for the current playback identity. A new track, player switch, resume after pause or explicit re-enable can trigger another write.
+
+The activity and service share one output worker and RGB verification state for the process. Auto is opt-in. Session changes cancel pending automatic frames. Only selected zones receive output. App preferences store zone mappings rather than a track history.

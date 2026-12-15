@@ -1,18 +1,30 @@
-# RGB Lab 0.2
+# RGB Lab 0.3
 
-A foreground lighting diagnostic for the FiiO R9. The app requests no Android permissions and uses no ADB process, root helper, network or background service. It writes decimal commands directly to the two existing sysfs files from an ordinary app account. The app does not modify firmware or FiiO's saved preferences.
+RGB Lab reads Android media sessions and drives the R9's two LED controls from an ordinary app account. It needs the dynamic RGB driver for custom colors. It has no Internet permission and uses no ADB process or root helper. It does not modify firmware or FiiO's saved preferences.
 
-## Try it
+## Now Playing
 
-1. Tap **Verify → Test pink**. Confirm only if the knob turns pink. The test changes only the knob. It runs once per activity because a stock kernel can have the same Android build ID. On stock firmware the test may trigger Rainbow. Factory presets work without confirmation.
-2. Choose **Knob**, **Strip** or **Both**. Switching zones or tabs cancels pending output and sends no new color.
+1. Start a track with cover art. In **Now Playing**, choose **Enable notification access** and open Android settings. This optional grant lets Android send the app notifications from across the device. Only enable it if you accept that scope. Manual lighting still works without access.
+2. Return to the app. Check the player, cover and track. A **Media session** label indicates embedded artwork. **Media notification** means the app used the matched playback notification's bitmap. Both sources depend on what the player publishes.
+3. Verify the knob as described below. Choose **Knob**, **Strip** or **Both**. Tap the color beneath each zone to assign Dominant, Vibrant or Opposite. Default roles are Vibrant for the knob and Dominant for the strip. Dark covers can yield a nearly black dominant color.
+4. **Apply now** sends the selected colors once. **Auto off** enables automatic lighting and applies the current artwork if available. Role and zone edits take effect on the next qualifying playback event or explicit Apply. **Auto on** turns automation off.
+5. When enabled, automation can run outside the activity. Pause, missing artwork or loss of access leaves the last color in place. Turning Auto off does not revoke Android access. To revoke it, disable RGB Lab in Android's Notification access settings. The service clears its playback state on disconnection. After reconnection check Auto again.
+
+## Privacy and limits
+
+Android grants broad notification visibility. RGB Lab filters by the current playing package and media session token before using a notification title and bitmap for fallback. Artwork and track information stay in memory. The app keeps no listening history. Zone, color mapping, fade and manually saved color preferences stay in private app storage. A new app process starts with automatic lighting off and requires another visual check. Android 12 playback is unverified.
+
+## Manual controls
+
+1. Tap **Verify → Test pink**. Confirm only if the knob turns pink. The test changes only the knob. It runs once per app process because a stock kernel can have the same Android build ID. On stock firmware the test may trigger Rainbow. Factory presets work without confirmation.
+2. Choose **Knob**, **Strip** or **Both**. Switching zones or tabs cancels pending manual output and sends no new color.
 3. **Colors** supports dragging the hue/saturation wheel and the Level and RGB sliders. Scroll for hex input, Apply and factory presets. Level changes RGB value, leaving the hardware brightness setting alone. The preview shows the requested color. LED color readback is unavailable.
 4. Tap **Instant** to set a fade of 0–5 seconds. Swatches, Apply and artwork use the selected duration. Drags, tests and factory presets use direct updates. Fades use the last color sent by the app for each zone. The first write to an unknown zone is immediate. External changes may leave the starting estimate stale.
-5. **Artwork** opens the Android document picker for a local image. Choose **Both** to send two different colors. Tap the knob or strip preview to assign a palette color, the Colors preview or the other zone's color. Apply sends only to the selected zones. Selecting a file never writes to the lights.
+5. **Now Playing → Manual artwork & saved pairs → Choose local artwork** opens the Android document picker for a local image. Choose **Both** to send two different colors. Tap the knob or strip preview to assign a palette color, the Colors preview or the other zone's color. Apply sends only to the selected zones. Selecting a file never writes to the lights.
 6. **Save color** and **Save pair** share a list of up to 12 unique entries, newest first. Saving a thirteenth evicts the oldest. Loading an entry only previews it. Zone, fade, last preview and favorites are stored privately on the R9. Artwork and file locations are not saved.
 7. **Lab** provides eight-second visual checks for hue, grayscale, individual channels, near-black levels, white balance and the lime/warm-white mismatch. These are visual tests, without automatic correction. **Stop** cancels pending frames and holds the last sent color. An in-progress hardware write can finish. Open Diagnostics to inspect build and file access.
 
-The app does not poll or restore colors on exit. It stops sending when paused. FiiO may overwrite any command. Symfonium playback monitoring is outside this version.
+The app does not poll or restore colors on exit. Manual sweeps stop when the activity pauses. FiiO may overwrite any command. RGB Lab does not continually reassert the artwork color.
 
 Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. Android 12 operation is unverified.
 
@@ -29,10 +41,13 @@ bash scripts/build-lab.sh --test
 bash scripts/build-lab.sh
 ```
 
-The test mode runs host tests against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
+The test mode checks media event handling, color selection, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
 
 On first full build the script creates a local development signing key and a random password file in LAB_KEYS. Keep this directory private and reuse it for updates to the same installation. Do not distribute those files. The APK is for development testing.
 
 ## Acceptance check
 
 After installation, disconnect the USB data cable. Verify pink on the knob alone, turquoise on the strip alone, lavender on both and then a factory preset. Confirm the unselected zone stays unchanged at each single-zone step. Record the build ID, physical observations and any errors. See [hardware findings](../docs/hardware-findings.md).
+
+
+For live playback, test two players separately, a paused player alongside a playing one, different covers while the app is in the background, screen-off behavior and revocation of notification access. Player support depends on usable metadata. A successful write is not physical LED readback.

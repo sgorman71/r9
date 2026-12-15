@@ -1,8 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.sgorman71.rgblab" android:versionCode="2" android:versionName="0.2">
+    package="io.github.sgorman71.rgblab" android:versionCode="3" android:versionName="0.3">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <application android:label="RGB Lab" android:icon="@drawable/launcher"
         android:allowBackup="false" android:theme="@style/Lab">
+        <service android:name=".Now" android:exported="false"
+            android:label="RGB Lab" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <activity android:name=".Lab" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

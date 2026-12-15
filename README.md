@@ -1,6 +1,8 @@
 # FiiO R9 RGB lighting
 
-The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** [RGB Lab 0.2](app/README.md) adds a color wheel, saved colors and pairs, local artwork palettes, fades and visual tests. Version 0.1 established standalone access with USB disconnected. Live Symfonium playback integration remains pending.
+[RGB Lab 0.3](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. **The Android 12 beta port has passed offline tests only.**
+
+Start in **Now Playing**, grant notification access if desired, verify pink and turn on Auto. A compatible RGB kernel is required for custom colors. Other players must expose usable artwork through Android. See the [app guide](app/README.md) for controls and privacy details.
 
 ## Reproduce the offline builds
 
@@ -45,7 +47,7 @@ The stock mapping observed on both zones is 0 red, 1 blue, 2 cyan, 3 purple, 4 y
 
 On the **dynamic build only**, encode channels from 0 to 255 as `0x01000000 | (R << 16) | (G << 8) | B` and send the resulting integer as decimal text. The high byte is a tag. For example, `#123456` becomes `17970262`. Tagged black is `16777216`. Plain zero still selects red. Do not assume stock firmware supports custom colors.
 
-RGB Lab writes directly from its Android app account. After the knob-only confirmation test it writes to the selected zones on user input. The last accepted command wins, including commands from FiiO. Symfonium automation is pending.
+RGB Lab writes directly from its Android app account. After the knob-only confirmation test it writes to the selected zones on user input. The last accepted command wins, including commands from FiiO. With Auto enabled, a new playing track or changed cover can trigger another write.
 
 ## Compatibility and evidence
 

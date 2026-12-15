@@ -29,9 +29,11 @@
 - [ ] Measure grayscale and individual channel ramps, hue transitions, near-black output, white balance and the two observed color mismatches. Test identical colors on both zones before choosing any calibration correction.
 - [ ] Test command latency, simultaneous zone changes, brightness, Rhythm, screen transitions, reboots and extended playback. Record any overwrites before considering service changes.
 
-## P1 — Match Symfonium artwork
+## P1 — Follow Android media sessions
 
-- [ ] Verify artwork availability from the Android media session or notification with user-granted access. Handle missing art, delayed updates and permission revocation.
+- [x] Verify media-session covers with Symfonium and Apple Music, including track changes and switching away from a paused player.
+- [x] Test stale artwork rejection, priority, manual override and duplicate suppression on the host.
+- [ ] Exercise notification-only artwork, missing or delayed covers, permission revocation and reconnection on hardware.
 - [ ] Compare dominant, vibrant and secondary colors on representative covers. Support knob only, strip only and both, with separate color choices per zone.
 - [ ] Test background playback and track changes with the screen off. Verify a manual FiiO change persists until the next intentional trigger. Avoid polling and automatic reassertion.
 
