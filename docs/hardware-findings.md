@@ -60,4 +60,10 @@ On both Android 12 boots, Qualcomm's TrustZone access service (`com.qualcomm.qti
 
 On the second boot, the LTE Broadcast client (`com.qti.ltebc`) requested a license check immediately before the crash and reported a socket timeout one second later. Its APK references this specific service. Android scheduled a restart, but the crash log showed only one occurrence in the first three minutes. We found no evidence of a continuous crash loop.
 
-Leave the Qualcomm packages unchanged. Clearing FiiO app data did not resolve this separate error. No evidence links this event to the LED driver. Audio playback, extended stability and the effect on any other clients remain unverified.
+Leave the Qualcomm packages unchanged. Clearing FiiO app data did not resolve this separate error. No evidence links this event to the LED driver. Extended stability and the effect on other clients remain unverified.
+
+### Stock Android 12 audio baseline
+
+Before any RGB kernel installation, the user heard normal playback from Symfonium. Android reported an active playing session and a 44.1 kHz mixer on the logical wired-headphone route. This identifies the Android route only. It does not establish the physical connector or bit-perfect output.
+
+Five minutes into this boot, the crash log still showed only the single Qualcomm service crash. There were no recorded crashes for Symfonium, FiiO Music, Equalizer or Settings. Android classified the Equalizer process exit as user-requested. Repeat the listening check on the same output after changing the kernel.
