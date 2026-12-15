@@ -24,7 +24,7 @@ Enable **Fallback after 2 seconds** to send a chosen color when a playing track 
 
 ## Privacy and limits
 
-Android grants broad notification visibility. RGB Lab filters by the current playing package and media session token before using a notification title and bitmap for fallback. Artwork and track information stay in memory. The app keeps no listening history. Zone, color mapping, fade and manually saved color preferences stay in private app storage. Auto, verification scope and tuning settings also persist locally. Android 12 playback is unverified.
+Android grants broad notification visibility. RGB Lab filters by the current playing package and media session token before using a notification title and bitmap for fallback. Artwork and track information stay in memory. The app keeps no listening history. Zone, color mapping, fade and manually saved color preferences stay in private app storage. Auto, verification scope and tuning settings also persist locally. Symfonium playback was verified on one modified R9 running the November 2024 Android 12 beta.
 
 ## Manual controls
 
@@ -38,7 +38,7 @@ Android grants broad notification visibility. RGB Lab filters by the current pla
 
 The app does not poll or restore colors on exit. Manual sweeps stop when the activity pauses. FiiO may overwrite any command. RGB Lab does not continually reassert the artwork color.
 
-Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. Android 12 operation is unverified.
+Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. For the release target see the [Android 12 installation guide](../docs/installation-guide.md).
 
 ## Build on macOS
 

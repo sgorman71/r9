@@ -1,12 +1,14 @@
 # FiiO R9 RGB lighting
 
+**[Start here · Android 12 beta installation guide](docs/installation-guide.md)** — Use at your own risk. Only the November 2024 FiiO R9 Android 12 beta is targeted for release. Android 10 material is retained for historical testing and recovery context. [Read the slot A limitations first](docs/installation-guide.md#return-to-slot-a).
+
 [RGB Lab 0.4](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. The [November 2024 Android 12 beta trial](docs/hardware-findings.md) also confirmed Symfonium artwork matching on both lights.
 
 Start in **Now Playing**, grant notification access if desired, verify pink and turn on Auto. A compatible RGB kernel is required for custom colors. Other players must expose usable artwork through Android. See the [app guide](app/README.md) for controls and privacy details.
 
 ## Install RGB Lab and the Settings shortcut
 
-Use one authorized USB R9 with `adb` on your PATH and Bash. The installer supports Android 10 1.0.6 and the November 2024 Android 12 beta. It installs apps only. A separate compatible kernel is required for custom lighting.
+Use one authorized USB R9 with `adb` on your PATH and Bash. The installer also recognizes the earlier Android 10 test build. It installs apps only. A separate compatible kernel is required for custom lighting.
 
 From a source checkout, configure the [app build environment](app/README.md) and run these commands first. Skip this block when using the prebuilt app bundle.
 
@@ -75,7 +77,7 @@ RGB Lab writes directly from its Android app account. After the knob-only confir
 
 The 1.0.6 prototype and the migrated implementation passed four offline test groups, including 2,057 simulated color cases, legacy behavior, image integrity and rejection of the wrong input. An independent review found no blocking defects. The tests modeled controller calls and delay counts. They did not measure LED output.
 
-### Reference SHA-256 hashes
+### Historical Android 10 SHA-256 hashes
 
 These identify extracted boot images, not complete update ZIPs. They are recorded for reproduction and do not establish vendor approval.
 
@@ -86,7 +88,7 @@ These identify extracted boot images, not complete update ZIPs. They are recorde
 
 ## Recovery limits
 
-At the last verified test, slot A held stock 1.0.6 and B held the active experimental 1.0.6 kernel. Recheck before relying on this layout. Recovery Fastboot (`fastbootd`) successfully switched slots. Bootloader Fastboot rejected temporary boot and slot selection on this unit. Returning from an unbootable kernel through physical recovery has not been demonstrated.
+The last hardware trial ran the Android 12 RGB kernel on B. A previously held stock Android 10 1.0.6 and has not been booted since migration. Recheck before relying on this layout. Recovery Fastboot (`fastbootd`) successfully switched slots. Bootloader Fastboot rejected temporary boot and slot selection on this unit. Returning from an unbootable kernel through physical recovery has not been demonstrated.
 
 Both slots share user data. Switching slots cannot undo a database migration. A full FiiO update can replace the inactive boot image and other firmware components. The local updater accepted the older beta timestamp on the test device. No Android 12 rollback procedure has been verified.
 

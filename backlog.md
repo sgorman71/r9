@@ -16,12 +16,14 @@
 - [x] Import the reviewed source, assembly, tests and build documentation from the private prototype. Exclude vendor binaries, device data and credentials. Confirm the clean checkout can rebuild from a separately supplied stock image and reproduce the reference hash with the documented toolchain.
 - [x] Run the existing four test groups from a clean checkout. Add build guards for unknown images and ensure the Android 10 patch rejects the Android 12 input.
 - [x] Port the tagged RGB behavior to the exact Android 12 beta offline. Independently locate both paths and compare command order, delays, presets, invalid inputs and image layout. Obtain a second review before proposing a hardware test.
-- [ ] Document Android 12 migration and recovery constraints. Resolve the older update timestamp, shared data compatibility and availability of a verified fallback before any installation decision.
+- [x] Document the Android 12 migration, accepted timestamp, app database issues and untested rollback limits in the [installation guide](docs/installation-guide.md).
+- [ ] Verify Auto after a normal reboot on Android 12.
 
 ## P1 — Prove app access and characterize the lights
 
 - [x] Install RGB Lab 0.1 and verify knob control, disconnected strip and combined writes, and factory preset restoration without an elevated helper.
-- [ ] Verify error handling on unsupported firmware and physically test app access on Android 12 after migration approval.
+- [x] Test physical RGB Lab access with Android 12 on one R9.
+- [ ] Verify error handling on unsupported firmware.
 - [x] Add quick swatches, hex input, channel sliders, zone selection and factory preset controls to RGB Lab.
 - [x] Add a continuous color picker alongside the quick swatches.
 - [x] Add saved colors and pairs, persistent preferences, optional fades, cancellable visual test sequences and manual local artwork import.
@@ -42,6 +44,6 @@
 
 ## P2 — Prepare for other R9 owners
 
-- [ ] Document supported builds, reproducible installation prerequisites, backup and recovery limits, and how to identify unsupported configurations.
+- [x] Document Android 12 beta as the only release target, prerequisites, backup and recovery limits, and when to stop on unsupported devices.
 - [ ] Verify a stock restoration procedure on approved hardware before recommending distribution. Record compatibility by exact build and test outcome.
 - [ ] Review source licensing, third-party redistribution rights and privacy before any public release. Keep the repository private until explicitly approved.

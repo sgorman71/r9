@@ -1,12 +1,12 @@
 # R9 Android 12 beta RGB port
 
-**Offline experiment only.** The image has passed simulation and static review. No Android 12 hardware boot, lighting test or rollback has been performed. The output is an unofficial boot partition image for one specific build. It cannot upgrade an Android 10 installation to Android 12.
+**Unofficial FiiO beta modification.** One R9 booted the image and passed the artwork lighting test. Rollback remains untested. Read the [installation guide](../../docs/installation-guide.md) before making changes. The output is an unofficial boot partition image for one specific build. It cannot upgrade an Android 10 installation to Android 12.
 
 ## Reproduce the build
 
 Use macOS with Apple Command Line Tools, Python 3 and gzip. The reference environment used Apple clang 21.0.0, Python 3.14.3 and zlib 1.2.12. No third-party Python dependencies are needed.
 
-Supply the unmodified 64 MiB boot partition image extracted from the R9 Android 12 beta OTA dated November 5, 2024, build `eng.FiiO.20241105.121144`, kernel `4.19.157-perf`. Extraction is separate. Place this image at `inbox/a12-stock-boot.img` in the repository. Keep both images out of Git.
+Supply the unmodified 64 MiB boot partition image extracted from the R9 Android 12 beta OTA dated November 5, 2024, build `eng.FiiO.20241105.121144`, kernel `4.19.157-perf`. See the installation guide appendix for extraction. Place this image at `inbox/a12-stock-boot.img` in the repository. Keep both images out of Git.
 
 From the repository root, with a fresh output path, run
 
@@ -20,7 +20,7 @@ For an additional cross-version check append `--reject inbox/stock-boot.img` to 
 | Image | SHA-256 |
 | --- | --- |
 | Stock | `c8a914959bdaca2b58a8a18391e733c94f7deebde5f5fb770d23e8608a213411` |
-| Offline RGB candidate | `980b74e08bbb486b889b4d83f027fd591f9485b6cdec71130975ebb06ffa176d` |
+| Tested RGB image | `980b74e08bbb486b889b4d83f027fd591f9485b6cdec71130975ebb06ffa176d` |
 
 The builder checks the exact stock hash, palette, original instruction range, boot header and embedded Android Verified Boot (AVB) descriptor. It refuses to overwrite existing files or move the next image component. Compression can differ between toolchains. Investigate any reference hash mismatch.
 
