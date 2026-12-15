@@ -4,7 +4,7 @@ Both zones use the same UM800x color routine with separate state. FiiO Settings 
 
 ## Encoder contract
 
-The [root interface table](../README.md#lighting-interface) identifies both sysfs files. Write one decimal integer per command. For custom colors, validate each component as an integer in the inclusive range 0–255. Set the high byte to 1 and pack red, green and blue in descending byte order.
+The [developer guide interface table](developer-guide.md#lighting-interface) identifies both sysfs files. Write one decimal integer per command. For custom colors, validate each component as an integer in the inclusive range 0–255. Set the high byte to 1 and pack red, green and blue in descending byte order.
 
 | Meaning | Encoded hex | Decimal text |
 | --- | --- | --- |

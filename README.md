@@ -1,100 +1,50 @@
-# FiiO R9 RGB lighting
+# RGB Lab for the FiiO R9
 
-**[Start here · Android 12 beta installation guide](docs/installation-guide.md)** — Use at your own risk. Only the November 2024 FiiO R9 Android 12 beta is targeted for release. Android 10 material is retained for historical testing and recovery context. [Read the slot A limitations first](docs/installation-guide.md#return-to-slot-a).
+Match the volume knob and light strip to the album playing on your R9. Give each light a different color, let just one follow the artwork, or save a favorite pair for everyday listening.
 
-[RGB Lab 0.4](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. The [November 2024 Android 12 beta trial](docs/hardware-findings.md) also confirmed Symfonium artwork matching on both lights.
+**[Installation guide](docs/installation-guide.md)** · [App controls](app/README.md) · [Compatibility](docs/firmware-compatibility.md) · [Developer guide](docs/developer-guide.md)
 
-Start in **Now Playing**, grant notification access if desired, verify pink and turn on Auto. A compatible RGB kernel is required for custom colors. Other players must expose usable artwork through Android. See the [app guide](app/README.md) for controls and privacy details.
+> **Use at your own risk.** This unofficial build targets only FiiO’s **November 2024 Android 12 beta** for the R9. Custom colors require flashing a modified boot image on an unlocked device. You could lose data or brick the R9. Read the [recovery limits](docs/recovery.md) before you start. Returning to Android 10 after migration remains untested.
 
-## Install RGB Lab and the Settings shortcut
+## What the build changes
 
-Use one authorized USB R9 with `adb` on your PATH and Bash. The installer also recognizes the earlier Android 10 test build. It installs apps only. A separate compatible kernel is required for custom lighting.
+FiiO’s stock controls give you eight solid colors and Rainbow. The modified kernel keeps those presets and lets RGB Lab send custom red, green and blue values to each light independently. Once installed, the app runs on the R9 with no computer attached.
 
-From a source checkout, configure the [app build environment](app/README.md) and run these commands first. Skip this block when using the prebuilt app bundle.
+The first screenshot shows **one cover driving two lights**. With **Dominant** assigned to the knob, RGB Lab picks up the dark brown in the artwork. **Vibrant** picks a brighter gold for the strip. Leave Auto on and the next cover gets its own pair.
 
-```sh
-bash scripts/build-lab.sh
-bash scripts/build-shortcut.sh
-bash tests/test-install-apps.sh
-```
+| Now Playing | Colors | Lab | Settings |
+| :---: | :---: | :---: | :---: |
+| [<img src="docs/screenshots/now-playing.png" width="210" alt="Album cover with a brown knob swatch and a gold strip swatch">](docs/screenshots/now-playing.png) | [<img src="docs/screenshots/colors.png" width="210" alt="Manual color wheel, level control and RGB sliders">](docs/screenshots/colors.png) | [<img src="docs/screenshots/lab.png" width="210" alt="Eight-second lighting tests including hue sweep and white balance">](docs/screenshots/lab.png) | [<img src="docs/screenshots/settings.png" width="210" alt="Playback monitoring, neutral color filter and minimum level controls">](docs/screenshots/settings.png) |
+| Match a cover | Pick a color | Check the LEDs | Tune Auto |
 
-From the repository or extracted app bundle, run `bash scripts/install-apps.sh`. To keep an existing RGB Lab installation unchanged, run `bash scripts/install-apps.sh --shortcut-only`. Android requires a matching signing key to update an installed app.
+*RGB Lab 0.4 on the R9 running Android 12. Select a screenshot to open it at full size.*
 
-When Android has no native Settings launcher entry, the script installs a separate **Settings** gear that opens the system homepage. It requests no permissions. The script skips the shortcut when a native entry exists and stops on an unknown query result. It does not remove an existing shortcut. After a factory reset, rerun the installer. To remove just the gear, run `adb -d uninstall io.github.sgorman71.r9settings`.
+## Try it your way
 
-## Reproduce the offline builds
+- **Keep the knob fixed.** Set the knob to a color you like, then select **Strip** in Now Playing. Only the strip will follow the music.
+- **Bring out a second color.** Choose **Both** and tap each swatch to assign Dominant, Vibrant, Secondary or Opposite. Try Secondary when the two lights look too similar.
+- **Make dark covers visible.** Switch to Enhanced, filter out near-black and neutral shades, and set a minimum level. Adjust the red, green and blue balance separately for each light.
+- **Soften transitions.** Tap **Instant** to choose a fade of up to five seconds. When artwork is missing, keep the last colors or choose a fallback after two seconds.
+- **Use manual controls.** Drag the wheel, enter a hex value or adjust the sliders. Save up to 12 colors or pairs. Run a hue sweep in Lab and tap **Stop** to hold a shade you like.
 
-Choose the guide matching your separately supplied stock boot image. Both builders run locally without connecting to the R9.
+## Get started
 
-- [Android 10 firmware 1.0.6](kernel/android-10/README.md) was tested on one device.
-- [Android 12 November 2024 beta](kernel/android-12/README.md) was tested on the same device.
+1. **[Follow the installation guide](docs/installation-guide.md).** Check your firmware and slots, back up your data and install the matching RGB boot image and apps. The app installer alone cannot enable custom colors. It also adds a Settings gear if Android lacks a launcher entry.
+2. **Verify the knob.** Open RGB Lab and tap **Verify → Test pink**. Confirm only if the knob turns pink and the strip stays unchanged.
+3. **Follow your player.** Start a track with artwork. In **Now Playing**, enable notification access if you accept Android’s broad permission. Check the cover, select **Knob**, **Strip** or **Both**, then tap **Auto off** to turn it on. Switch albums to test it.
 
-Each builder rejects the other version’s input. Firmware and APKs are excluded from this repository.
+## Common questions
 
-- [Architecture](docs/architecture.md) explains the command format and driver changes.
-- [Hardware findings](docs/hardware-findings.md) distinguishes observations from open questions.
-- [Firmware compatibility](docs/firmware-compatibility.md) identifies the builds examined.
-- [Recovery limits](docs/recovery.md) records the tested fallback and its limits.
+**Which players work?** We confirmed Symfonium on the Android 12 beta. Earlier Android 10 testing also covered Apple Music. Other players depend on the artwork they share through Android’s media session or playback notification.
 
-See the [backlog](backlog.md) for next steps and [working agreements](AGENTS.md) before contributing.
+**Do I need to share notifications?** Only for live playback matching. Manual colors and local artwork work without that grant. RGB Lab has no Internet permission and keeps no listening history. See [privacy and background operation](app/README.md#privacy-and-limits).
 
-## What worked on hardware
+**Can I still use FiiO’s controls?** Yes. The last command wins. If you choose a factory color, it stays until another command arrives. Turn Auto off to keep a track change from replacing it.
 
-The test device ran firmware 1.0.6, build `eng.FiiO.20260625.025021`. Stock Android accepted preset numbers through two lighting controls. The experimental kernel added tagged RGB values to the same controls. We sent commands through ADB and observed the following results without rebooting between pairs.
+**Will the LEDs look exactly like the preview?** Colors can differ between the screen and the hardware. For example, a lime swatch looked yellow on our test R9. Use **Lab** to compare the two lights and **Settings** to fine-tune artwork colors.
 
-| Knob requested | Knob observed | Strip requested | Strip observed |
-| --- | --- | --- | --- |
-| Hot pink `#FF69B4` | Pink / pink-purple | Turquoise `#40E0D0` | Turquoise |
-| Lavender `#B57EDC` | Light purple | Coral `#FF7F50` | Coral |
-| Lime `#BFFF00` | Yellow | Deep violet `#5800A8` | Deep violet |
-| Warm white `#FFDFB5` | Neutral white | Cool white `#C9E2FF` | Cool white |
-| Preset 0 | Red | Preset 7 | Gold / orange |
+**Does Auto survive a restart?** RGB Lab remembers verification for a matching build and slot when Android exposes both. Automatic recovery worked on Android 10 and still needs a full reboot test on Android 12. See [background recovery](app/README.md#background-recovery) before changing kernels.
 
-The strip stayed in Rhythm mode. These are visual observations, not measurements of effective bit depth, color accuracy or long-term stability. The difference between requested and observed colors motivates separate calibration tests for each zone.
+## For developers
 
-## Lighting interface
-
-FiiO's Settings app and RGB Lab share the existing kernel controls. The UM800x driver translates a factory preset into three color components. The experimental build also accepts a tagged value and sends its color components through the existing controller routine.
-
-| Zone | Android sysfs path |
-| --- | --- |
-| Volume knob | `/sys/devices/platform/leds_common_module/led_color` |
-| Light strip | `/sys/devices/platform/leds_common_module/led_2_color` |
-
-The stock mapping observed on both zones is 0 red, 1 blue, 2 cyan, 3 purple, 4 yellow, 5 white, 6 green, 7 orange/gold and 8 Rainbow. The earlier pink-only trial temporarily replaced preset 7. The dynamic build restores it.
-
-On the **dynamic build only**, encode channels from 0 to 255 as `0x01000000 | (R << 16) | (G << 8) | B` and send the resulting integer as decimal text. The high byte is a tag. For example, `#123456` becomes `17970262`. Tagged black is `16777216`. Plain zero still selects red. Do not assume stock firmware supports custom colors.
-
-RGB Lab writes directly from its Android app account. After the knob-only confirmation test it writes to the selected zones on user input. The last accepted command wins, including commands from FiiO. With Auto enabled, a new playing track or changed cover can trigger another write.
-
-## Compatibility and evidence
-
-| Firmware | Evidence | Limit |
-| --- | --- | --- |
-| Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB and standalone control |
-| Android 10, 1.0.4 | Static pink experiment booted. Equalizer and Settings failed to open a newer shared database. | Historical experiment only |
-| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Reproduced the port offline and passed five test groups, including the same 2,057 RGB cases. | RGB booted and both lights followed artwork. Rollback remains unverified. The beta predates 1.0.6. |
-
-The 1.0.6 prototype and the migrated implementation passed four offline test groups, including 2,057 simulated color cases, legacy behavior, image integrity and rejection of the wrong input. An independent review found no blocking defects. The tests modeled controller calls and delay counts. They did not measure LED output.
-
-### Historical Android 10 SHA-256 hashes
-
-These identify extracted boot images, not complete update ZIPs. They are recorded for reproduction and do not establish vendor approval.
-
-| Android 10 firmware 1.0.6 image | SHA-256 |
-| --- | --- |
-| Stock | `acfb0165873de7ccd66fca055aed90c247d8b12d68b48e14d58c727e38dc12f0` |
-| Dynamic RGB test | `29130624f8d666de8632bc0a8bae2d4a97814dd1f24c9f9372f71e88f56c7a7f` |
-
-## Recovery limits
-
-The last hardware trial ran the Android 12 RGB kernel on B. A previously held stock Android 10 1.0.6 and has not been booted since migration. Recheck before relying on this layout. Recovery Fastboot (`fastbootd`) successfully switched slots. Bootloader Fastboot rejected temporary boot and slot selection on this unit. Returning from an unbootable kernel through physical recovery has not been demonstrated.
-
-Both slots share user data. Switching slots cannot undo a database migration. A full FiiO update can replace the inactive boot image and other firmware components. The local updater accepted the older beta timestamp on the test device. No Android 12 rollback procedure has been verified.
-
-## References
-
-- [FiiO R9 lighting controls](https://www.fiio.com/newsinfo/891478.html)
-- [FiiO R9 firmware releases](https://forum.fiio.com/phoneNote/showNoteContent.do?id=202401061433420269244)
-- [Android A/B updates](https://source.android.com/docs/core/ota/ab)
-- [Android userspace Fastboot](https://source.android.com/docs/core/architecture/bootloader/fastbootd)
+The [developer guide](docs/developer-guide.md) covers builds, tests, lighting commands, image hashes and hardware observations. See the [architecture](docs/architecture.md) for how playback events become LED updates and the [migration log](docs/hardware-findings.md) for the Android 12 trial.

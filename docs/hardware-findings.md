@@ -6,7 +6,7 @@ All physical evidence comes from one FiiO R9. Observations were reported visuall
 
 - A stock ADB sweep confirmed the same eight fixed presets on both zones. Values 8–15 on the knob produced a blue-green Rainbow effect. Only value 8 was checked for Rainbow on the strip.
 - Changing the strip to blue left the knob red. The first successful palette experiment on 1.0.6 mapped Orange to pink on both lights through native Settings.
-- The dynamic experiment preserved preset 7 as gold and changed both lights to different arbitrary colors during a single boot. See the [paired observations](../README.md#what-worked-on-hardware).
+- The dynamic experiment preserved preset 7 as gold and changed both lights to different arbitrary colors during a single boot. See the [paired observations](developer-guide.md#what-worked-on-hardware).
 - The knob used Constantly on and the strip used Rhythm. FiiO's saved choices remained independent of temporary driver writes. The stock interface does not reliably report the current light color.
 
 ## Next measurements
@@ -72,7 +72,7 @@ Five minutes into this boot, the crash log still showed only the single Qualcomm
 
 On the November 2024 Android 12 beta with Niagara, the Settings icon was missing. Android returned no launcher activity for `com.android.settings`. The standard Settings action still opened the homepage and the user confirmed it was visible. With USB debugging enabled and an already authorized computer, run `adb -d shell am start -a android.settings.SETTINGS`. No launcher change or clearing of Settings data was needed.
 
-For persistent launcher access, use the [app installer](../README.md) with `--shortcut-only` if RGB Lab is already installed. On this beta, Android registered the standalone gear and launching its explicit component opened the Settings homepage. The user confirmed that tapping **Settings** under S in Niagara worked. The shortcut is a separate app and must be reinstalled after a factory reset.
+For persistent launcher access, use the [app installer](developer-guide.md#build-and-install-the-apps) with `--shortcut-only` if RGB Lab is already installed. On this beta, Android registered the standalone gear and launching its explicit component opened the Settings homepage. The user confirmed that tapping **Settings** under S in Niagara worked. The shortcut is a separate app and must be reinstalled after a factory reset.
 
 ### Android 12 RGB trial on slot B
 
