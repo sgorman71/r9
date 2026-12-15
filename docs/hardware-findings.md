@@ -79,3 +79,5 @@ On the unlocked R9 with the November 2024 beta already running on B, we paused p
 Recovery Fastboot reported a successful 64 MiB write to `boot_b`. We left A untouched. Android completed startup on B with build `eng.FiiO.20241105.121144` and kernel `4.19.157-perf`. No fresh slot-success log line was observed after this reboot. The Qualcomm crash seen on stock recurred.
 
 In RGB Lab 0.4, choose **Verify → Test pink**. Confirm only if the knob turns pink. On this R9 the user confirmed that only the knob turned pink and saved verification. Only the knob control timestamp advanced. This verifies the app can send custom RGB on the patched beta. Restoration of the stock boot image and rollback to Android 10 after migration remain untested.
+
+For the playback check, select **Both** in **Now Playing**, enable **Auto**, start Symfonium on the same output used for the stock baseline and switch albums. The user confirmed normal audio and both lights following the artwork. Android showed Symfonium playing, both LED write timestamps advanced and the crash log showed no RGB Lab crash. Automatic recovery after another reboot remains untested on Android 12.
