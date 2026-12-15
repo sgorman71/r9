@@ -30,8 +30,6 @@ r9-a12-kit/
 
 **On your R9**
 
-If Settings is missing from your home screen, swipe down twice from the top and look for the gear.
-
 1. Open **Settings → About device**. Note the **Android version**, then tap **Build number** repeatedly until developer mode is enabled.
 2. Open **Settings → System → Developer options** and turn on **USB debugging**.
 3. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
@@ -104,7 +102,11 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 1. **R9** — The script checks both slots and restarts Android automatically. Unlock the screen and tap **Allow** if asked.
 2. **Computer** — When the same window asks for `COPY`, type `COPY` and press **Enter**. Wait for **Ready**. The script has checked and copied the ZIP. It has not started the upgrade. You can close this window now.
 3. **R9** — Open **Technical Support → Firmware Upgrade → Local upgrade → Internal Storage → Download**. **Selecting the ZIP starts the upgrade immediately and replaces slot B.** Tap **R9-A12beta-20241105.zip**. Keep power connected and wait for the R9 to restart on its own.
-4. **R9** — Unlock the screen and confirm **Settings → About device** shows Android 12. If you still see Android 10, stop. If USB debugging prompts you again, tap **Allow** for your computer.
+4. **R9** — Unlock the screen. If USB debugging prompts you again, tap **Allow** for your computer.
+
+   **Can’t find Settings after the upgrade?** On our R9 with Niagara Launcher, the Settings icon disappeared from the app list, but Settings was still installed. Swipe down twice from the top of the screen and tap the gear. If USB debugging is authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works). Step 5 adds a replacement shortcut if needed.
+
+   Open **Settings → About device** and confirm it shows Android 12. If you still see Android 10, stop.
 5. **Computer** — [Repeat the read-only checks in step 2](#check-your-active-slot). With one authorized device and lock status `0`, you should now see `_b`, `12` and `eng.FiiO.20241105.121144`. If any result differs, stop. Do not repeat the upgrade.
 6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Reopen the installation script in step 3](#3-check-your-r9-before-installation) and enter `CHECK` again. Expect **Android 12 on B** before continuing to step 5.
 
