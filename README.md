@@ -1,0 +1,66 @@
+# FiiO R9 RGB lighting
+
+The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The standalone app and Android 12 port are still pending.**
+
+This checkout contains the project record and [development backlog](backlog.md). The prototype sources, tests and firmware images remain outside Git. There is no build, installer or APK to run from this checkout. See [AGENTS.md](AGENTS.md) before contributing.
+
+## What worked on hardware
+
+The test device ran firmware 1.0.6, build `eng.FiiO.20260625.025021`. Stock Android accepted preset numbers through two lighting controls. The experimental kernel added tagged RGB values to the same controls. We sent commands through ADB and observed the following results without rebooting between pairs.
+
+| Knob requested | Knob observed | Strip requested | Strip observed |
+| --- | --- | --- | --- |
+| Hot pink `#FF69B4` | Pink / pink-purple | Turquoise `#40E0D0` | Turquoise |
+| Lavender `#B57EDC` | Light purple | Coral `#FF7F50` | Coral |
+| Lime `#BFFF00` | Yellow | Deep violet `#5800A8` | Deep violet |
+| Warm white `#FFDFB5` | Neutral white | Cool white `#C9E2FF` | Cool white |
+| Preset 0 | Red | Preset 7 | Gold / orange |
+
+The strip stayed in Rhythm mode. These are visual observations, not measurements of effective bit depth, color accuracy or long-term stability. The difference between requested and observed colors motivates separate calibration tests for each zone.
+
+## Lighting interface
+
+FiiO's Settings app and the proposed companion app share the existing kernel controls. The UM800x driver translates a factory preset into three color components. The experimental build also accepts a tagged value and sends its color components through the existing controller routine.
+
+| Zone | Android sysfs path |
+| --- | --- |
+| Volume knob | `/sys/devices/platform/leds_common_module/led_color` |
+| Light strip | `/sys/devices/platform/leds_common_module/led_2_color` |
+
+The stock mapping observed on both zones is 0 red, 1 blue, 2 cyan, 3 purple, 4 yellow, 5 white, 6 green, 7 orange/gold and 8 Rainbow. The earlier pink-only trial temporarily replaced preset 7. The dynamic build restores it.
+
+On the **dynamic build only**, encode channels from 0 to 255 as `0x01000000 | (R << 16) | (G << 8) | B` and send the resulting integer as decimal text. The high byte is a tag. For example, `#123456` becomes `17970262`. Tagged black is `16777216`. Plain zero still selects red. Do not assume stock firmware supports custom colors.
+
+The intended app responds to a user action or track change and writes only to selected zones. The last accepted command wins, including commands from FiiO. The app should leave the other zone alone and avoid continually reapplying colors. Direct access from an ordinary sideloaded app remains unverified.
+
+## Compatibility and evidence
+
+| Firmware | Evidence | Limit |
+| --- | --- | --- |
+| Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB control only |
+| Android 10, 1.0.4 | Static pink experiment booted. Equalizer and Settings failed to open a newer shared database. | Historical experiment only |
+| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Offline inspection found the UM800x driver, the same palette and permissions configured for both controls. | Different instructions and layout. No port or device test. The beta predates 1.0.6. |
+
+The external 1.0.6 prototype passed four offline test groups, including 2,057 simulated color cases, legacy behavior, image integrity and rejection of the wrong input. An independent review found no blocking defects. The tests modeled controller calls and delay counts. They did not measure LED output.
+
+### Reference SHA-256 hashes
+
+These identify extracted boot images, not complete update ZIPs. They are recorded for reproduction and do not establish vendor approval.
+
+| Android 10 firmware 1.0.6 image | SHA-256 |
+| --- | --- |
+| Stock | `acfb0165873de7ccd66fca055aed90c247d8b12d68b48e14d58c727e38dc12f0` |
+| Dynamic RGB test | `29130624f8d666de8632bc0a8bae2d4a97814dd1f24c9f9372f71e88f56c7a7f` |
+
+## Recovery limits
+
+At the last verified test, slot A held stock 1.0.6 and B held the active experimental 1.0.6 kernel. Recheck before relying on this layout. Recovery Fastboot (`fastbootd`) successfully switched slots. Bootloader Fastboot rejected temporary boot and slot selection on this unit. Returning from an unbootable kernel through physical recovery has not been demonstrated.
+
+Both slots share user data. Switching slots cannot undo a database migration. A full FiiO update can replace the inactive boot image and other firmware components. The Android 12 beta's older timestamp may prevent installation through the standard updater. No Android 12 rollback procedure has been verified.
+
+## References
+
+- [FiiO R9 lighting controls](https://www.fiio.com/newsinfo/891478.html)
+- [FiiO R9 firmware releases](https://forum.fiio.com/phoneNote/showNoteContent.do?id=202401061433420269244)
+- [Android A/B updates](https://source.android.com/docs/core/ota/ab)
+- [Android userspace Fastboot](https://source.android.com/docs/core/architecture/bootloader/fastbootd)

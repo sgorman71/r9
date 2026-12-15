@@ -1,0 +1,23 @@
+# R9 working agreements
+
+Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) for open work. This repository currently contains documentation only.
+
+## Before changing anything
+
+- Check `git status --short --branch` and applicable nested instructions. Preserve unrelated work. Stop if changes overlap.
+- For substantial, multi-file, permission, data or behavior changes, inspect first. Propose files, implementation, tests and risks. Wait for approval and revisit material changes.
+- Ask before adding dependencies or using subagents. Pin approved dependencies. Stop after two failed fixes and report the evidence.
+- Keep device work separate from offline work. Get explicit approval for each proposed flash, slot change or other persistent device modification. Never infer approval from a previous experiment.
+
+## Firmware and app work
+
+- Identify model, build, active slot and update state from the device before each test. Treat slot labels as mutable. Preserve a known-working stock fallback and a matching stock image. Document recovery limitations and stop on a mismatch.
+- Pin patches to the exact stock image hash. Check the original instructions, table bounds, register use, timing, image layout and hashes. Rebuild from stock, compare the decompressed diff and require independent review before a hardware trial.
+- Validate Android 10 and Android 12 separately. Never reuse offsets across builds. Distinguish static analysis, simulation and observed device results.
+- Preserve factory behavior, independent lighting zones and last-writer-wins control. Avoid polling, repeated writes and changes to FiiO services unless testing establishes a need.
+
+## Repository hygiene and checks
+
+- Keep firmware, proprietary APKs, device dumps, credentials, signing material and local artifacts out of Git. Use lowercase kebab-case for new names except conventional root files. Route scripts to `scripts/`, notes to `docs/` and local scratch data to `inbox/`. Do not stage scratch data.
+- Run relevant tests, lint and type checks. Add coverage for changed behavior. For documentation, verify links, inspect the staged diff and run `git diff --cached --check`. Report failures and unavailable checks. No build or test runner is checked in yet.
+- Update affected documentation and examples. Stage only intended paths, use Conventional Commits and push `main` without rewriting history unless instructed otherwise.
