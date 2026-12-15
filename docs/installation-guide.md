@@ -93,7 +93,7 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 **On your R9**, a recovery menu appears. Leave it alone. Keep the USB cable connected. Follow the path you selected in step 2.
 
 - **Upgrade first** — Expect **Android 10 on A**, then continue to step 4 for `COPY`.
-- **Install RGB directly** — Expect **Android 12 on B**, then go to [step 5](#5-flash-modified-android-12-kernel-and-install-rgb-lab-apk) for `FLASH`.
+- **Install RGB directly** — If the script confirmed **Android 12 on B**, keep this window open and go straight to [step 5](#5-flash-modified-android-12-kernel-and-install-rgb-lab-apk).
 
 ## 4. Update R9 slot B from Android 10 to Android 12
 
@@ -108,16 +108,27 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 
    Open **Settings → About device** and confirm it shows Android 12. If you still see Android 10, stop.
 5. **Computer** — [Repeat the read-only checks in step 2](#check-your-active-slot). With one authorized device and lock status `0`, you should now see `_b`, `12` and `eng.FiiO.20241105.121144`. If any result differs, stop. Do not repeat the upgrade.
-6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Reopen the installation script in step 3](#3-check-your-r9-before-installation) and enter `CHECK` again. Expect **Android 12 on B** before continuing to step 5.
+6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Reopen the installation script in step 3](#3-check-your-r9-before-installation) on your computer. Confirm it says **Android 12 on B**, then type `CHECK` and press **Enter**. Keep this window open for step 5.
 
 ## 5. Flash Modified Android 12 kernel and Install RGB Lab APK
 
-**Continue only if step 2 confirmed the supported beta on B, you know A is preserved and the script passed its checks.** RGB Lab needs a modified kernel to control the lights. The script first flashes that kernel to slot B, then installs the app after the R9 restarts.
+**Continue in the same window on your computer where you last typed `CHECK`.** The installation script is still running. Don’t open another window or start the script again.
 
-1. **R9** — Leave the recovery menu alone. The R9 waits for you to confirm on the computer.
-2. **Computer** — When the window asks for `FLASH`, type `FLASH` and press **Enter**. This replaces the boot image on B. Keep power and USB connected. The script restarts the R9.
-3. **R9** — Once Android starts, unlock the screen and tap **Allow** if asked.
-4. **Computer** — When prompted, type `APPS` and press **Enter**. Wait until the window tells you to open RGB Lab. The script installs RGB Lab and adds a Settings shortcut if needed.
+- **Already on Android 12 when you started?** Use the window you opened in step 3.
+- **Just upgraded from Android 10?** Use the window you reopened at the end of step 4. The earlier window where you typed `COPY` has finished its job.
+
+1. **R9** — Leave the recovery menu alone. Keep power and USB connected.
+2. **Computer** — Wait for the script to finish checking both slots. Look for this exact prompt in that window.
+
+   ```text
+   Type FLASH here and press Enter to continue, or press Enter alone to stop:
+   ```
+
+   **Stop if the script reports an error or the window closes.** Don’t type `FLASH` into a blank terminal. It’s an answer to the script’s question.
+
+3. **Computer** — Continue only if you confirmed the supported Android 12 beta on B and know stock Android 10 is preserved on A. Type `FLASH` and press **Enter** (**Return** on Mac). The script writes the modified RGB kernel to slot B and restarts the R9. **Keep this same window open during the restart.**
+4. **R9** — Once Android starts, unlock the screen and tap **Allow** if asked.
+5. **Computer** — Return to that same window. When the script asks for `APPS`, type `APPS` and press **Enter**. It installs RGB Lab and adds a Settings shortcut if needed. When you see **Open RGB Lab**, you can close the window and continue to step 6.
 
 ## 6. Testing
 
