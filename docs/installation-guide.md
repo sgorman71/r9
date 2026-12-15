@@ -2,6 +2,8 @@
 
 > **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save the [recovery instructions](advanced-installation.md#return-to-slot-a) before starting.
 
+**You need a copy of the guided test kit (`r9-a12-kit.zip`) to follow these steps.** There is no public kit download yet. GitHub’s **Download ZIP** contains source code and lacks the boot images and apps. If you don’t have the kit, stop here. Developers can [build the apps and kernel from source](https://github.com/sgorman71/r9/blob/main/docs/developer-guide.md).
+
 ## 1. Which version do you have?
 
 **On your R9**, open **Settings → About device** and look for **Android version**.
@@ -21,8 +23,8 @@ The R9 stores two system installations in areas called slots A and B. Both share
 
 **On your computer**
 
-1. Get **r9-a12-kit.zip** from [GitHub Releases](https://github.com/sgorman71/r9/releases) or use the guided kit you already have. If no kit is listed, wait for a release or use the [manual Mac guide](advanced-installation.md). GitHub’s **Source code** ZIP lacks the apps and images.
-2. Extract the kit into a new folder called **r9-a12-kit**. Open that folder and look for **scripts**.
+1. Extract **r9-a12-kit.zip** into a new folder called **r9-a12-kit**.
+2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
 3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract that ZIP too. Move the **platform-tools** folder into **r9-a12-kit**, alongside **scripts**.
 4. **Android 10 only** — Download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**. Leave this ZIP unopened. Keep its original name. Check the R9 has space for the 1.19 GB file and the update.
 
