@@ -67,3 +67,15 @@ Leave the Qualcomm packages unchanged. Clearing FiiO app data did not resolve th
 Before any RGB kernel installation, the user heard normal playback from Symfonium. Android reported an active playing session and a 44.1 kHz mixer on the logical wired-headphone route. This identifies the Android route only. It does not establish the physical connector or bit-perfect output.
 
 Five minutes into this boot, the crash log still showed only the single Qualcomm service crash. There were no recorded crashes for Symfonium, FiiO Music, Equalizer or Settings. Android classified the Equalizer process exit as user-requested. Repeat the listening check on the same output after changing the kernel.
+
+### Opening Settings when the launcher has no icon
+
+On the November 2024 Android 12 beta with Niagara, the Settings icon was missing. Android returned no launcher activity for `com.android.settings`. The standard Settings action still opened the homepage and the user confirmed it was visible. With USB debugging enabled and an already authorized computer, run `adb -d shell am start -a android.settings.SETTINGS`. No launcher change or clearing of Settings data was needed.
+
+### Android 12 RGB trial on slot B
+
+On the unlocked R9 with the November 2024 beta already running on B, we paused playback, checked the updater was idle and verified both slots were bootable and marked successful in recovery Fastboot. We rebuilt from the [matching stock image](../kernel/android-12/README.md). The result matched the reviewed RGB candidate byte for byte and all five host test groups passed.
+
+Recovery Fastboot reported a successful 64 MiB write to `boot_b`. We left A untouched. Android completed startup on B with build `eng.FiiO.20241105.121144` and kernel `4.19.157-perf`. No fresh slot-success log line was observed after this reboot. The Qualcomm crash seen on stock recurred.
+
+In RGB Lab 0.4, choose **Verify → Test pink**. Confirm only if the knob turns pink. On this R9 the user confirmed that only the knob turned pink and saved verification. Only the knob control timestamp advanced. This verifies the app can send custom RGB on the patched beta. Restoration of the stock boot image and rollback to Android 10 after migration remain untested.
