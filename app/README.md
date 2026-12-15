@@ -1,16 +1,18 @@
-# RGB Lab 0.1
+# RGB Lab 0.2
 
 A foreground lighting diagnostic for the FiiO R9. The app requests no Android permissions and uses no ADB process, root helper, network or background service. It writes decimal commands directly to the two existing sysfs files from an ordinary app account. The app does not modify firmware or FiiO's saved preferences.
 
 ## Try it
 
-1. Open RGB Lab. Select **Apply → Test pink**. Confirm only if the knob actually turns pink. Stock firmware can show Rainbow when given the same command. This visual check applies to the current activity and changes the knob even if you had selected another zone.
-2. Tap **Knob**, **Strip** or **Both**. Changing the selection by itself sends nothing.
-3. Tap a swatch, drag a slider or enter six hex digits and tap **Apply**. The preview changes during a drag. Releasing the slider sends one command. Leading zeros matter.
-4. Choose **Factory presets** to send a preset to the selected zones. Orange / gold is preset 7. For Rainbow the preview retains the last static color.
-5. Open **Diagnostics** to check the build, writable files and confirmation state. Writes to Both are sequential. Check each result if only one light changes.
+1. Tap **Verify → Test pink**. Confirm only if the knob turns pink. The test changes only the knob. It runs once per activity because a stock kernel can have the same Android build ID. On stock firmware the test may trigger Rainbow. Factory presets work without confirmation.
+2. Choose **Knob**, **Strip** or **Both**. Switching zones or tabs cancels pending output and sends no new color.
+3. **Colors** supports dragging the hue/saturation wheel and the Level and RGB sliders. Scroll for hex input, Apply and factory presets. Level changes RGB value, leaving the hardware brightness setting alone. The preview shows the requested color. LED color readback is unavailable.
+4. Tap **Instant** to set a fade of 0–5 seconds. Swatches, Apply and artwork use the selected duration. Drags, tests and factory presets use direct updates. Fades use the last color sent by the app for each zone. The first write to an unknown zone is immediate. External changes may leave the starting estimate stale.
+5. **Artwork** opens the Android document picker for a local image. Choose **Both** to send two different colors. Tap the knob or strip preview to assign a palette color, the Colors preview or the other zone's color. Apply sends only to the selected zones. Selecting a file never writes to the lights.
+6. **Save color** and **Save pair** share a list of up to 12 unique entries, newest first. Saving a thirteenth evicts the oldest. Loading an entry only previews it. Zone, fade, last preview and favorites are stored privately on the R9. Artwork and file locations are not saved.
+7. **Lab** provides eight-second visual checks for hue, grayscale, individual channels, near-black levels, white balance and the lime/warm-white mismatch. These are visual tests, without automatic correction. **Stop** cancels pending frames and holds the last sent color. An in-progress hardware write can finish. Open Diagnostics to inspect build and file access.
 
-The preview represents a requested color. The device has no reliable color readback. FiiO may later change either light. Closing the app stops user control without sending a reset. The app does not poll the lights or listen to Symfonium yet.
+The app does not poll or restore colors on exit. It stops sending when paused. FiiO may overwrite any command. Symfonium playback monitoring is outside this version.
 
 Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. Android 12 operation is unverified.
 

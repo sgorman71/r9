@@ -1,6 +1,6 @@
 # FiiO R9 RGB lighting
 
-The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** [RGB Lab 0.1](app/README.md) has controlled both lights on the modified Android 10 R9 with USB disconnected.
+The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** [RGB Lab 0.2](app/README.md) adds a color wheel, saved colors and pairs, local artwork palettes, fades and visual tests. Version 0.1 established standalone access with USB disconnected. Live Symfonium playback integration remains pending.
 
 ## Reproduce the offline builds
 

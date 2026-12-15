@@ -7,8 +7,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 mkdir -p app/build
 tmp=$(mktemp -d "$PWD/app/build/run.XXXXXXXX")
 mkdir "$tmp/tests" "$tmp/classes" "$tmp/dex"
-javac -Xlint:all -Werror -d "$tmp/tests" app/src/Lights.java app/tests/LightsTest.java
+javac -Xlint:all -Werror -d "$tmp/tests" app/src/Lights.java app/src/Colors.java app/src/Output.java app/tests/*.java
 java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.LightsTest
+java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.StudioTest
 javac -Xlint:all -Werror --release 8 -classpath "$ANDROID_JAR" -d "$tmp/classes" app/src/*.java
 if [[ ${1:-} == --test ]]; then exit 0; fi
 : "${LAB_KEYS:?Use a private directory outside the repository}"

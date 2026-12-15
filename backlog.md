@@ -23,7 +23,9 @@
 - [x] Install RGB Lab 0.1 and verify knob control, disconnected strip and combined writes, and factory preset restoration without an elevated helper.
 - [ ] Verify error handling on unsupported firmware and physically test app access on Android 12 after migration approval.
 - [x] Add quick swatches, hex input, channel sliders, zone selection and factory preset controls to RGB Lab.
-- [ ] Add a continuous color picker alongside the quick swatches.
+- [x] Add a continuous color picker alongside the quick swatches.
+- [x] Add saved colors and pairs, persistent preferences, optional fades, cancellable visual test sequences and manual local artwork import.
+- [x] Test color conversion, palette extraction, saved-entry encoding, transition endpoints, cancellation and replacement on the host.
 - [ ] Measure grayscale and individual channel ramps, hue transitions, near-black output, white balance and the two observed color mismatches. Test identical colors on both zones before choosing any calibration correction.
 - [ ] Test command latency, simultaneous zone changes, brightness, Rhythm, screen transitions, reboots and extended playback. Record any overwrites before considering service changes.
 

@@ -1,6 +1,15 @@
 package io.github.sgorman71.rgblab;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.ColorSpace;
+import android.graphics.ImageDecoder;
+import android.net.Uri;
+import android.widget.ImageView;
+import java.io.IOException;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -28,7 +37,21 @@ public final class Lab extends Activity {
     private static final int PALE = 0xff9df1d5, INK = 0xff101216, PANEL = 0xff23272f,
             MUTED = 0xffb2bac6, WHITE = 0xfff5f7fb;
     private final Lights lights = new Lights(new File("/sys/devices/platform/leds_common_module"));
-    private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final ExecutorService images = Executors.newSingleThreadExecutor();
+    private final Output output = new Output(lights::write);
+    private final Button[] tabs = new Button[3], pairButtons = new Button[2], sampleButtons = new Button[3];
+    private final ScrollView[] pages = new ScrollView[3];
+    private final int[] pair = {0xff69b4,0x40e0d0};
+    private final String[] sampleNames = {"Dominant","Vibrant","Opposite"};
+    private int[] palette;
+    private SharedPreferences prefs;
+    private Wheel wheel;
+    private Button stop, fadeButton, pairApply;
+    private TextView levelText, testPreview;
+    private SeekBar valueBar;
+    private ImageView cover;
+    private int fade, loadId;
+    private float hue, saturation, brightness;
     private final Button[] zones = new Button[3];
     private final SeekBar[] sliders = new SeekBar[3];
     private final TextView[] values = new TextView[3];
@@ -88,7 +111,10 @@ public final class Lab extends Activity {
     }
 
     private void select(Lights.Zone zone) {
+        halt();
         target = zone;
+        prefs.edit().putString("zone",zone.name()).apply();
+        pairApply.setText(zone == Lights.Zone.BOTH ? "Apply pair" : zone == Lights.Zone.KNOB ? "Apply knob" : "Apply strip");
         for (int i = 0; i < zones.length; i++) {
             boolean selected = i == zone.ordinal();
             zones[i].setSelected(selected);
@@ -99,6 +125,13 @@ public final class Lab extends Activity {
 
     private void render(int rgb) {
         color = rgb;
+        float[] hsv = Colors.hsv(rgb);
+        hue = hsv[0];
+        saturation = hsv[1];
+        brightness = hsv[2];
+        wheel.set(hue,saturation,brightness);
+        valueBar.setProgress(Math.round(brightness*255));
+        levelText.setText(Math.round(brightness*100)+"%");
         String code = Lights.hex(rgb);
         preview.setText("#" + code);
         preview.setBackground(shape(0xff000000 | rgb, 16));
@@ -111,47 +144,225 @@ public final class Lab extends Activity {
         }
     }
 
-    private void send(Lights.Zone zone, int command, boolean probe) {
+    private boolean sending;
+
+    private void footer(boolean busy) {
+        sending = busy;
+        stop.setText(busy ? "Stop" : verified ? "Ready" : "Verify");
+        stop.setEnabled(busy || !verified);
+        stop.setTextColor(busy ? 0xffff949a : verified ? MUTED : PALE);
+    }
+
+    private void halt() {
+        sequence++;
+        output.stop();
+        if (stop != null && sending) {
+            footer(false);
+            status.setText("Stopped");
+        }
+    }
+
+    private void send(Lights.Zone zone, int left, int right, int ms, int test, boolean probe) {
         int request = ++sequence;
-        status.setText("Sending…");
-        writer.execute(() -> {
-            String message = lights.write(zone, command);
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed() || request != sequence) return;
-                status.setText(message);
-                if (probe && message.equals("Knob sent")) {
-                    new AlertDialog.Builder(this).setTitle("Is the knob pink?")
-                        .setMessage("Pink confirms the RGB test. If you see Rainbow or no change, use factory presets only.")
-                        .setPositiveButton("Yes, pink", (d, w) -> {
-                            verified = true;
-                            status.setText("RGB enabled   ·   Knob set to pink");
-                        })
-                        .setNegativeButton("No", (d, w) -> status.setText("RGB unconfirmed. Use factory presets."))
-                        .show();
-                }
-            });
-        });
+        footer(true);
+        status.setText(test >= 0 ? Colors.TESTS[test] : "Sending…");
+        output.start(zone, left, right, ms, test, (message, rgb, done) -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || request != sequence) return;
+            if (test >= 0 && rgb >= 0) {
+                render(rgb);
+                testPreview.setBackground(shape(0xff000000 | rgb, 12));
+                testPreview.setTextColor(contrast(rgb));
+                testPreview.setText("#" + Lights.hex(rgb));
+            }
+            if (!done) return;
+            footer(false);
+            status.setText(message);
+            if (probe && message.equals("Knob sent")) {
+                new AlertDialog.Builder(this).setTitle("Is the knob pink?")
+                    .setMessage("Confirm only if you saw pink. For Rainbow or no change use factory presets.")
+                    .setPositiveButton("Yes, pink", (d,w) -> {
+                        verified = true;
+                        footer(false);
+                        status.setText("RGB enabled · Knob pink");
+                    }).setNegativeButton("No", (d,w) -> status.setText("Use factory presets")).show();
+            }
+        }));
+    }
+
+    private int contrast(int rgb) {
+        return Color.luminance(0xff000000 | rgb) > .32 ? INK : WHITE;
     }
 
     private void apply() {
-        if (!verified) {
-            confirm();
-            return;
-        }
-        send(target, Lights.rgb(color), false);
+        if (!verified) { confirm(); return; }
+        send(target, Lights.rgb(color), Lights.rgb(color), fade, -1, false);
+    }
+
+    private void live(boolean released) {
+        if (verified) send(target, Lights.rgb(color), Lights.rgb(color), 0, -1, false);
+        else if (released) confirm();
+    }
+
+    private void updateWheel(float h, float s, float v, boolean released) {
+        render(Colors.hsv(h,s,v));
+        hue = h;
+        saturation = s;
+        brightness = v;
+        wheel.set(h,s,v);
+        live(released);
     }
 
     private void confirm() {
+        halt();
         new AlertDialog.Builder(this).setTitle("Check RGB support")
-            .setMessage("The R9 reports the same build with or without the RGB patch. Test pink on the knob first. This only changes the knob. Then choose your color again.")
-            .setPositiveButton("Test pink", (d,w) -> {
-                select(Lights.Zone.KNOB);
-                render(0xff69b4);
-                send(target, Lights.rgb(color), true);
-            })
+            .setMessage("Test pink on the knob before using custom colors. This changes only the knob. Your zone and preview stay selected.")
+            .setPositiveButton("Test pink", (d,w) ->
+                send(Lights.Zone.KNOB, Lights.rgb(0xff69b4), 0, 0, -1, true))
             .setNegativeButton("Cancel", null).show();
     }
 
+    private void fadeDialog() {
+        halt();
+        final SeekBar bar = new SeekBar(this);
+        bar.setMax(50);
+        bar.setProgress(fade / 100);
+        TextView time = label("",16,PALE);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20),dp(10),dp(20),dp(10));
+        panel.addView(time);
+        panel.addView(bar);
+        time.setText(fadeName(fade));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int n,boolean user) { time.setText(fadeName(n*100)); }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) { }
+        });
+        new AlertDialog.Builder(this).setTitle("Transition · 0 to 5 s").setView(panel)
+            .setPositiveButton("Save", (d,w) -> setFade(bar.getProgress()*100))
+            .setNegativeButton("Cancel", null).show();
+    }
+
+    private String fadeName(int n) { return n == 0 ? "Instant" : "Fade " + n/1000 + "." + (n/100)%10 + " s"; }
+
+    private void setFade(int n) {
+        fade = n;
+        fadeButton.setText(fadeName(n));
+        prefs.edit().putInt("fade",n).apply();
+    }
+
+    private void save(String entry) {
+        prefs.edit().putString("favorites",Colors.save(prefs.getString("favorites",""),entry)).apply();
+        status.setText("Saved · " + entry);
+    }
+
+    private void favorites() {
+        String items = prefs.getString("favorites","");
+        if (items.isEmpty()) { status.setText("Save a color or pair first"); return; }
+        String[] entries = items.split(",");
+        new AlertDialog.Builder(this).setTitle("Saved colors & pairs")
+            .setItems(entries,(d,i) -> {
+                String[] parts = entries[i].split("/");
+                if (parts.length == 1) {
+                    showTab(0);
+                    render(Lights.parse(parts[0]));
+                    status.setText("Preview · Tap Apply");
+                } else {
+                    pair[0] = Lights.parse(parts[0]);
+                    pair[1] = Lights.parse(parts[1]);
+                    refreshPair();
+                    showTab(1);
+                    status.setText("Preview · " + pairApply.getText());
+                }
+            }).setNegativeButton("Close",null).show();
+    }
+
+    private void showTab(int index) {
+        halt();
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(),0);
+        for (int i=0; i<tabs.length; i++) {
+            tabs[i].setTextColor(i==index ? PALE : MUTED);
+            tabs[i].setBackground(shape(i==index ? 0xff203b36 : INK,10));
+            tabs[i].setSelected(i==index);
+            pages[i].setVisibility(i==index ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void refreshPair() {
+        for (int i=0;i<2;i++) {
+            pairButtons[i].setText((i==0 ? "Knob" : "Strip") + "\n#" + Lights.hex(pair[i]));
+            pairButtons[i].setTextColor(contrast(pair[i]));
+            pairButtons[i].setBackground(shape(0xff000000 | pair[i],12));
+        }
+    }
+
+    private void assign(int i) {
+        String[] items = {"Dominant", "Vibrant", "Complement", "Colors preview", "Other zone"};
+        new AlertDialog.Builder(this).setTitle(i==0 ? "Knob color" : "Strip color")
+            .setItems(items,(d,j) -> {
+                if (j<3 && palette==null) { status.setText("Choose artwork first"); return; }
+                pair[i] = j<3 ? palette[j] : j==3 ? color : pair[1-i];
+                refreshPair();
+            }).show();
+    }
+
+    private void applyPair() {
+        if (!verified) { confirm(); return; }
+        send(target, Lights.rgb(pair[0]), Lights.rgb(pair[1]), fade, -1, false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void pickImage() {
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        try { startActivityForResult(pick, 42); }
+        catch (ActivityNotFoundException e) { status.setText("No document picker installed"); }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request != 42 || result != RESULT_OK || data == null || data.getData() == null || cover == null) return;
+        Uri uri = data.getData();
+        if (!"content".equals(uri.getScheme())) { status.setText("Choose a local image"); return; }
+        int ticket = ++loadId;
+        status.setText("Reading artwork…");
+        images.execute(() -> {
+            try {
+                Bitmap bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),
+                    (decoder, info, source) -> {
+                        int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                        double scale = Math.min(1,320.0/Math.max(w,h));
+                        decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
+                        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+                    });
+                int width = bitmap.getWidth(), height = bitmap.getHeight();
+                int[] pixels = new int[width*height];
+                bitmap.getPixels(pixels,0,width,0,0,width,height);
+                int[] samples = Colors.palette(pixels);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || ticket != loadId) return;
+                    cover.setImageBitmap(bitmap);
+                    ((View)cover.getParent()).setVisibility(View.VISIBLE);
+                    palette = samples;
+                    pair[0] = samples[0];
+                    pair[1] = samples[1] == samples[0] ? samples[2] : samples[1];
+                    refreshPair();
+                    for (int i=0;i<3;i++) {
+                        sampleButtons[i].setBackground(shape(0xff000000 | samples[i],10));
+                        sampleButtons[i].setTextColor(contrast(samples[i]));
+                        sampleButtons[i].setText(sampleNames[i]+"\n"+Lights.hex(samples[i]));
+                    }
+                    status.setText("Preview ready · No writes");
+                });
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    if (ticket == loadId && !isDestroyed()) status.setText("Could not read artwork");
+                });
+            }
+        });
+    }
     private void fromHex() {
         try {
             render(Lights.parse(hex.getText().toString()));
@@ -165,11 +376,12 @@ public final class Lab extends Activity {
     }
 
     private void presets() {
+        halt();
         new AlertDialog.Builder(this).setTitle("Factory presets")
             .setItems(Lights.PRESETS, (d, i) -> {
-                int[] sample = {0xff0000, 0xff, 0xffff, 0xff00ff, 0xffff00, 0xffffff, 0xff00, 0xff8000};
+                int[] sample = Colors.FACTORY;
                 if (i < sample.length) render(sample[i]);
-                send(target, i, false);
+                send(target, i, i, 0, -1, false);
             }).setNegativeButton("Cancel", null).show();
     }
 
@@ -188,10 +400,11 @@ public final class Lab extends Activity {
                 if (user) {
                     int shift = 16 - 8*i;
                     render((color & ~(255 << shift)) | (n << shift));
+                    live(false);
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { apply(); }
+            @Override public void onStopTrackingTouch(SeekBar bar) { live(true); }
         });
         add(line, slider, 0, 0);
         values[i] = label("", 15, WHITE);
@@ -200,41 +413,107 @@ public final class Lab extends Activity {
         add(line, values[i], 34, 0);
     }
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        ScrollView scroll = new ScrollView(this);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(17), dp(8), dp(17), dp(16));
-        root.setFocusableInTouchMode(true);
-        scroll.addView(root);
-        setContentView(scroll);
-        LinearLayout head = row(46, 0);
-        TextView title = label("RGB Lab", 25, WHITE);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        add(head, title, 0, 0);
-        TextView version = label("R9  ·  0.1", 12, PALE);
-        version.setTypeface(Typeface.MONOSPACE);
-        version.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        add(head, version, 104, 0);
-        if (!"FiiO R9".equals(Build.MODEL) ||
-                !("eng.FiiO.20260625.025021".equals(Build.VERSION.INCREMENTAL)
-                || "eng.FiiO.20241105.121144".equals(Build.VERSION.INCREMENTAL))) {
-            root.addView(label("Unsupported device or build. No writes enabled.", 16, MUTED));
-            return;
+    private void artPage() {
+        add(row(44,6),button("Choose local artwork",v -> pickImage()),0,0);
+        cover = new ImageView(this);
+        cover.setContentDescription("Artwork preview");
+        cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        cover.setBackground(shape(PANEL,12));
+        add(row(110,8),cover,0,0);
+        ((View)cover.getParent()).setVisibility(View.GONE);
+        LinearLayout samples = row(54,8);
+        for (int i=0;i<3;i++) {
+            int item = i;
+            Button chip = sampleButtons[i] = button(sampleNames[i],v -> {
+                if (palette == null) { status.setText("Choose artwork first"); return; }
+                if (target != Lights.Zone.STRIP) pair[0] = palette[item];
+                if (target != Lights.Zone.KNOB) pair[1] = palette[item];
+                refreshPair();
+                status.setText("Preview · " + pairApply.getText());
+            });
+            chip.setTextSize(12);
+            add(samples,chip,0,i==0?0:4);
         }
-        LinearLayout controls = row(46, 6);
-        String[] names = {"Knob", "Strip", "Both"};
-        for (Lights.Zone zone : Lights.Zone.values()) {
-            int i = zone.ordinal();
-            zones[i] = button(names[i], v -> select(zone));
-            add(controls, zones[i], 0, i == 0 ? 0 : 6);
+        add(row(29,5),label("Tap a zone below to choose its color",13,MUTED),0,0);
+        LinearLayout previewRow = row(52,0);
+        for (int i=0;i<2;i++) {
+            int item=i;
+            pairButtons[i]=button("",v -> assign(item));
+            add(previewRow,pairButtons[i],0,i==0?0:6);
         }
-        select(target);
-        preview = label("", 23, INK);
+        refreshPair();
+        LinearLayout buttons = row(46,8);
+        add(buttons,button("Save pair",v -> save(Colors.pair(pair[0],pair[1]))),0,0);
+        pairApply = button("Apply pair",v -> applyPair());
+        pairApply.setBackground(shape(PALE,12));
+        pairApply.setTextColor(INK);
+        add(buttons,pairApply,0,6);
+        add(row(44,8),button("Saved colors & pairs",v -> favorites()),0,0);
+    }
+
+    private void labPage() {
+        add(row(36,0),label("Calibration  /  8 seconds per run",15,WHITE),0,0);
+        testPreview = label("Select a test",19,WHITE);
+        testPreview.setGravity(Gravity.CENTER);
+        testPreview.setBackground(shape(PANEL,12));
+        add(row(64,5),testPreview,0,0);
+        for (int i=0;i<Colors.TESTS.length;i+=2) {
+            LinearLayout line = row(46,7);
+            for (int j=0;j<2;j++) {
+                int id = i+j;
+                Button option = button(Colors.TESTS[id],v -> {
+                    if (!verified) { confirm(); return; }
+                    send(target,0,0,8000,id,false);
+                });
+                option.setTextSize(13);
+                add(line,option,0,j*6);
+            }
+        }
+        add(row(44,8),label("Stop holds the last color. Switching tabs or zones also ends the test.",13,MUTED),0,0);
+        add(row(46,8),button("Factory presets",v -> presets()),0,0);
+        add(row(46,8),button("Diagnostics",v -> diagnostics()),0,0);
+    }
+
+    private void diagnostics() {
+        halt();
+        new AlertDialog.Builder(this).setTitle("Light access")
+            .setMessage(lights.diagnostics()+"\n\n"+Build.MODEL+"  ·  Android "+Build.VERSION.RELEASE
+                +"\n"+Build.VERSION.INCREMENTAL+"\n\n"+(verified ? "Pink confirmed." : "RGB unconfirmed.")
+                +" Sent means the driver accepted a write. The LEDs have no color readback.")
+            .setPositiveButton("Close",null).setNeutralButton("Test pink",(d,w) -> confirm()).show();
+    }
+
+    private void colorPage() {
+        LinearLayout top = row(176,4);
+        wheel = new Wheel(this,(h,s,up) -> updateWheel(h,s,brightness,up));
+        add(top,wheel,0,0);
+        LinearLayout stack = new LinearLayout(this);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        add(top,stack,101,6);
+        preview = label("",15,INK);
         preview.setGravity(Gravity.CENTER);
-        preview.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        add(row(76, 12), preview, 0, 0);
+        preview.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
+        preview.setContentDescription("Current color preview");
+        stack.addView(preview,new LinearLayout.LayoutParams(-1,dp(62)));
+        stack.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(6)));
+        stack.addView(button("Save color",v -> save(Lights.hex(color))),new LinearLayout.LayoutParams(-1,dp(46)));
+        stack.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(6)));
+        stack.addView(button("Saved",v -> favorites()),new LinearLayout.LayoutParams(-1,dp(46)));
+        LinearLayout level = row(42,0);
+        add(level,label("Level",13,MUTED),42,0);
+        valueBar = new SeekBar(this);
+        valueBar.setMax(255);
+        valueBar.setContentDescription("RGB brightness");
+        valueBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int n,boolean user) {
+                if (user) updateWheel(hue,saturation,n/255f,false);
+            }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) { live(true); }
+        });
+        add(level,valueBar,0,0);
+        levelText = label("",12,MUTED);
+        add(level,levelText,42,0);
         LinearLayout colors = row(42, 9);
         int[] swatches = {0xff69b4, 0xff7f50, 0xbfff00, 0x40e0d0, 0x599aff, 0xb57edc};
         String[] labels = {"Hot pink", "Coral", "Lime", "Turquoise", "Sky blue", "Lavender"};
@@ -267,23 +546,85 @@ public final class Lab extends Activity {
         apply.setBackground(shape(PALE, 12));
         apply.setTextColor(INK);
         add(entry, apply, 94, 8);
-        LinearLayout tools = row(46, 10);
-        add(tools, button("Factory presets", v -> presets()), 0, 0);
-        add(tools, button("Diagnostics", v -> new AlertDialog.Builder(this)
-                .setTitle("Light access").setMessage(lights.diagnostics() + "\n\n" + Build.MODEL
-                    + "   ·   Android " + Build.VERSION.RELEASE + "\n" + Build.VERSION.INCREMENTAL
-                    + "\n\n" + (verified ? "Pink confirmed." : "RGB unconfirmed.")
-                    + " Sent means the driver accepted a write. The LEDs have no color readback.")
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Test pink", (d,w) -> confirm()).show()), 0, 8);
-        status = label("Tap Apply to check RGB support", 13, MUTED);
-        status.setPadding(0, dp(10), 0, 0);
-        root.addView(status);
-        render(color);
+        add(row(46,10),button("Factory presets",v -> presets()),0,0);
+    }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(17), dp(8), dp(17), dp(16));
+        root.setFocusableInTouchMode(true);
+        setContentView(root);
+        LinearLayout head = row(46, 0);
+        TextView title = label("RGB Lab", 25, WHITE);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        add(head, title, 0, 0);
+        if (!"FiiO R9".equals(Build.MODEL) ||
+                !("eng.FiiO.20260625.025021".equals(Build.VERSION.INCREMENTAL)
+                || "eng.FiiO.20241105.121144".equals(Build.VERSION.INCREMENTAL))) {
+            root.addView(label("Unsupported device or build. No writes enabled.", 16, MUTED));
+            return;
+        }
+        prefs = getSharedPreferences("studio", MODE_PRIVATE);
+        fadeButton = button("",v -> fadeDialog());
+        setFade(prefs.getInt("fade",0));
+        add(head,fadeButton,94,0);
+        LinearLayout nav = row(42,0);
+        String[] names = {"Colors","Artwork","Lab"};
+        for (int i=0;i<3;i++) {
+            int index = i;
+            tabs[i] = button(names[i],v -> showTab(index));
+            add(nav,tabs[i],0,0);
+        }
+        LinearLayout controls = row(42,6);
+        String[] zoneNames = {"Knob","Strip","Both"};
+        for (Lights.Zone zone : Lights.Zone.values()) {
+            int i = zone.ordinal();
+            zones[i] = button(zoneNames[i],v -> select(zone));
+            add(controls,zones[i],0,i==0?0:6);
+        }
+        LinearLayout shell = root;
+        for (int i=0;i<3;i++) {
+            pages[i] = new ScrollView(this);
+            root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setFocusableInTouchMode(true);
+            pages[i].addView(root);
+            shell.addView(pages[i],new LinearLayout.LayoutParams(-1,0,1));
+        }
+        root = shell;
+        LinearLayout footer = row(48,4);
+        status = label("Verify RGB to begin",12,MUTED);
+        add(footer,status,0,0);
+        stop = button("Verify",v -> {
+            if (sending) halt();
+            else if (!verified) confirm();
+        });
+        footer(false);
+        add(footer,stop,65,6);
+        root = (LinearLayout)pages[0].getChildAt(0);
+        colorPage();
+        root = (LinearLayout)pages[1].getChildAt(0);
+        artPage();
+        root = (LinearLayout)pages[2].getChildAt(0);
+        labPage();
+        root = shell;
+        select(Lights.Zone.valueOf(prefs.getString("zone","KNOB")));
+        render(prefs.getInt("color",0xff69b4));
+        showTab(0);
+    }
+
+    @Override protected void onPause() {
+        halt();
+        if (prefs != null) prefs.edit().putInt("color",color).apply();
+        super.onPause();
     }
 
     @Override protected void onDestroy() {
-        writer.shutdown();
+        loadId++;
+        images.shutdownNow();
+        output.close();
         super.onDestroy();
     }
 }

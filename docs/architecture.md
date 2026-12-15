@@ -1,6 +1,6 @@
 # Lighting architecture
 
-Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. [RGB Lab](../app/README.md) selects one or both zones for manual input. Artwork automation is pending.
+Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. [RGB Lab](../app/README.md) selects one or both zones for manual input. Local album cover import is manual. Symfonium playback integration is pending.
 
 ## Encoder contract
 
@@ -25,3 +25,11 @@ The [shared simulator](../tests/simulator.py) decodes the actual image, models t
 ## Ownership
 
 Last writer wins. In the planned automation, a track change triggers a write only for enabled zones. A subsequent FiiO command may override it. Disabling automation stops future writes. Investigate actual conflicts before adding background behavior.
+
+## RGB Lab 0.2
+
+[Wheel](../app/src/Wheel.java) maps angle to hue, distance to saturation and the Level slider to HSV value. [Colors](../app/src/Colors.java) interpolates RGB channels, generates calibration samples and encodes saved colors as six hex digits or a knob/strip pair separated by a slash.
+
+Android's document picker grants access to the selected image. The app requests local content and decodes an sRGB preview up to 320 pixels on its longest side off the UI thread. It ignores pixels below half opacity. Dominant is the average of the largest 4-bit-per-channel bin. Vibrant weights chroma by the square root of the bin count. Opposite rotates the dominant hue by 180 degrees, so gray stays gray. The algorithm deliberately allows duplicate colors for monochrome artwork.
+
+[Output](../app/src/Output.java) serializes writes on one worker. A new generation invalidates old frames. Each frame updates only the selected zones, sequentially. A fade starts from the last known app color and uses elapsed time. The worker waits at least 100 ms after writing a frame, skips repeated colors within a sequence and stops a sequence on a reported write failure. Stop cannot undo an in-flight write.
