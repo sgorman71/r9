@@ -18,9 +18,9 @@ Only the dynamic driver understands the tag. The OS version alone cannot identif
 
 ## Driver and simulation
 
-The [assembly](../kernel/android-10/rgb.s) routes tagged values around the preset lookup. Untagged values retain the original signed input check and Rainbow fallback. Only indices 0–7 access the stock table. The hardware routine sends a start packet followed by red, green and blue, preserving 80, 30 and 30 delay calls between transfers.
+Each implementation ([Android 10](../kernel/android-10/rgb.s), [Android 12](../kernel/android-12/rgb.s)) routes tagged values around the preset lookup. Untagged values retain the original signed input check and Rainbow fallback. Only indices 0–7 access the stock table. The hardware routine sends a start packet followed by red, green and blue, preserving 80, 30 and 30 delay calls between transfers.
 
-The [simulator](../tests/test-rgb.py) decodes the actual image, models the color path and checks send arguments and wait counts. Its mocked calls invalidate scratch registers used by this path. The simulator does not establish timing, electrical behavior or performance.
+The [shared simulator](../tests/simulator.py) decodes the actual image, models the color path and checks send arguments and wait counts. Its mocked calls invalidate scratch registers used by this path. The simulator does not establish timing, electrical behavior or performance.
 
 ## Ownership
 

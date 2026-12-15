@@ -1,10 +1,15 @@
 # FiiO R9 RGB lighting
 
-The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The standalone app and Android 12 port are still pending.**
+The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** Standalone app access is still unverified.
 
-## Reproduce the Android 10 experiment
+## Reproduce the offline builds
 
-Use the [offline build and test instructions](kernel/android-10/README.md) with a separately supplied stock 1.0.6 boot image. The builder produces a local boot image. It never connects to the R9. Firmware, installers and APKs are excluded from this repository.
+Choose the guide matching your separately supplied stock boot image. Both builders run locally without connecting to the R9.
+
+- [Android 10 firmware 1.0.6](kernel/android-10/README.md) was tested on one device.
+- [Android 12 November 2024 beta](kernel/android-12/README.md) is a separate, unbooted experiment.
+
+Each builder rejects the other version’s input. Firmware, installers and APKs are excluded from this repository.
 
 - [Architecture](docs/architecture.md) explains the command format and driver changes.
 - [Hardware findings](docs/hardware-findings.md) distinguishes observations from open questions.
@@ -48,7 +53,7 @@ The intended app responds to a user action or track change and writes only to se
 | --- | --- | --- |
 | Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB control only |
 | Android 10, 1.0.4 | Static pink experiment booted. Equalizer and Settings failed to open a newer shared database. | Historical experiment only |
-| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Offline inspection found the UM800x driver, the same palette and permissions configured for both controls. | Different instructions and layout. No port or device test. The beta predates 1.0.6. |
+| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Reproduced the port offline and passed five test groups, including the same 2,057 RGB cases. | Boot acceptance, physical output and rollback remain unverified. The beta predates 1.0.6. |
 
 The 1.0.6 prototype and the migrated implementation passed four offline test groups, including 2,057 simulated color cases, legacy behavior, image integrity and rejection of the wrong input. An independent review found no blocking defects. The tests modeled controller calls and delay counts. They did not measure LED output.
 

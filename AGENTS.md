@@ -1,6 +1,6 @@
 # R9 working agreements
 
-Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) for open work. Use the [Android 10 build guide](kernel/android-10/README.md) for the offline toolchain and input requirements.
+Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) for open work. Use the matching [Android 10](kernel/android-10/README.md) or [Android 12](kernel/android-12/README.md) build guide for toolchain and input requirements.
 
 ## Before changing anything
 
@@ -19,5 +19,5 @@ Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) f
 ## Repository hygiene and checks
 
 - Keep firmware, proprietary APKs, device dumps, credentials, signing material and local artifacts out of Git. Use lowercase kebab-case for new names except conventional root files. Route scripts to `scripts/`, notes to `docs/` and local scratch data to `inbox/`. Do not stage scratch data.
-- Run relevant tests, lint and type checks. Add coverage for changed behavior. For documentation, verify links, inspect the staged diff and run `git diff --cached --check`. Report failures and unavailable checks. From the root, use `python3 -B kernel/android-10/build.py inbox/stock-boot.img inbox/rgb-test.img` with a fresh output path, then `python3 -B tests/test-rgb.py inbox/stock-boot.img inbox/rgb-test.img`.
+- Run relevant tests, lint and type checks. Add coverage for changed behavior. For documentation, verify links, inspect the staged diff and run `git diff --cached --check`. Report failures and unavailable checks. For Android 12 run the build and test commands in its guide. For Android 10, from the root use `python3 -B kernel/android-10/build.py inbox/stock-boot.img inbox/rgb-test.img` with a fresh output path, then `python3 -B tests/test-rgb.py inbox/stock-boot.img inbox/rgb-test.img`.
 - Update affected documentation and examples. Stage only intended paths, use Conventional Commits and push `main` without rewriting history unless instructed otherwise.
