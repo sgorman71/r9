@@ -2,7 +2,7 @@
 
 [README.md](README.md) records current evidence. Check an item only after its acceptance criteria have been met. Keep offline results separate from hardware results.
 
-## Completed outside this repository
+## Prototype milestones
 
 - [x] Identify both lighting controls and verify presets 0 through 8 on the knob and strip.
 - [x] Demonstrate custom pink through a modified palette on both zones.
@@ -13,8 +13,8 @@
 
 ## P0 — Reproduce and port the driver
 
-- [ ] Import the reviewed source, assembly, tests and build documentation from the private prototype. Exclude vendor binaries, device data and credentials. Confirm the clean checkout can rebuild from a separately supplied stock image and reproduce the reference hash with the documented toolchain.
-- [ ] Run the existing four test groups from a clean checkout. Add build guards for unknown images and ensure the Android 10 patch rejects the Android 12 input.
+- [x] Import the reviewed source, assembly, tests and build documentation from the private prototype. Exclude vendor binaries, device data and credentials. Confirm the clean checkout can rebuild from a separately supplied stock image and reproduce the reference hash with the documented toolchain.
+- [x] Run the existing four test groups from a clean checkout. Add build guards for unknown images and ensure the Android 10 patch rejects the Android 12 input.
 - [ ] Port the tagged RGB behavior to the exact Android 12 beta offline. Independently locate both paths and compare command order, delays, presets, invalid inputs and image layout. Obtain a second review before proposing a hardware test.
 - [ ] Document Android 12 migration and recovery constraints. Resolve the older update timestamp, shared data compatibility and availability of a verified fallback before any installation decision.
 
