@@ -28,7 +28,7 @@ Choose the guide matching your separately supplied stock boot image. Both builde
 - [Android 10 firmware 1.0.6](../kernel/android-10/README.md) was tested on one device.
 - [Android 12 November 2024 beta](../kernel/android-12/README.md) was tested on the same device.
 
-For the release target, use the [installation guide appendix](installation-guide.md) to extract the exact stock boot image. Use a fresh output path. These commands run offline.
+For the release target, use the [installation guide appendix](advanced-installation.md#build-the-android-12-image-from-source) to extract the exact stock boot image. Use a fresh output path. These commands run offline.
 
 ```sh
 python3 -B kernel/android-12/build.py inbox/a12-stock-boot.img inbox/a12-rgb-test.img
@@ -112,3 +112,17 @@ Both slots share user data. Switching slots cannot undo a database migration. A 
 - [FiiO R9 firmware releases](https://forum.fiio.com/phoneNote/showNoteContent.do?id=202401061433420269244)
 - [Android A/B updates](https://source.android.com/docs/core/ota/ab)
 - [Android userspace Fastboot](https://source.android.com/docs/core/architecture/bootloader/fastbootd)
+
+## Guided kit
+
+The three launchers share one Bash workflow. Run `bash tests/test-installer.sh` from the repository root for offline simulations. Run `bash tests/test-install-apps.sh` with the shortcut APK built. No connected device is required. The simulations use fake tools and hashes and do not establish hardware or Windows compatibility.
+
+Stage a fresh kit outside Git with these relative paths. Preserve executable permissions on the Mac launcher.
+
+- `scripts/install.sh`, `scripts/install.command`, `scripts/install.bat`, `scripts/install-apps.sh`
+- `installation-guide.md` and `advanced-installation.md` from `docs/`
+- `app/build/rgb-lab.apk` and `settings-shortcut/build/settings-shortcut.apk`
+- `a12-stock-boot.img` and `a12-rgb.img` from the verified release
+- `a12-metadata.bin` extracted as in [manual step 4](advanced-installation.md#4-install-fiios-stock-android-12-beta-from-a) from the verified FiiO ZIP
+
+The metadata is the first 88,405 bytes of the signed payload. The Android 10 path checks both it and the user-supplied ZIP before use. Keep the original firmware ZIP, SDK tools and signing keys outside the kit. Recheck the pinned file hashes in `scripts/install.sh` against the actual signed release artifacts before packaging. Use a fresh folder to test extraction and check that all three launchers find the same files. Do not publish a kit until the applicable redistribution rights and hardware tests are reviewed.

@@ -29,7 +29,7 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 
 ## Get started
 
-1. **[Follow the installation guide](docs/installation-guide.md).** Check your firmware and slots, back up your data and install the matching RGB boot image and apps. The app installer alone cannot enable custom colors. It also adds a Settings gear if Android lacks a launcher entry.
+1. **[Choose your starting point](docs/installation-guide.md).** On Android 10, use FiiO’s local upgrade first. Already on the supported stock Android 12 beta? Skip the upgrade. The guided kit checks your R9 before flashing and installing the apps. See the [manual walkthrough](docs/advanced-installation.md) for individual commands and recovery.
 2. **Verify the knob.** Open RGB Lab and tap **Verify → Test pink**. Confirm only if the knob turns pink and the strip stays unchanged.
 3. **Follow your player.** Start a track with artwork. In **Now Playing**, enable notification access if you accept Android’s broad permission. Check the cover, select **Knob**, **Strip** or **Both**, then tap **Auto off** to turn it on. Switch albums to test it.
 

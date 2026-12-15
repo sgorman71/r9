@@ -5,7 +5,9 @@ case "$*" in
     ""|--shortcut-only) ;;
     *) echo "Usage: bash scripts/install-apps.sh [--shortcut-only]" >&2; exit 2 ;;
 esac
-device() { adb -d shell "$@"; }
+selector=(-d)
+if [[ -n ${R9_INSTALL_SERIAL:-} ]]; then selector=(-s "$R9_INSTALL_SERIAL"); fi
+device() { adb "${selector[@]}" shell "$@" | tr -d '\r'; }
 [[ $(device getprop ro.product.model) == "FiiO R9" ]] || { echo "Expected FiiO R9" >&2; exit 1; }
 case "$(device getprop ro.build.version.incremental)" in
     eng.FiiO.20241105.121144|eng.FiiO.20260625.025021) ;;
@@ -22,9 +24,9 @@ case "$native" in
     com.android.settings/*) shortcut="" ;;
     *) echo "Unexpected launcher query result" >&2; exit 1 ;;
 esac
-if [[ $# == 0 ]]; then adb -d install -r app/build/rgb-lab.apk; fi
+if [[ $# == 0 ]]; then adb "${selector[@]}" install -r app/build/rgb-lab.apk; fi
 if [[ -n "$shortcut" ]]; then
-    adb -d install -r "$shortcut"
+    adb "${selector[@]}" install -r "$shortcut"
 else
     echo "Native Settings entry present. Skipping shortcut."
 fi

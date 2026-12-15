@@ -1,6 +1,6 @@
 # Recovery limits
 
-[Return to slot A with step-by-step checks](installation-guide.md#return-to-slot-a). The Android 12 upgrade targeted B and the subsequent RGB flash wrote only boot_b. A was previously stock Android 10. Shared data changed and we have not tested returning to A since that upgrade.
+[Return to slot A with step-by-step checks](advanced-installation.md#return-to-slot-a). The Android 12 upgrade targeted B and the subsequent RGB flash wrote only boot_b. A was previously stock Android 10. Shared data changed and we have not tested returning to A since that upgrade.
 
 **A physical recovery from an unbootable experimental kernel has not been demonstrated.** This record covers successful boots and controlled slot changes only.
 
