@@ -1,6 +1,6 @@
 # Install RGB Lab on the FiiO R9
 
-> **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save the [recovery instructions](advanced-installation.md#return-to-slot-a) before starting.
+> **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save the [section 7, Undo and go back](#7-undo-and-go-back) before starting.
 
 **[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
 
@@ -103,3 +103,67 @@ Open **RGB Lab → Verify → Test pink**. Tap **Yes, pink** only if the knob tu
 To match album colors, play a track with artwork. In RGB Lab, open **Now Playing**. Enable notification access if you’re comfortable with Android’s permission prompt. Check the cover, select **Both**, tap **Auto off** to turn it on and switch albums.
 
 **If anything stops unexpectedly**, keep power connected and save the message. Never repeat a failed flash, switch slots blindly or wipe data. If only app installation failed, [retry just the apps](advanced-installation.md#7-install-and-test-the-apps).
+
+## 7. Undo and go back
+
+**Optional. Skip this section if you want to keep using Android 12.** Switching to slot A tells the R9 to start from the system already there. It leaves the RGB installation on B. Both slots share your data, so switching back won’t restore old settings or undo database changes. Android 10 may be unable to read data changed by Android 12.
+
+> **Rollback after the Android 12 upgrade is untested.** Continue only if you know slot A held working, original FiiO 1.0.6 and no later update has overwritten it. If you’re unsure, stop. The checks below cannot identify the firmware on A.
+
+### Before you switch
+
+**If Android won’t start**, skip the Android commands. Read [how to enter recovery with the physical buttons](advanced-installation.md#return-to-slot-a). That route is unverified on a failed boot. Never select **Wipe data/factory reset**.
+
+**On your R9**, back up new files off the device, turn off Auto in RGB Lab, pause playback and turn down the amplifier. Keep power connected. Connect only the R9 to your computer using the rear USB-C data port. Unlock it and allow USB debugging.
+
+**On your computer**, open **r9-a12-kit → platform-tools**. You won’t use the installation script this time.
+
+- **Windows** — Right-click inside the folder and choose **Open Git Bash here**. You may need **Show more options** first.
+- **Mac** — Open Terminal, type `cd`, press **Space**, drag the **platform-tools** folder into Terminal and press **Return**.
+- **Linux** — Right-click inside the folder and choose **Open in Terminal**.
+
+Enter each command separately in that window. Press **Enter** or **Return** after each one. **Stop if any result is missing or different.**
+
+| Command | Expected result |
+|---|---|
+| `./adb devices` | One serial number followed by `device` |
+| `./adb -d shell getprop ro.product.model` | `FiiO R9` |
+| `./adb -d shell getprop ro.boot.slot_suffix` | `_b` — if you see `_a`, you’re already on A. Stop here. |
+| `./adb -d shell timeout 2 update_engine_client --follow` | `UPDATE_STATUS_IDLE`. Never switch during an update. |
+
+If all four checks pass, enter `./adb -d reboot fastboot`. Wait for the R9’s recovery menu. Leave the menu alone and continue on your computer.
+
+### Check slot A before selecting it
+
+| Command | Expected result |
+|---|---|
+| `./fastboot devices` | Exactly one device, your R9 |
+| `./fastboot getvar is-userspace` | `yes` |
+| `./fastboot getvar product` | `sdm660_64` |
+| `./fastboot getvar slot-count` | `2` |
+| `./fastboot getvar current-slot` | `b` |
+| `./fastboot getvar slot-successful:a` | `yes` |
+| `./fastboot getvar slot-unbootable:a` | `no` |
+
+### Switch to A and restart
+
+**Only if every check matches**, enter this command once on your computer. It changes which slot boots next without flashing another image.
+
+```sh
+./fastboot --set-active=a
+```
+
+Wait for **OKAY**. Then check the selection before restarting.
+
+| Command | Expected result |
+|---|---|
+| `./fastboot getvar current-slot` | `a` |
+| `./fastboot getvar slot-unbootable:a` | `no` |
+
+Only if both results match, enter `./fastboot reboot`.
+
+**On your R9**, wait for Android to start, unlock it and open **Settings → About device**. Expect Android 10. Leave RGB Lab Auto off.
+
+**On your computer**, run `./adb -d shell getprop ro.boot.slot_suffix` again. Expect `_a`. Check `./adb -d shell getprop ro.build.version.incremental` for `eng.FiiO.20260625.025021`. See the [manual boot checks](advanced-installation.md#3-check-both-slots-and-start-the-upgrade-from-a) to confirm Android marked the boot successful.
+
+**If the R9 fails to start, returns to B or asks for a wipe**, stop and save any error messages. Do not repeat the switch, erase data or relock the bootloader. [Review the recovery limits](https://github.com/sgorman71/r9/blob/main/docs/recovery.md) before taking further action.
