@@ -1,17 +1,33 @@
 # FiiO R9 RGB lighting
 
-[RGB Lab 0.4](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. **The Android 12 beta port has passed offline tests only.**
+[RGB Lab 0.4](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. The [November 2024 Android 12 beta trial](docs/hardware-findings.md) also confirmed Symfonium artwork matching on both lights.
 
 Start in **Now Playing**, grant notification access if desired, verify pink and turn on Auto. A compatible RGB kernel is required for custom colors. Other players must expose usable artwork through Android. See the [app guide](app/README.md) for controls and privacy details.
+
+## Install RGB Lab and the Settings shortcut
+
+Use one authorized USB R9 with `adb` on your PATH and Bash. The installer supports Android 10 1.0.6 and the November 2024 Android 12 beta. It installs apps only. A separate compatible kernel is required for custom lighting.
+
+From a source checkout, configure the [app build environment](app/README.md) and run these commands first. Skip this block when using the prebuilt app bundle.
+
+```sh
+bash scripts/build-lab.sh
+bash scripts/build-shortcut.sh
+bash tests/test-install-apps.sh
+```
+
+From the repository or extracted app bundle, run `bash scripts/install-apps.sh`. To keep an existing RGB Lab installation unchanged, run `bash scripts/install-apps.sh --shortcut-only`. Android requires a matching signing key to update an installed app.
+
+When Android has no native Settings launcher entry, the script installs a separate **Settings** gear that opens the system homepage. It requests no permissions. The script skips the shortcut when a native entry exists and stops on an unknown query result. It does not remove an existing shortcut. After a factory reset, rerun the installer. To remove just the gear, run `adb -d uninstall io.github.sgorman71.r9settings`.
 
 ## Reproduce the offline builds
 
 Choose the guide matching your separately supplied stock boot image. Both builders run locally without connecting to the R9.
 
 - [Android 10 firmware 1.0.6](kernel/android-10/README.md) was tested on one device.
-- [Android 12 November 2024 beta](kernel/android-12/README.md) is a separate, unbooted experiment.
+- [Android 12 November 2024 beta](kernel/android-12/README.md) was tested on the same device.
 
-Each builder rejects the other version’s input. Firmware, installers and APKs are excluded from this repository.
+Each builder rejects the other version’s input. Firmware and APKs are excluded from this repository.
 
 - [Architecture](docs/architecture.md) explains the command format and driver changes.
 - [Hardware findings](docs/hardware-findings.md) distinguishes observations from open questions.
@@ -55,7 +71,7 @@ RGB Lab writes directly from its Android app account. After the knob-only confir
 | --- | --- | --- |
 | Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB and standalone control |
 | Android 10, 1.0.4 | Static pink experiment booted. Equalizer and Settings failed to open a newer shared database. | Historical experiment only |
-| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Reproduced the port offline and passed five test groups, including the same 2,057 RGB cases. | Boot acceptance, physical output and rollback remain unverified. The beta predates 1.0.6. |
+| Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Reproduced the port offline and passed five test groups, including the same 2,057 RGB cases. | RGB booted and both lights followed artwork. Rollback remains unverified. The beta predates 1.0.6. |
 
 The 1.0.6 prototype and the migrated implementation passed four offline test groups, including 2,057 simulated color cases, legacy behavior, image integrity and rejection of the wrong input. An independent review found no blocking defects. The tests modeled controller calls and delay counts. They did not measure LED output.
 
@@ -72,7 +88,7 @@ These identify extracted boot images, not complete update ZIPs. They are recorde
 
 At the last verified test, slot A held stock 1.0.6 and B held the active experimental 1.0.6 kernel. Recheck before relying on this layout. Recovery Fastboot (`fastbootd`) successfully switched slots. Bootloader Fastboot rejected temporary boot and slot selection on this unit. Returning from an unbootable kernel through physical recovery has not been demonstrated.
 
-Both slots share user data. Switching slots cannot undo a database migration. A full FiiO update can replace the inactive boot image and other firmware components. The Android 12 beta's older timestamp may prevent installation through the standard updater. No Android 12 rollback procedure has been verified.
+Both slots share user data. Switching slots cannot undo a database migration. A full FiiO update can replace the inactive boot image and other firmware components. The local updater accepted the older beta timestamp on the test device. No Android 12 rollback procedure has been verified.
 
 ## References
 

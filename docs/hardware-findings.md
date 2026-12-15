@@ -72,6 +72,8 @@ Five minutes into this boot, the crash log still showed only the single Qualcomm
 
 On the November 2024 Android 12 beta with Niagara, the Settings icon was missing. Android returned no launcher activity for `com.android.settings`. The standard Settings action still opened the homepage and the user confirmed it was visible. With USB debugging enabled and an already authorized computer, run `adb -d shell am start -a android.settings.SETTINGS`. No launcher change or clearing of Settings data was needed.
 
+For persistent launcher access, use the [app installer](../README.md) with `--shortcut-only` if RGB Lab is already installed. On this beta, Android registered the standalone gear and launching its explicit component opened the Settings homepage. The user confirmed that tapping **Settings** under S in Niagara worked. The shortcut is a separate app and must be reinstalled after a factory reset.
+
 ### Android 12 RGB trial on slot B
 
 On the unlocked R9 with the November 2024 beta already running on B, we paused playback, checked the updater was idle and verified both slots were bootable and marked successful in recovery Fastboot. We rebuilt from the [matching stock image](../kernel/android-12/README.md). The result matched the reviewed RGB candidate byte for byte and all five host test groups passed.
