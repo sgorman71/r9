@@ -22,3 +22,9 @@ Only the modified Android 10 build was physically tested. Missing controls and p
 ## RGB Lab 0.2 on Android 10
 
 On the modified 1.0.6 build, the user confirmed the knob followed the wheel independently. Stopping a hue sweep held the last color. The Artwork button opened the Android document picker. No cover was selected for this test, so physical palette application remains unverified. The picker cannot follow the current track. Test Symfonium media artwork separately.
+
+## RGB Lab 0.3 on Android 10
+
+With user-granted notification access, Now Playing displayed a matching Symfonium cover. The user observed a color change on a subsequent track. Switching to Apple Music also updated the lighting. Android showed Apple Music playing while Symfonium was paused. RGB Lab identified both cover sources as media sessions and reported successful knob and strip writes. The notification bitmap fallback was not needed for either player.
+
+These results cover two players on one R9. They do not establish screen-off reliability, other players' metadata quality, or Android 12 behavior. A dominant color close to black can make a selected zone appear off even when its write succeeds.
