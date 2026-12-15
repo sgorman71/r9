@@ -6,7 +6,7 @@
 
 If you already extracted this kit, use the files you have. The **Source code** downloads on GitHub lack the apps and boot images.
 
-## 1. Which version do you have?
+## 1. Determine your Path
 
 **On your R9**, open **Settings → About device** and look for **Android version**. If Settings is missing from your home screen, swipe down twice from the top and look for the gear. With USB debugging already authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works).
 
@@ -26,7 +26,7 @@ The R9 stores two system installations in areas called slots A and B. Both share
 
 **Before continuing**, back up files, playlists, EQ presets and app settings off the R9. Keep the matching original firmware and boot images. Connect reliable power, pause playback and turn down your amplifier.
 
-## 2. Prepare the files and connect your R9
+## 2. Prepare your computer and R9
 
 **On your computer**
 
@@ -56,9 +56,11 @@ r9-a12-kit/
 3. **Already on Android 12?** Open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
 4. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
 
-## 3. Open the installation script on your computer
+## 3. Check your R9 before installation
 
-Open **r9-a12-kit → scripts**. Follow only the row for your computer.
+The installation script checks your R9’s firmware and bootloader. After you enter `CHECK`, it restarts the R9 to check both system slots. This step does not install anything.
+
+**On your computer**, open **r9-a12-kit → scripts**. Follow only the row for your computer.
 
 | Computer | What to do |
 |---|---|
@@ -74,23 +76,27 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 
 **On your R9**, a recovery menu appears. Leave it alone. Keep the USB cable connected. On Android 10 continue to step 4. On Android 12 skip to step 5.
 
-## 4. Android 10 only — install FiiO’s beta
+## 4. Update R9 slot B from Android 10 to Android 12
+
+**Already running the supported Android 12 beta?** Skip to [step 5](#5-install-rgb-app-on-android-12).
 
 1. **R9** — The script checks both slots and restarts Android automatically. Unlock the screen and tap **Allow** if asked.
 2. **Computer** — When the same window asks for `COPY`, type `COPY` and press **Enter**. Wait for **Ready**. The script has checked and copied the ZIP. It has not started the upgrade. You can close this window now.
 3. **R9** — Open **Technical Support → Firmware Upgrade → Local upgrade → Internal Storage → Download**. **Selecting the ZIP starts the upgrade immediately and replaces slot B.** Tap **R9-A12beta-20241105.zip**. Keep power connected and wait for the R9 to restart on its own.
 4. **R9** — Unlock the screen and confirm **Settings → About device** shows Android 12. If you still see Android 10, stop. If USB debugging prompts you again, tap **Allow** for your computer.
 5. **R9** — Before changing anything else, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
-6. **Computer** — [Reopen the same installation script](#3-open-the-installation-script-on-your-computer). Type `CHECK` when prompted and press **Enter**.
+6. **Computer** — [Reopen the same installation script](#3-check-your-r9-before-installation). Type `CHECK` when prompted and press **Enter**.
 
-## 5. Install RGB on Android 12
+## 5. Install RGB App on Android 12
+
+RGB Lab needs a modified kernel to control the lights. The script first flashes that kernel to slot B, then installs the app after the R9 restarts.
 
 1. **R9** — Leave the recovery menu alone. The R9 waits for you to confirm on the computer.
 2. **Computer** — When the window asks for `FLASH`, type `FLASH` and press **Enter**. This replaces the boot image on B. Keep power and USB connected. The script restarts the R9.
 3. **R9** — Once Android starts, unlock the screen and tap **Allow** if asked.
 4. **Computer** — When prompted, type `APPS` and press **Enter**. Wait until the window tells you to open RGB Lab. The script installs RGB Lab and adds a Settings shortcut if needed.
 
-## 6. Check the lights on your R9
+## 6. Testing
 
 Open **RGB Lab → Verify → Test pink**. Tap **Yes, pink** only if the knob turns pink and the strip stays unchanged. Otherwise leave Auto off and stop.
 
