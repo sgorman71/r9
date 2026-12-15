@@ -8,7 +8,9 @@ If you already extracted this kit, use the files you have. The **Source code** d
 
 ## 1. Determine your Path
 
-**On your R9**, open **Settings → About device** and look for **Android version**. If Settings is missing from your home screen, swipe down twice from the top and look for the gear. With USB debugging already authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works).
+**On your R9**, open **Settings → About device** and look for **Android version**. 
+
+If Settings is missing from your home screen, swipe down twice from the top and look for the gear. With USB debugging already authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works).
 
 The R9 stores two system installations in areas called slots A and B. Both share your personal data. This procedure keeps A as a possible fallback and replaces software on B. (You won’t see the slot letter in "About device".) If you know the firmware history, follow the row for your Android version. The script checks the active slot, build and bootloader before asking for `CHECK`. It cannot identify the software on the other slot.
 
