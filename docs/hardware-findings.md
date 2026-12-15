@@ -18,3 +18,7 @@ Send identical colors to both zones under matched brightness and working modes. 
 The APK ran under its own app UID with no requested Android permissions. With USB connected, ADB operated the UI and the app sent the command that turned only the knob pink. After disconnecting the cable, the user verified that Strip turned turquoise while the knob stayed pink, Both turned both lights lavender, and the Orange / gold factory preset restored both lights. No root helper or host process was needed for these writes.
 
 Only the modified Android 10 build was physically tested. Missing controls and partial failures are covered by host tests. Unsupported firmware behavior still needs device validation.
+
+## RGB Lab 0.2 on Android 10
+
+On the modified 1.0.6 build, the user confirmed the knob followed the wheel independently. Stopping a hue sweep held the last color. The Artwork button opened the Android document picker. No cover was selected for this test, so physical palette application remains unverified. The picker cannot follow the current track. Test Symfonium media artwork separately.
