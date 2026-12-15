@@ -1,6 +1,6 @@
 # FiiO R9 RGB lighting
 
-[RGB Lab 0.3](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. **The Android 12 beta port has passed offline tests only.**
+[RGB Lab 0.4](app/README.md) matches the R9's volume knob, light strip or both to the active player's cover art. Automatic lighting and player switching were demonstrated with Symfonium and Apple Music on one modified Android 10 R9. **The Android 12 beta port has passed offline tests only.**
 
 Start in **Now Playing**, grant notification access if desired, verify pink and turn on Auto. A compatible RGB kernel is required for custom colors. Other players must expose usable artwork through Android. See the [app guide](app/README.md) for controls and privacy details.
 

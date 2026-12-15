@@ -7,10 +7,11 @@ export PATH="$JAVA_HOME/bin:$PATH"
 mkdir -p app/build
 tmp=$(mktemp -d "$PWD/app/build/run.XXXXXXXX")
 mkdir "$tmp/tests" "$tmp/classes" "$tmp/dex"
-javac -Xlint:all -Werror -d "$tmp/tests" app/src/Lights.java app/src/Colors.java app/src/Output.java app/src/Playback.java app/tests/*.java
+javac -Xlint:all -Werror -d "$tmp/tests" app/src/Lights.java app/src/Colors.java app/src/Output.java app/src/Playback.java app/src/Recovery.java app/src/Tuning.java app/tests/*.java
 java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.LightsTest
 java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.StudioTest
 java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.PlaybackTest
+java -ea -cp "$tmp/tests" io.github.sgorman71.rgblab.RecoveryTest
 javac -Xlint:all -Werror --release 8 -classpath "$ANDROID_JAR" -d "$tmp/classes" app/src/*.java
 if [[ ${1:-} == --test ]]; then exit 0; fi
 : "${LAB_KEYS:?Use a private directory outside the repository}"
@@ -33,6 +34,9 @@ zip -qj "$tmp/base.apk" "$tmp/dex/classes.dex"
 "$BUILD_TOOLS/apksigner" verify --verbose "$tmp/rgb-lab.apk"
 "$BUILD_TOOLS/zipalign" -c 4 "$tmp/rgb-lab.apk"
 "$BUILD_TOOLS/aapt2" dump permissions "$tmp/rgb-lab.apk" | tee "$tmp/permissions.txt"
-if grep -q 'uses-permission' "$tmp/permissions.txt"; then exit 1; fi
+sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" "$tmp/permissions.txt" | sort > "$tmp/actual"
+printf '%s\n' android.permission.FOREGROUND_SERVICE android.permission.RECEIVE_BOOT_COMPLETED > "$tmp/expected"
+diff -u "$tmp/expected" "$tmp/actual"
+test "$(grep -c 'uses-permission' "$tmp/permissions.txt")" = 2
 cp "$tmp/rgb-lab.apk" app/build/rgb-lab.apk
 shasum -a 256 app/build/rgb-lab.apk

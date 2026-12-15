@@ -35,10 +35,14 @@ Android's document picker grants access to the selected image. The app requests 
 [Output](../app/src/Output.java) serializes writes on one worker. A new generation invalidates old frames. Each frame updates only the selected zones, sequentially. A fade starts from the last known app color and uses elapsed time. The worker waits at least 100 ms after writing a frame, skips repeated colors within a sequence and stops a sequence on a reported write failure. Stop cannot undo an in-flight write.
 
 
-## RGB Lab 0.3 playback
+## RGB Lab 0.4 playback
 
 Android binds [Now](../app/src/Now.java) as a notification listener after the user grants access. The listener watches session membership, metadata, playback state and matching media notification changes. It chooses the first playing controller in Android priority order and ignores paused sessions. No package allowlist or polling is needed.
 
 The service checks embedded album art, track art and display icon in order. If unavailable it checks the playing package and session token, plus matching title when available, before loading a notification bitmap. It does not fetch remote artwork. Image scaling and palette analysis run off the UI thread. A 200 ms debounce coalesces callbacks. [Playback](../app/src/Playback.java) invalidates old work on each selection and deduplicates by track and pixel hash. Manual writes suppress automatic updates for the current playback identity. A new track, player switch, resume after pause or explicit re-enable can trigger another write.
 
 The activity and service share one output worker and RGB verification state for the process. Auto is opt-in. Session changes cancel pending automatic frames. Only selected zones receive output. App preferences store zone mappings rather than a track history.
+
+[Startup](../app/src/Startup.java) handles boot and package replacement. [Recovery](../app/src/Recovery.java) checks verification scope and access before resuming Auto. Listener recovery uses bounded retries at delays of 1, 5 and 20 seconds. The optional [Monitor](../app/src/Monitor.java) runs in the foreground during Auto. Android controls process lifetime.
+
+[Tone](../app/src/Tone.java) and [Tuning](../app/src/Tuning.java) support separate artwork outputs for each zone. A delayed fallback is opt-in. Playback changes invalidate stale work.

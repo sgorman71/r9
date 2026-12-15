@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.sgorman71.rgblab" android:versionCode="3" android:versionName="0.3">
+    package="io.github.sgorman71.rgblab" android:versionCode="4" android:versionName="0.4">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <application android:label="RGB Lab" android:icon="@drawable/launcher"
         android:allowBackup="false" android:theme="@style/Lab">
         <service android:name=".Now" android:exported="false"
@@ -9,6 +11,13 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <service android:name=".Monitor" android:exported="false" />
+        <receiver android:name=".Startup" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".Lab" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

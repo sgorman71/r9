@@ -179,12 +179,12 @@ public final class Lab extends Activity {
             status.setText(message);
             if (probe && message.equals("Knob sent")) {
                 new AlertDialog.Builder(this).setTitle("Is the knob pink?")
-                    .setMessage("Confirm only if you saw pink. For Rainbow or no change use factory presets.")
+                    .setMessage("Confirm only if pink. This remembers the build and slot. Clear verification in Settings before replacing the kernel.")
                     .setPositiveButton("Yes, pink", (d,w) -> {
-                        Now.verified = true;
+                        Startup.verify(this,true);
                         footer(false);
                         status.setText("RGB enabled · Knob pink");
-                    }).setNegativeButton("No", (d,w) -> status.setText("Use factory presets")).show();
+                    }).setNegativeButton("No", (d,w) -> { Startup.verify(this,false); status.setText("Use factory presets"); }).show();
             }
         }));
     }
@@ -431,18 +431,168 @@ public final class Lab extends Activity {
             }).setNegativeButton("Cancel",null).show();
     }
 
+    private Button comparison;
+    private TextView health;
+    private TextView report;
+
+    private String serviceState() {
+        if (!Now.granted(this)) return "Access off";
+        if (Now.connected == null) return "Disconnected";
+        if (!Now.verified) return "Verify RGB";
+        if (!Now.connected.automatic) return "Auto off";
+        return Now.connected.player.isEmpty() ? "Listening" : "Monitoring";
+    }
+
+    private String healthReport() {
+        boolean exempt = getSystemService(android.os.PowerManager.class)
+                .isIgnoringBatteryOptimizations(getPackageName());
+        String protection = Monitor.running ? "Active" : Monitor.blocked ? "Restricted by Android"
+                : prefs.getBoolean("protect",false) ? "Waiting for Auto" : "Off";
+        return serviceState() + "   ·   " + Startup.scope
+                + "\nBattery optimization: " + (exempt ? "Exempt" : "Standard")
+                + "\nForeground service: " + protection
+                + "\nAuto preference: " + (prefs.getBoolean("auto",false) ? "On" : "Off");
+    }
+
+    private void section(LinearLayout parent, String title) {
+        TextView line = label(title,16,PALE);
+        line.setTypeface(Typeface.DEFAULT_BOLD);
+        line.setPadding(0,dp(18),0,dp(6));
+        parent.addView(line);
+    }
+
+    private void toggleSetting(LinearLayout parent, String name, String key, boolean initial) {
+        android.widget.CheckBox check = new android.widget.CheckBox(this);
+        check.setText(name);
+        check.setTextSize(14);
+        check.setMinHeight(dp(46));
+        check.setChecked(prefs.getBoolean(key,initial));
+        check.setOnCheckedChangeListener((v,on) -> {
+            prefs.edit().putBoolean(key,on).apply();
+            if ("protect".equals(key)) Monitor.sync(this);
+            updateLive();
+        });
+        parent.addView(check);
+    }
+
+    private void percent(LinearLayout parent, String name, String key, int initial, int max) {
+        TextView line = label("",14,WHITE);
+        line.setText(name + "   " + prefs.getInt(key,initial) + "%");
+        parent.addView(line);
+        SeekBar bar = new SeekBar(this);
+        bar.setContentDescription(name);
+        bar.setMax(max);
+        bar.setProgress(prefs.getInt(key,initial));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int n,boolean user) {
+                if (!user) return;
+                line.setText(name + "   " + n + "%");
+                prefs.edit().putInt(key,n).apply();
+                updateLive();
+            }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) { }
+        });
+        parent.addView(bar,new LinearLayout.LayoutParams(-1,dp(42)));
+    }
+
+    private void settingButton(LinearLayout parent, String name, View.OnClickListener click) {
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1,dp(44));
+        size.topMargin = dp(6);
+        parent.addView(button(name,click),size);
+    }
+
+    private void settings() {
+        halt();
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setPadding(dp(16),0,dp(16),dp(12));
+        panel.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(panel);
+        section(panel,"Playback health");
+        report = label(healthReport(),13,MUTED);
+        panel.addView(report);
+        toggleSetting(panel,"Foreground monitoring","protect",false);
+        panel.addView(label("Optional ongoing notification while Auto is on. Android may still stop the app.",13,MUTED));
+        settingButton(panel,"Battery optimization",v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (ActivityNotFoundException e) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            }
+        });
+        settingButton(panel,"Reconnect listener",v -> {
+            if (!Now.granted(this)) accessSettings();
+            else if (Now.connected == null) Startup.retry(this);
+            else report.setText(healthReport()+"\nAlready connected");
+        });
+        section(panel,"Now Playing colors");
+        panel.addView(label("Applies on the next cover or Apply now. Original bypasses tuning. Manual controls stay exact.",13,MUTED));
+        toggleSetting(panel,"Reduce black, white & gray","filter",true);
+        percent(panel,"Minimum level","floor",20,100);
+        percent(panel,"Saturation","saturation",100,200);
+        section(panel,"Missing artwork");
+        toggleSetting(panel,"Fallback after 2 seconds","fallback",false);
+        panel.addView(label("Off keeps the last light. On uses a saved color only during playback.",13,MUTED));
+        int old = prefs.getInt("fallbackColor",0xff8000);
+        settingButton(panel,"Fallback  #" + Lights.hex(old),v -> {
+            EditText field = new EditText(this);
+            field.setText(Lights.hex(prefs.getInt("fallbackColor",0xff8000)));
+            field.setSingleLine();
+            field.setSelectAllOnFocus(true);
+            new AlertDialog.Builder(this).setTitle("Fallback hex").setView(field)
+                .setPositiveButton("Save",(d,w) -> {
+                    try {
+                        int rgb = Lights.parse(field.getText().toString());
+                        prefs.edit().putInt("fallbackColor",rgb).apply();
+                        ((Button)v).setText("Fallback  #" + Lights.hex(rgb));
+                    } catch (IllegalArgumentException bad) {
+                        android.widget.Toast.makeText(this,"Use six hex digits",android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Cancel",null).show();
+        });
+        for (int zone=0;zone<2;zone++) {
+            section(panel,zone == 0 ? "Knob calibration" : "Strip calibration");
+            for (String channel : Tone.CHANNELS)
+                percent(panel,channel,Tone.ZONES[zone]+channel,100,150);
+        }
+        section(panel,"Firmware verification");
+        panel.addView(label("Clear before replacing a kernel on this slot. A same-build replacement cannot be detected.",13,MUTED));
+        settingButton(panel,"Forget verification & stop Auto",v -> {
+            Startup.verify(this,false);
+            footer(false);
+            status.setText("Verify RGB to begin");
+        });
+        new AlertDialog.Builder(this).setTitle("Settings  ·  0.4").setView(scroll)
+                .setPositiveButton("Done",null).setOnDismissListener(d -> {
+                    report = null;
+                    updateLive();
+                }).show();
+    }
+
     private void nowPage() {
         livePanel = root;
         access = button("Enable notification access", v -> accessSettings());
         root.addView(access,new LinearLayout.LayoutParams(-1,dp(48)));
-        playerName = label("",13,PALE);
+        LinearLayout monitorRow = row(38,3);
+        health = label("",12,PALE);
+        add(monitorRow,health,0,0);
+        comparison = button("Enhanced",v -> {
+            prefs.edit().putBoolean("raw",!prefs.getBoolean("raw",false)).apply();
+            updateLive();
+            status.setText("Preview · Tap Apply now");
+        });
+        comparison.setTextSize(12);
+        add(monitorRow,comparison,92,4);
+        playerName = label("",13,MUTED);
         playerName.setMaxLines(1);
         add(row(32,0),playerName,0,0);
         liveCover = new ImageView(this);
         liveCover.setContentDescription("Current cover");
         liveCover.setScaleType(ImageView.ScaleType.FIT_CENTER);
         liveCover.setBackground(shape(PANEL,14));
-        add(row(150,0),liveCover,0,0);
+        add(row(125,0),liveCover,0,0);
         track = label("",17,WHITE);
         track.setTypeface(Typeface.DEFAULT_BOLD);
         detail = label("",13,MUTED);
@@ -457,7 +607,7 @@ public final class Lab extends Activity {
             int index=i;
             roles[i] = button("", v -> new AlertDialog.Builder(this)
                 .setTitle(index == 0 ? "Knob palette" : "Strip palette")
-                .setItems(sampleNames, (d,j) -> {
+                .setItems(Tuning.ROLES, (d,j) -> {
                     prefs.edit().putInt(roleKeys[index],j).apply();
                     updateLive();
                     status.setText("Apply now or wait for a track");
@@ -478,8 +628,9 @@ public final class Lab extends Activity {
             Now n = Now.connected;
             if (n == null || n.palette == null) return;
             if (!Now.verified) { confirm(); return; }
-            int[] cmds = Playback.choose(n.palette,role(0),role(1));
-            send(target,cmds[0],cmds[1],fade,-1,false);
+            boolean raw = prefs.getBoolean("raw",false);
+            send(target,Lights.rgb(Tone.color(prefs,n.palette,0,raw)),
+                    Lights.rgb(Tone.color(prefs,n.palette,1,raw)),fade,-1,false);
         });
         add(actions,automatic,0,0);
         add(actions,liveApply,0,6);
@@ -497,6 +648,14 @@ public final class Lab extends Activity {
         boolean playing = n != null && !n.player.isEmpty();
         boolean ready = playing && n.palette != null;
         boolean on = n != null && n.automatic;
+        if (!sending) {
+            footer(false);
+            if (Now.verified && "Verify RGB to begin".contentEquals(status.getText()))
+                status.setText(on ? "Following playback" : "RGB enabled");
+        }
+        if (report != null) report.setText(healthReport());
+        health.setText("●  " + serviceState());
+        comparison.setText(prefs.getBoolean("raw",false) ? "Original" : "Enhanced");
         access.setVisibility(n == null ? View.VISIBLE : View.GONE);
         access.setText(enabled ? "Reconnect in Settings" : "Enable notification access");
         String name = "";
@@ -514,8 +673,8 @@ public final class Lab extends Activity {
                 n == null ? "Allow access to see cover art" : "Start music in a player");
         for (int i=0;i<2;i++) {
             int k = role(i);
-            int c = ready ? n.palette[k] : 0;
-            roles[i].setText((i==0 ? "Knob · " : "Strip · ") + sampleNames[k]
+            int c = ready ? Tone.color(prefs,n.palette,i,prefs.getBoolean("raw",false)) : 0;
+            roles[i].setText((i==0 ? "Knob · " : "Strip · ") + Tuning.ROLES[k]
                     + (ready ? "\n#" + Lights.hex(c) : ""));
             roles[i].setBackground(shape(ready ? 0xff000000 | c : PANEL,12));
             roles[i].setTextColor(ready ? contrast(c) : WHITE);
@@ -537,6 +696,8 @@ public final class Lab extends Activity {
         super.onResume();
         if (livePanel == null) return;
         Now.observer = observer;
+        if (Now.connected == null) Startup.reconnect(this);
+        else Monitor.sync(this);
         updateLive();
     }
 
@@ -717,19 +878,21 @@ public final class Lab extends Activity {
         root.setFocusableInTouchMode(true);
         setContentView(root);
         LinearLayout head = row(46, 0);
-        TextView title = label("RGB Lab", 25, WHITE);
+        TextView title = label("RGB Lab", 22, WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         add(head, title, 0, 0);
-        if (!"FiiO R9".equals(Build.MODEL) ||
-                !("eng.FiiO.20260625.025021".equals(Build.VERSION.INCREMENTAL)
-                || "eng.FiiO.20241105.121144".equals(Build.VERSION.INCREMENTAL))) {
+        if (!Recovery.supported(Build.MODEL, Build.VERSION.INCREMENTAL)) {
             root.addView(label("Unsupported device or build. No writes enabled.", 16, MUTED));
             return;
         }
-        prefs = getSharedPreferences("studio", MODE_PRIVATE);
+        prefs = Startup.prefs(this);
+        Startup.init(this);
         fadeButton = button("",v -> fadeDialog());
         setFade(prefs.getInt("fade",0));
-        add(head,fadeButton,94,0);
+        add(head,fadeButton,80,0);
+        Button settingsButton = button("Settings",v -> settings());
+        settingsButton.setTextSize(13);
+        add(head,settingsButton,68,5);
         LinearLayout nav = row(42,0);
         String[] names = {"Colors","Now Playing","Lab"};
         for (int i=0;i<3;i++) {

@@ -31,6 +31,9 @@
 
 ## P1 — Follow Android media sessions
 
+- [x] Verify RGB Lab 0.4 restores Auto after a normal reboot on Android 10 and updates both zones without reopening the activity.
+- [ ] Test recovery after an actual low-memory process eviction.
+
 - [x] Verify media-session covers with Symfonium and Apple Music, including track changes and switching away from a paused player.
 - [x] Test stale artwork rejection, priority, manual override and duplicate suppression on the host.
 - [ ] Exercise notification-only artwork, missing or delayed covers, permission revocation and reconnection on hardware.

@@ -28,3 +28,9 @@ On the modified 1.0.6 build, the user confirmed the knob followed the wheel inde
 With user-granted notification access, Now Playing displayed a matching Symfonium cover. The user observed a color change on a subsequent track. Switching to Apple Music also updated the lighting. Android showed Apple Music playing while Symfonium was paused. RGB Lab identified both cover sources as media sessions and reported successful knob and strip writes. The notification bitmap fallback was not needed for either player.
 
 These results cover two players on one R9. They do not establish screen-off reliability, other players' metadata quality, or Android 12 behavior. A dominant color close to black can make a selected zone appear off even when its write succeeds.
+
+## RGB Lab 0.4 on Android 10
+
+On firmware 1.0.6, slot B, the user verified pink and enabled Auto for both zones. Android reported the optional foreground service active when enabled. We turned it back off and kept standard battery optimization. A background kill request left the listener process alive, so this did not exercise low-memory recovery.
+
+After a normal reboot Android bound the listener before RGB Lab was opened. With the activity still closed, the user started playback and confirmed both lights changed. Both control timestamps advanced and the crash log showed no RGB Lab crash. This verifies one reboot, not indefinite uptime or recovery from force-stop.

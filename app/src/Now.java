@@ -33,11 +33,13 @@ public final class Now extends NotificationListenerService {
     static boolean verified;
     static Now connected;
     static Observer observer;
-    private static void publish() { if (observer != null) observer.changed(); }
+    static void publish() { if (observer != null) observer.changed(); }
 
     String player = "", title = "", artist = "", album = "", source = "", result = "";
     Bitmap image;
-    int[] palette;
+    Tuning.Palette palette;
+    private final Runnable noArt = this::fallbackColor;
+    private boolean waiting;
     boolean automatic, writing;
     private String key = "";
     private long outputId;
@@ -63,11 +65,28 @@ public final class Now extends NotificationListenerService {
         manager = getSystemService(MediaSessionManager.class);
         prefs = getSharedPreferences("studio", MODE_PRIVATE);
         connected = this;
+        Startup.init(this);
         ComponentName component = new ComponentName(this, Now.class);
         try {
             manager.addOnActiveSessionsChangedListener(sessions, component, main);
             bind(manager.getActiveSessions(component));
-        } catch (SecurityException denied) { disconnect(); }
+            Startup.connected();
+            restore();
+            publish();
+        } catch (SecurityException denied) {
+            disconnect();
+            Startup.reconnect(this);
+        }
+    }
+
+    void restore() {
+        if (connected != this) return;
+        boolean resume = Recovery.resume(prefs.getBoolean("auto",false),verified,granted(this));
+        if (resume && !automatic) {
+            automatic = true;
+            if (active != null) queue();
+        }
+        Monitor.sync(this);
     }
 
     private void unbind() {
@@ -200,15 +219,30 @@ public final class Now extends NotificationListenerService {
         } catch (SecurityException denied) { disconnect(); }
     }
 
+    private void fallbackColor() {
+        waiting = false;
+        if (connected != this || !automatic || active == null || palette != null
+                || !verified || !granted(this) || !prefs.getBoolean("fallback",false)) return;
+        if (!playback.accept(ticket,0)) return;
+        int fallback = prefs.getInt("fallbackColor",0xff8000);
+        write(Tone.adjust(prefs,fallback,0),Tone.adjust(prefs,fallback,1));
+    }
+
     private void missing() {
+        if (palette != null) cancelAuto();
         image = null;
         palette = null;
         source = "No cover available";
-        cancelAuto();
+        if (automatic && !waiting && prefs.getBoolean("fallback",false)) {
+            waiting = true;
+            main.postDelayed(noArt,2000);
+        }
         publish();
     }
 
     private void decode(long id, Bitmap raw, Icon icon) {
+        main.removeCallbacks(noArt);
+        waiting = false;
         decoder.execute(() -> {
             try {
                 Bitmap small;
@@ -227,10 +261,13 @@ public final class Now extends NotificationListenerService {
                 int w = small.getWidth(), h = small.getHeight();
                 int[] pixels = new int[w*h];
                 small.getPixels(pixels,0,w,0,0,w,h);
-                int[] colors = Colors.palette(pixels);
+                Tuning.Palette colors = Tuning.extract(pixels);
                 int hash = Arrays.hashCode(pixels);
                 main.post(() -> {
                     if (connected != this || !playback.current(id)) return;
+                    if (!granted(this)) { disconnect(); return; }
+                    main.removeCallbacks(noArt);
+                    waiting = false;
                     image = small;
                     palette = colors;
                     source = raw == null ? "Media notification" : "Media session";
@@ -248,6 +285,8 @@ public final class Now extends NotificationListenerService {
     }
 
     void cancelAuto() {
+        main.removeCallbacks(noArt);
+        waiting = false;
         outputId++;
         if (writing) output.stop();
         writing = false;
@@ -262,6 +301,8 @@ public final class Now extends NotificationListenerService {
     void toggle(boolean on) {
         cancelAuto();
         automatic = on && verified && connected == this && granted(this);
+        prefs.edit().putBoolean("auto",automatic).apply();
+        Monitor.sync(this);
         result = "";
         if (automatic) { playback.enable(); queue(); }
         publish();
@@ -269,12 +310,16 @@ public final class Now extends NotificationListenerService {
 
     private void apply() {
         if (!verified || !automatic || !granted(this)) return;
-        int[] pair = Playback.choose(palette,prefs.getInt("knobRole",1),prefs.getInt("stripRole",0));
+        boolean raw = prefs.getBoolean("raw",false);
+        write(Tone.color(prefs,palette,0,raw),Tone.color(prefs,palette,1,raw));
+    }
+
+    private void write(int knob, int strip) {
         Lights.Zone zone = Lights.Zone.valueOf(prefs.getString("zone","KNOB"));
         long request = ++outputId;
         writing = true;
         result = "Applying…";
-        output.start(zone,pair[0],pair[1],prefs.getInt("fade",0),-1,(message,rgb,done) -> {
+        output.start(zone,Lights.rgb(knob),Lights.rgb(strip),prefs.getInt("fade",0),-1,(message,rgb,done) -> {
             if (done) main.post(() -> {
                 if (request != outputId || connected != this) return;
                 writing = false;
@@ -289,9 +334,12 @@ public final class Now extends NotificationListenerService {
         automatic = false;
         cancelAuto();
         connected = null;
+        Monitor.sync(this);
         main.removeCallbacks(refresh);
         unbind();
-        if (manager != null) manager.removeOnActiveSessionsChangedListener(sessions);
+        try {
+            if (manager != null) manager.removeOnActiveSessionsChangedListener(sessions);
+        } catch (SecurityException revoked) { /* Access was already removed. */ }
         playback.select("");
         active = null;
         image = null;
@@ -302,11 +350,13 @@ public final class Now extends NotificationListenerService {
 
     @Override public void onListenerDisconnected() {
         disconnect();
+        Startup.reconnect(this);
         super.onListenerDisconnected();
     }
 
     @Override public void onDestroy() {
         disconnect();
+        Startup.reconnect(this);
         decoder.shutdownNow();
         super.onDestroy();
     }
