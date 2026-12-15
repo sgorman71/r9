@@ -128,7 +128,7 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
 
 3. **Computer** — Continue only if you confirmed the supported Android 12 beta on B and know stock Android 10 is preserved on A. Type `FLASH` and press **Enter** (**Return** on Mac). The script writes the modified RGB kernel to slot B and restarts the R9. **Keep this same window open during the restart.**
 4. **R9** — Once Android starts, unlock the screen and tap **Allow** if asked.
-5. **Computer** — Return to that same window. When the script asks for `APPS`, type `APPS` and press **Enter**. It installs RGB Lab and adds a Settings shortcut if needed. When you see **Open RGB Lab**, you can close the window and continue to step 6.
+5. **Computer** — Return to that same window. When the script asks for `APPS`, type `APPS` and press **Enter**. This installs the RGB Lab app (APK) (and adds a Settings shortcut if needed). When you see **Open RGB Lab**, you can close the window and continue to step 6.
 
 ## 6. Testing
 
