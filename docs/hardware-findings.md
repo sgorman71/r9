@@ -54,4 +54,10 @@ This is one R9's migration from Android 10 firmware 1.0.6 (`eng.FiiO.20260625.02
 
    Check each clear reports success before continuing. We did not clear Settings or factory reset. After reboot, Settings and Equalizer opened and FiiO Music reached its first-run scan prompt. No database crash recurred during these checks. We did not start a library scan or test audio playback.
 
-**Open issue.** Qualcomm QMS (`com.qualcomm.qti.qms.service.trustzoneaccess`) still crashed with a missing `libnative-api.so` after reboot. Its impact is unknown. This occurred on stock beta firmware before any custom Android 12 kernel was installed.
+### Qualcomm service crash on the stock beta
+
+On both Android 12 boots, Qualcomm's TrustZone access service (`com.qualcomm.qti.qms.service.trustzoneaccess`) failed to load `libnative-api.so`. This preceded any custom Android 12 kernel. The APK contains no native libraries. The requested file was absent from both the service's arm64 directory and `/vendor/lib64`, the two paths reported by Android.
+
+On the second boot, the LTE Broadcast client (`com.qti.ltebc`) requested a license check immediately before the crash and reported a socket timeout one second later. Its APK references this specific service. Android scheduled a restart, but the crash log showed only one occurrence in the first three minutes. We found no evidence of a continuous crash loop.
+
+Leave the Qualcomm packages unchanged. Clearing FiiO app data did not resolve this separate error. No evidence links this event to the LED driver. Audio playback, extended stability and the effect on any other clients remain unverified.
