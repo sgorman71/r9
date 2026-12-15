@@ -13,4 +13,8 @@ All physical evidence comes from one FiiO R9. Observations were reported visuall
 
 Send identical colors to both zones under matched brightness and working modes. Repeat lime and warm white before adjusting any calibration. Record requested values, observed colors, firmware, zone, mode and brightness. Test slow ramps before increasing update frequency.
 
-A successful ADB write does not establish app access. The diagnostic app must work with the USB cable disconnected, without a privileged helper. Independent zone selection and factory restoration are acceptance criteria.
+## RGB Lab 0.1 on Android 10
+
+The APK ran under its own app UID with no requested Android permissions. With USB connected, ADB operated the UI and the app sent the command that turned only the knob pink. After disconnecting the cable, the user verified that Strip turned turquoise while the knob stayed pink, Both turned both lights lavender, and the Orange / gold factory preset restored both lights. No root helper or host process was needed for these writes.
+
+Only the modified Android 10 build was physically tested. Missing controls and partial failures are covered by host tests. Unsupported firmware behavior still needs device validation.

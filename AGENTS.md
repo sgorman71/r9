@@ -16,6 +16,11 @@ Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) f
 - Validate Android 10 and Android 12 separately. Never reuse offsets across builds. Distinguish static analysis, simulation and observed device results.
 - Preserve factory behavior, independent lighting zones and last-writer-wins control. Avoid polling, repeated writes and changes to FiiO services unless testing establishes a need.
 
+## RGB Lab
+
+- See [app/README.md](app/README.md) for toolchain versions and required environment variables. Run `bash scripts/build-lab.sh --test` for host tests and strict Java compilation. The full build additionally checks alignment, signature and permissions. Keep LAB_KEYS private and outside Git.
+- Keep UI writes off the main thread and test hardware access separately from simulated file writes. Installation is a separate device action.
+
 ## Repository hygiene and checks
 
 - Keep firmware, proprietary APKs, device dumps, credentials, signing material and local artifacts out of Git. Use lowercase kebab-case for new names except conventional root files. Route scripts to `scripts/`, notes to `docs/` and local scratch data to `inbox/`. Do not stage scratch data.

@@ -1,6 +1,6 @@
 # FiiO R9 RGB lighting
 
-The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** Standalone app access is still unverified.
+The goal is to match the R9's volume knob, light strip or both to album artwork playing in Symfonium. A modified Android 10 kernel has demonstrated independent RGB control on one R9. **The Android 12 beta port has passed offline tests only.** [RGB Lab 0.1](app/README.md) has controlled both lights on the modified Android 10 R9 with USB disconnected.
 
 ## Reproduce the offline builds
 
@@ -34,7 +34,7 @@ The strip stayed in Rhythm mode. These are visual observations, not measurements
 
 ## Lighting interface
 
-FiiO's Settings app and the proposed companion app share the existing kernel controls. The UM800x driver translates a factory preset into three color components. The experimental build also accepts a tagged value and sends its color components through the existing controller routine.
+FiiO's Settings app and RGB Lab share the existing kernel controls. The UM800x driver translates a factory preset into three color components. The experimental build also accepts a tagged value and sends its color components through the existing controller routine.
 
 | Zone | Android sysfs path |
 | --- | --- |
@@ -45,13 +45,13 @@ The stock mapping observed on both zones is 0 red, 1 blue, 2 cyan, 3 purple, 4 y
 
 On the **dynamic build only**, encode channels from 0 to 255 as `0x01000000 | (R << 16) | (G << 8) | B` and send the resulting integer as decimal text. The high byte is a tag. For example, `#123456` becomes `17970262`. Tagged black is `16777216`. Plain zero still selects red. Do not assume stock firmware supports custom colors.
 
-The intended app responds to a user action or track change and writes only to selected zones. The last accepted command wins, including commands from FiiO. The app should leave the other zone alone and avoid continually reapplying colors. Direct access from an ordinary sideloaded app remains unverified.
+RGB Lab writes directly from its Android app account. After the knob-only confirmation test it writes to the selected zones on user input. The last accepted command wins, including commands from FiiO. Symfonium automation is pending.
 
 ## Compatibility and evidence
 
 | Firmware | Evidence | Limit |
 | --- | --- | --- |
-| Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB control only |
+| Android 10, 1.0.6, kernel 4.14.163-perf | Dynamic RGB booted on B. Stock A booted separately. Equalizer and Settings showed no recorded crashes in the test. | One device, ADB and standalone control |
 | Android 10, 1.0.4 | Static pink experiment booted. Equalizer and Settings failed to open a newer shared database. | Historical experiment only |
 | Android 12 beta, build `eng.FiiO.20241105.121144`, kernel 4.19.157-perf | Reproduced the port offline and passed five test groups, including the same 2,057 RGB cases. | Boot acceptance, physical output and rollback remain unverified. The beta predates 1.0.6. |
 

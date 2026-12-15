@@ -1,6 +1,6 @@
 # Lighting architecture
 
-Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. The planned app will select one or both zones when artwork changes or the user chooses a color. No app code is included yet.
+Both zones use the same UM800x color routine with separate state. FiiO Settings selects factory modes. [RGB Lab](../app/README.md) selects one or both zones for manual input. Artwork automation is pending.
 
 ## Encoder contract
 
@@ -14,7 +14,7 @@ The [root interface table](../README.md#lighting-interface) identifies both sysf
 | Custom #123456 | 0x01123456 | 17970262 |
 | Custom white | 0x01FFFFFF | 33554431 |
 
-Only the dynamic driver understands the tag. The OS version alone cannot identify that driver. A future app needs an explicit capability check or user-confirmed test before enabling RGB writes.
+Only the dynamic driver understands the tag. The OS version alone cannot identify that driver. RGB Lab checks the model and build, then asks the user to visually confirm a pink knob test before allowing general RGB writes. Standard presets remain available without that test.
 
 ## Driver and simulation
 
@@ -24,4 +24,4 @@ The [shared simulator](../tests/simulator.py) decodes the actual image, models t
 
 ## Ownership
 
-Last writer wins. A track change triggers a write only for enabled zones. A subsequent FiiO command may override it. Disabling automation stops future writes. Investigate actual conflicts before adding background behavior.
+Last writer wins. In the planned automation, a track change triggers a write only for enabled zones. A subsequent FiiO command may override it. Disabling automation stops future writes. Investigate actual conflicts before adding background behavior.
