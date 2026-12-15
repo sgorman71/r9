@@ -34,3 +34,24 @@ These results cover two players on one R9. They do not establish screen-off reli
 On firmware 1.0.6, slot B, the user verified pink and enabled Auto for both zones. Android reported the optional foreground service active when enabled. We turned it back off and kept standard battery optimization. A background kill request left the listener process alive, so this did not exercise low-memory recovery.
 
 After a normal reboot Android bound the listener before RGB Lab was opened. With the activity still closed, the user started playback and confirmed both lights changed. Both control timestamps advanced and the crash log showed no RGB Lab crash. This verifies one reboot, not indefinite uptime or recovery from force-stop.
+
+## Stock Android 12 beta migration log
+
+This is one R9's migration from Android 10 firmware 1.0.6 (`eng.FiiO.20260625.025021`). The device was already unlocked. The Android 12 RGB kernel remains untested on hardware. Read the [recovery limits](recovery.md) before planning a migration.
+
+1. **Back up first.** Export an encrypted Symfonium backup using Settings → Backup & restore → Manage. Keep a copy outside the R9 and its removable storage. Retain the password separately. We checked the copied file's SHA-256 and archive integrity. We did not test a restore or copy synced music. Save any irreplaceable FiiO playlists and EQ presets separately before upgrading.
+2. **Identify the fallback.** We retained the matching stock firmware and boot image, paused playback and checked both slots in recovery Fastboot. Both had successful boot records. We selected A because it was our previously recorded stock slot, then confirmed the expected Android 10 build and successful boot. Slot letters vary. A successful flag alone cannot identify the firmware. Switching slots does not restore shared data.
+3. **Install the original package.** We verified the beta metadata signature with the device updater and compared the full ZIP hash after copying it to internal Download. In FiiO Firmware Upgrade → Local upgrade → Internal Storage → Download, selecting `R9-A12beta-20241105.zip` started installation immediately. Keep power connected. The older build timestamp did not block this migration. The updater reported source A and target B and restarted automatically.
+4. **Verify the stock boot.** Android marked B successful on `1.0.6beta20241105`, build `eng.FiiO.20241105.121144`, kernel `4.19.157-perf`. RGB Lab 0.4, Symfonium and Apple Music remained installed. Rollback to A after migration has not been tested.
+5. **Check for database errors before clearing anything.** FiiO Music expected database version 26 and found 28. Equalizer expected 2 and found 5. Settings also crashed when querying Equalizer. If these errors occur, clearing storage deletes the affected apps' local data, including preferences, library databases and EQ presets. Clearing cache alone leaves the databases in place.
+6. **Remedy used on this device.** With approval, we cleared storage only for FiiO Music and Equalizer, then rebooted. From an authorized ADB connection for Android user 0, the commands were:
+
+   ```sh
+   adb -d shell pm clear --user 0 com.fiio.music
+   adb -d shell pm clear --user 0 com.fiio.fiioeq
+   adb -d reboot
+   ```
+
+   Check each clear reports success before continuing. We did not clear Settings or factory reset. After reboot, Settings and Equalizer opened and FiiO Music reached its first-run scan prompt. No database crash recurred during these checks. We did not start a library scan or test audio playback.
+
+**Open issue.** Qualcomm QMS (`com.qualcomm.qti.qms.service.trustzoneaccess`) still crashed with a missing `libnative-api.so` after reboot. Its impact is unknown. This occurred on stock beta firmware before any custom Android 12 kernel was installed.
