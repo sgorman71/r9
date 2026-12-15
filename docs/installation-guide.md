@@ -1,41 +1,19 @@
 # Install RGB Lab on the FiiO R9
 
-> **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save the [section 7, Undo and go back](#7-undo-and-go-back) before starting.
+> **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save [section 7, Undo and go back](#7-undo-and-go-back) before starting.
 
 **[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
 
 If you already extracted this kit, use the files you have. The **Source code** downloads on GitHub lack the apps and boot images.
 
-## 1. Determine your Path
-
-**On your R9**, open **Settings → About device** and look for **Android version**. 
-
-If Settings is missing from your home screen, swipe down twice from the top and look for the gear. With USB debugging already authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works).
-
-The R9 stores two system installations in areas called slots A and B. Both share your personal data. This procedure keeps A as a possible fallback and replaces software on B. (You won’t see the slot letter in "About device".) If you know the firmware history, follow the row for your Android version. The script checks the active slot, build and bootloader before asking for `CHECK`. It cannot identify the software on the other slot.
-
-| Starting point | Follow these steps |
-|---|---|
-| Original Android 10 firmware 1.0.6 on A, and you can erase B | Follow steps 2 through 6. |
-| FiiO’s original November 5 Android 12 beta on B, with Android 10 1.0.6 preserved on A | Follow steps 2 and 3, skip step 4, then continue at step 5. |
-| RGB kernel already installed | [Update just the apps](advanced-installation.md#7-install-and-test-the-apps). |
-| Locked bootloader, different firmware or unsure what’s on either slot | **Stop.** Read [how the slots work](advanced-installation.md#what-happens-to-the-two-slots). Don’t guess or switch slots. |
-
-**What to expect on your computer**
-
-- **Android 10** — `CHECK` → `COPY` → upgrade on the R9 → reopen the script → `CHECK` → `FLASH` → `APPS`.
-- **Android 12** — `CHECK` → `FLASH` → `APPS`.
-
-**Before continuing**, back up files, playlists, EQ presets and app settings off the R9. Keep the matching original firmware and boot images. Connect reliable power, pause playback and turn down your amplifier.
-
-## 2. Prepare your computer and R9
+## 1. Prepare your computer and R9
 
 **On your computer**
 
 1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
 2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
 3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract that ZIP too. Move the **platform-tools** folder into **r9-a12-kit**, alongside **scripts**.
-4. **Android 10 only** — Download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**. Leave this ZIP unopened. Keep its original name. Check the R9 has space for the 1.19 GB file and the update.
+4. **Windows only** — Install [Git for Windows](https://gitforwindows.org/) in its default location if needed. It includes Git Bash, the window you’ll use to check your R9.
 
 Look for these items alongside the other kit files. Windows may show `adb.exe` and `fastboot.exe`.
 
@@ -45,18 +23,56 @@ r9-a12-kit/
 │   ├── install.bat
 │   ├── install.command
 │   └── install.sh
-├── platform-tools/
-│   ├── adb
-│   └── fastboot
-└── R9-A12beta-20241105.zip    (Android 10 only)
+└── platform-tools/
+    ├── adb
+    └── fastboot
 ```
 
 **On your R9**
 
-1. In **Settings → About device**, tap **Build number** repeatedly until developer mode is enabled.
+If Settings is missing from your home screen, swipe down twice from the top and look for the gear.
+
+1. Open **Settings → About device**. Note the **Android version**, then tap **Build number** repeatedly until developer mode is enabled.
 2. Open **Settings → System → Developer options** and turn on **USB debugging**.
-3. **Already on Android 12?** Open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
-4. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
+3. Connect the **rear USB-C data port** to your computer using a data cable. Disconnect any other Android devices. Unlock the R9 and tap **Allow** if it asks about USB debugging for your computer.
+
+## 2. Determine your Path
+
+**Why the slot matters** — The R9 can store two system installations, one on A and one on B. We recommend keeping the original Android 10 firmware on **A** as a possible fallback and running Android 12 with RGB on **B**. This is the layout we tested. The installation script only flashes B. Both slots share your personal data.
+
+### Check your active slot
+
+**On your computer**, open **r9-a12-kit → platform-tools**. Use the instructions for your computer to open a terminal in that folder.
+
+- **Windows** — Right-click an empty area inside the folder and select **Open Git Bash here**. On Windows 11, choose **Show more options** first if needed.
+- **Mac** — Open **Applications → Utilities → Terminal**. Type `cd`, press **Space**, drag the **platform-tools** folder into the window and press **Return**.
+- **Linux** — Right-click inside the folder and select **Open in Terminal**.
+
+Copy each command into that window separately. Press **Enter** (**Return** on Mac) after each one. These checks won’t restart the R9 or change either slot.
+
+| Command | What to look for |
+|---|---|
+| `./adb devices` | One serial number followed by `device`. If it says `unauthorized`, unlock the R9, tap **Allow** and run this command again. If no device appears, check the USB cable and port. |
+| `./adb -d shell getprop ro.boot.flash.locked` | `0` means unlocked. If you see `1` or no result, stop. |
+| `./adb -d shell getprop ro.boot.slot_suffix` | `_a` means slot A is running. `_b` means slot B is running. |
+| `./adb -d shell getprop ro.build.version.release` | Android version `10` or `12`. |
+| `./adb -d shell getprop ro.build.version.incremental` | The full build number. Match it exactly to the table below. |
+
+### Choose your next step
+
+**These commands identify only the running system.** They can’t tell you what the other slot contains or prove the kernel is original. If RGB is already installed, [update just the apps](advanced-installation.md#7-install-and-test-the-apps).
+
+| Active slot and Android version | Required build and history | Your path |
+|---|---|---|
+| `_a` and `10` | `eng.FiiO.20260625.025021` — original FiiO 1.0.6 on A. You can erase B. | **Upgrade first.** Follow steps 3 through 6. |
+| `_b` and `12` | `eng.FiiO.20241105.121144` — original November 5 beta on B. You know A still holds working stock 1.0.6. | **Install RGB directly.** Follow step 3, then steps 5 and 6. |
+
+**Stop** if you have Android 10 on B, Android 12 on A, a different build, a locked bootloader, missing results or uncertain slot history. Don’t switch slots to make the table match. [Read how the two slots work](advanced-installation.md#what-happens-to-the-two-slots).
+
+Before continuing, back up files, playlists, EQ presets and app settings off the R9. Keep the matching original firmware and boot images. Connect reliable power, pause playback and turn down your amplifier.
+
+- **Upgrade first** — On your computer, download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**, beside **scripts**. Leave **R9-A12beta-20241105.zip** zipped. Check the R9 has room for the 1.19 GB file and the update. FiiO’s updater will write to inactive slot B.
+- **Install RGB directly** — On the R9, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
 
 ## 3. Check your R9 before installation
 
@@ -66,32 +82,35 @@ The installation script checks your R9’s firmware and bootloader. After you en
 
 | Computer | What to do |
 |---|---|
-| Windows | Install [Git for Windows](https://gitforwindows.org/) with its default location if needed. If the files all say **install**, enable **File name extensions** in File Explorer’s **View** menu (under **Show** on Windows 11). Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
+| Windows | If the files all say **install**, enable **File name extensions** in File Explorer’s **View** menu (under **Show** on Windows 11). Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
 | Mac | Double-click **install.command**. If it won’t open, open **Applications → Utilities → Terminal**. Type `bash`, press **Space**, drag **install.sh** into that window and press **Return**. |
 | Linux | Right-click an empty area in the **scripts** folder and choose **Open in Terminal**. Type `bash install.sh` and press **Enter**. |
 
-**Keep the text window on your computer open.** This is the terminal. It shows progress and asks you to confirm each action. Read the summary first. Expect **Android 10 on A** or **Android 12 on B**. If the prompts differ or you cannot confirm the slot history, press **Enter** alone at the prompt to stop. Otherwise, when you see this line, type just `CHECK` in that same window and press **Enter** (**Return** on a Mac).
+**Keep the text window on your computer open.** This is the terminal. It shows progress and asks you to confirm each action. Read the summary first. It must match your results from step 2. If the prompts differ or you cannot confirm the slot history, press **Enter** alone at the prompt to stop. Otherwise, when you see this line, type just `CHECK` in that same window and press **Enter** (**Return** on a Mac).
 
 ```text
 Type CHECK here and press Enter to continue, or press Enter alone to stop:
 ```
 
-**On your R9**, a recovery menu appears. Leave it alone. Keep the USB cable connected. On Android 10 continue to step 4. On Android 12 skip to step 5.
+**On your R9**, a recovery menu appears. Leave it alone. Keep the USB cable connected. Follow the path you selected in step 2.
+
+- **Upgrade first** — Expect **Android 10 on A**, then continue to step 4 for `COPY`.
+- **Install RGB directly** — Expect **Android 12 on B**, then go to [step 5](#5-flash-modified-android-12-kernel-and-install-rgb-lab-apk) for `FLASH`.
 
 ## 4. Update R9 slot B from Android 10 to Android 12
 
-**Already running the supported Android 12 beta?** Skip to [step 5](#5-flash-modified-android-12-kernel-and-install-rgb-lab-apk).
+**Upgrade first only.** Continue only if the script confirmed Android 10 on A and you can replace B.
 
 1. **R9** — The script checks both slots and restarts Android automatically. Unlock the screen and tap **Allow** if asked.
 2. **Computer** — When the same window asks for `COPY`, type `COPY` and press **Enter**. Wait for **Ready**. The script has checked and copied the ZIP. It has not started the upgrade. You can close this window now.
 3. **R9** — Open **Technical Support → Firmware Upgrade → Local upgrade → Internal Storage → Download**. **Selecting the ZIP starts the upgrade immediately and replaces slot B.** Tap **R9-A12beta-20241105.zip**. Keep power connected and wait for the R9 to restart on its own.
 4. **R9** — Unlock the screen and confirm **Settings → About device** shows Android 12. If you still see Android 10, stop. If USB debugging prompts you again, tap **Allow** for your computer.
-5. **R9** — Before changing anything else, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
-6. **Computer** — [Reopen the same installation script](#3-check-your-r9-before-installation). Type `CHECK` when prompted and press **Enter**.
+5. **Computer** — [Repeat the read-only checks in step 2](#check-your-active-slot). With one authorized device and lock status `0`, you should now see `_b`, `12` and `eng.FiiO.20241105.121144`. If any result differs, stop. Do not repeat the upgrade.
+6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Reopen the installation script in step 3](#3-check-your-r9-before-installation) and enter `CHECK` again. Expect **Android 12 on B** before continuing to step 5.
 
 ## 5. Flash Modified Android 12 kernel and Install RGB Lab APK
 
-RGB Lab needs a modified kernel to control the lights. The script first flashes that kernel to slot B, then installs the app after the R9 restarts.
+**Continue only if step 2 confirmed the supported beta on B, you know A is preserved and the script passed its checks.** RGB Lab needs a modified kernel to control the lights. The script first flashes that kernel to slot B, then installs the app after the R9 restarts.
 
 1. **R9** — Leave the recovery menu alone. The R9 waits for you to confirm on the computer.
 2. **Computer** — When the window asks for `FLASH`, type `FLASH` and press **Enter**. This replaces the boot image on B. Keep power and USB connected. The script restarts the R9.
