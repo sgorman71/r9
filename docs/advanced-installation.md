@@ -227,6 +227,8 @@ Require `b` and `no`. Run `fastboot reboot`. Repeat the step 3 boot check and co
 
 ## 7. Install and test the apps
 
+To update RGB Lab on an R9 with RGB already installed, use the [direct APK update instructions](installation-guide.md#update-rgb-lab-only). This keeps app data and does not reflash the kernel. Kit 3 contains the same current APK. If using a kit for the commands below, download a fresh [kit 3](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/r9-a12-kit.zip); older extracted kits still contain their original APK.
+
 **If you used the guided kit** and only the apps failed, confirm the R9 is running the expected Android 12 beta on B. Unlock it and approve USB debugging. On your computer, open Terminal (Git Bash on Windows), type `cd` followed by a space, drag the extracted **r9-a12-kit** folder into the window and press Enter. Run this line from that folder, which contains both **platform-tools** and **scripts**.
 
 ```sh

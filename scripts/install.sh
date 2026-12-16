@@ -22,7 +22,7 @@ hash() {
 }
 rgb() { hash a12-rgb.img 980b74e08bbb486b889b4d83f027fd591f9485b6cdec71130975ebb06ffa176d; }
 apps() {
-    hash app/build/rgb-lab.apk d64699457fdc025db5fb48845e7c4bb781c110c20fd375ab6ea17d65a6bbd3d8
+    hash app/build/rgb-lab.apk d76eb7355c402dcda54b8a6e7b1ba5e520f4b4279e5fcac779e13078ad7bb684
     hash settings-shortcut/build/settings-shortcut.apk 7a901eddf1fec2ba2398e0c55bd9d27b0502e5c1cf7d348e70fe47973c8bfa25
 }
 echo "Unofficial R9 Android 12 beta | At your own risk. Data loss or a bricked device is possible."

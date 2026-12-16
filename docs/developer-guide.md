@@ -115,12 +115,14 @@ Both slots share user data. Switching slots cannot undo a database migration. A 
 
 ## Guided kit
 
+The current release is [kit 3](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.3). Its standalone APK and kit must contain identical signed RGB Lab bytes matching the checksum in `scripts/install.sh`. Older releases are immutable historical downloads.
+
 The three launchers share one Bash workflow. Run `bash tests/test-installer.sh` from the repository root for offline simulations. Run `bash tests/test-install-apps.sh` with the shortcut APK built. No connected device is required. The simulations use fake tools and hashes and do not establish hardware or Windows compatibility.
 
 Stage a fresh kit outside Git with these relative paths. Preserve executable permissions on the Mac launcher.
 
 - `scripts/install.sh`, `scripts/install-tools.sh`, `scripts/install.command`, `scripts/install.bat`, `scripts/install-apps.sh`
-- `installation-guide.md` and `advanced-installation.md` from `docs/`
+- `installation-guide.md`, `advanced-installation.md` and `recovery.md` from `docs/`
 - `app/build/rgb-lab.apk` and `settings-shortcut/build/settings-shortcut.apk`
 - `a12-stock-boot.img` and `a12-rgb.img` from the verified release
 - `a12-metadata.bin` extracted as in [manual step 4](advanced-installation.md#4-install-fiios-stock-android-12-beta-from-a) from the verified FiiO ZIP
