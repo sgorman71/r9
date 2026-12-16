@@ -12,11 +12,11 @@ RGB Lab reads Android media sessions and drives the R9's two LED controls from a
 
 ## Idle Mode
 
-In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light can hold its own **Solid color** (six-digit hex) or run a **Sweep**. An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
+In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light holds its own **Solid color** (six-digit hex). An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
 
-Sweep blends through **Full spectrum**, **Red / White / Blue**, **Blue / Purple**, **Ocean** (blue, cyan, teal), or **Sunset** (red, orange, pink). Each zone has a separate cycle length of 5, 10, 20, 40 or 60 seconds; shorter cycles are faster. Settings are saved privately and edits apply immediately while idle.
+Settings are saved privately and edits apply immediately while idle. Previous idle sweep settings are ignored; each light uses its saved solid color, or blue (`#0044FF`) if unchanged. Idle animation, palette and speed controls have been removed.
 
-Idle starts when no media session reports playing, including pause, stop and startup without playback. A playing session takes priority even when its artwork is missing; the missing-artwork setting applies then. Playback resumes normal artwork control for its selected zones; other zones hold their last color. Turning Auto off, losing notification access or clearing verification stops idle output. Manual output suspends idle until playback changes, Auto is re-enabled or idle settings are edited. Solid colors are sent once. Sweeps continue in the background while Android keeps the listener alive, stop on a write error and may overwrite FiiO changes on subsequent frames.
+Idle starts when no media session reports playing, including pause, stop and startup without playback. A playing session takes priority even when its artwork is missing; the missing-artwork setting applies then. Playback resumes normal artwork control for its selected zones; other zones hold their last color. Turning Auto off, losing notification access or clearing verification stops idle output. Manual output suspends idle until playback changes, Auto is re-enabled or idle settings are edited. Each enabled light receives its solid color once per idle entry or explicit idle edit, with no recurring animation frames or color reassertion.
 
 ## Background recovery
 
@@ -44,7 +44,7 @@ Android grants broad notification visibility. RGB Lab filters by the current pla
 6. **Save color** and **Save pair** share a list of up to 12 unique entries, newest first. Saving a thirteenth evicts the oldest. Loading an entry only previews it. Zone, fade, last preview and favorites are stored privately on the R9. Artwork and file locations are not saved.
 7. **Lab** provides eight-second visual checks for hue, grayscale, individual channels, near-black levels, white balance and the lime/warm-white mismatch. These are visual tests, without automatic correction. **Stop** cancels pending frames and holds the last sent color. An in-progress hardware write can finish. Open Diagnostics to inspect build and file access.
 
-The app does not poll playback or restore colors on exit. Idle and Lab sweeps pause 50 ms after each frame (up to 20 updates per second, fewer when hardware writes take time); they do not repeatedly send a solid color. Manual sweeps stop when the activity pauses. FiiO may overwrite any command. RGB Lab does not continually reassert the artwork color.
+The app does not poll playback or restore colors on exit. Idle colors are sent once. Lab calibration sequences pause 50 ms after each frame (up to 20 updates per second, fewer when hardware writes take time). Manual sweeps stop when the activity pauses. FiiO may overwrite any command. RGB Lab does not continually reassert the artwork color.
 
 Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. For the release target see the [Android 12 installation guide](../docs/installation-guide.md).
 
@@ -61,7 +61,7 @@ bash scripts/build-lab.sh --test
 bash scripts/build-lab.sh
 ```
 
-The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, palettes, sweep speeds, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
+The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
 
 On first full build the script creates a local development signing key and a random password file in LAB_KEYS. Keep this directory private and reuse it for updates to the same installation. Do not distribute those files. The APK is for development testing.
 

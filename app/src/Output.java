@@ -95,8 +95,6 @@ final class Output {
         stop();
         long id = generation;
         class Frame implements Runnable {
-            long start;
-            int previousA = -1, previousB = -1;
             @Override public void run() {
                 if (id != generation) return;
                 long now = System.nanoTime();
@@ -104,31 +102,22 @@ final class Output {
                     schedule(this, id, nextNanos-now);
                     return;
                 }
-                if (start == 0) start = now;
-                long elapsed = (now-start)/1_000_000L;
-                int a = left.sample(elapsed), b = right.sample(elapsed);
-                boolean ok = true, wrote = false;
+                boolean ok = true;
                 String message = "";
-                if (left.enabled && previousA != a) {
-                    previousA = a;
-                    message = sink.write(Zone.KNOB, Lights.rgb(a));
+                if (left.enabled) {
+                    message = sink.write(Zone.KNOB, Lights.rgb(left.color));
                     ok = message.equals("Knob sent");
-                    knob = ok ? a : -1;
-                    wrote = true;
+                    knob = ok ? left.color : -1;
                 }
-                if (right.enabled && previousB != b && ok && id == generation) {
-                    previousB = b;
-                    String result = sink.write(Zone.STRIP, Lights.rgb(b));
+                if (right.enabled && ok && id == generation) {
+                    String result = sink.write(Zone.STRIP, Lights.rgb(right.color));
                     ok = result.equals("Strip sent");
-                    strip = ok ? b : -1;
+                    strip = ok ? right.color : -1;
                     message += (message.isEmpty() ? "" : "  ·  ") + result;
-                    wrote = true;
                 }
-                if (wrote) nextNanos = System.nanoTime() + SWEEP_PAUSE_NANOS;
+                if (!message.isEmpty()) nextNanos = System.nanoTime() + MANUAL_PAUSE_NANOS;
                 if (id != generation) return;
-                boolean done = !ok || !(left.enabled && left.sweep || right.enabled && right.sweep);
-                if (wrote || done) listener.accept(ok ? "Idle mode" : message, -1, done);
-                if (!done) schedule(this, id, SWEEP_PAUSE_NANOS);
+                listener.accept(ok ? "Idle mode" : message, -1, true);
             }
         }
         schedule(new Frame(), id, 0);

@@ -36,6 +36,7 @@ public final class StudioTest {
         for (int i=0;i<15;i++) saved = Colors.save(saved,Lights.hex(i));
         assert saved.split(",").length == 12;
 
+        labCadence();
         List<String> sent = new CopyOnWriteArrayList<>();
         CountDownLatch first = new CountDownLatch(1), last = new CountDownLatch(1);
         Output writer = new Output((zone, command) -> {
@@ -69,4 +70,23 @@ public final class StudioTest {
         } finally { writer.close(); }
         System.out.println("PASS: HSV, palette, ramps, favorites, fades, cancellation and latest write");
     }
+    private static void labCadence() throws Exception {
+        List<Long> times = new CopyOnWriteArrayList<>();
+        CountDownLatch frames = new CountDownLatch(12);
+        Output writer = new Output((zone,command) -> {
+            times.add(System.nanoTime());
+            try { Thread.sleep(15); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+            return "Knob sent";
+        });
+        try {
+            writer.start(Zone.KNOB,0,0,2000,0,(m,c,d) -> frames.countDown());
+            assert frames.await(4,TimeUnit.SECONDS);
+            writer.stop();
+            for (int i=1;i<12;i++) assert times.get(i)-times.get(i-1) >= 65_000_000L;
+            long average = (times.get(11)-times.get(0))/11;
+            assert average < 110_000_000L : "Lab cadence regressed: " + average;
+        } finally { writer.close(); }
+    }
+
 }

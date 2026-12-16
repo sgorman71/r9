@@ -519,12 +519,6 @@ public final class Lab extends Activity {
             idleChanged();
         });
         panel.addView(enabled);
-        settingButton(panel,prefs.getBoolean(key + "Sweep",false) ? "Mode: Sweep" : "Mode: Solid color",v -> {
-            boolean sweep = !prefs.getBoolean(key + "Sweep",false);
-            prefs.edit().putBoolean(key + "Sweep",sweep).apply();
-            ((Button)v).setText(sweep ? "Mode: Sweep" : "Mode: Solid color");
-            idleChanged();
-        });
         settingButton(panel,"Solid  #" + Lights.hex(Now.idleSettings(prefs,zone).color),v -> {
             EditText field = new EditText(this);
             field.setSingleLine();
@@ -540,25 +534,6 @@ public final class Lab extends Activity {
                     } catch (IllegalArgumentException bad) {
                         android.widget.Toast.makeText(this,"Use six hex digits",android.widget.Toast.LENGTH_SHORT).show();
                     }
-                }).setNegativeButton("Cancel",null).show();
-        });
-        settingButton(panel,"Sweep: " + Idle.PALETTES[Now.idleSettings(prefs,zone).palette],v -> {
-            new AlertDialog.Builder(this).setTitle("Sweep colors")
-                .setSingleChoiceItems(Idle.PALETTES,Now.idleSettings(prefs,zone).palette,(d,which) -> {
-                    prefs.edit().putInt(key + "Palette",which).apply();
-                    ((Button)v).setText("Sweep: " + Idle.PALETTES[which]);
-                    d.dismiss();
-                    idleChanged();
-                }).setNegativeButton("Cancel",null).show();
-        });
-        settingButton(panel,"Sweep cycle: " + Now.idleSettings(prefs,zone).seconds + " seconds",v -> {
-            String[] options = new String[Idle.SECONDS.length];
-            for (int i=0;i<options.length;i++) options[i] = Idle.SECONDS[i] + " seconds";
-            new AlertDialog.Builder(this).setTitle("Sweep speed · shorter is faster")
-                .setItems(options,(d,which) -> {
-                    prefs.edit().putInt(key + "Seconds",Idle.SECONDS[which]).apply();
-                    ((Button)v).setText("Sweep cycle: " + options[which]);
-                    idleChanged();
                 }).setNegativeButton("Cancel",null).show();
         });
     }

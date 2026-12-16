@@ -87,6 +87,8 @@ For the playback check, select **Both** in **Now Playing**, enable **Auto**, sta
 
 ## Idle sweep CPU trial
 
+These measurements describe the former idle sweep implementation. Idle is now solid-only; Lab calibration sweeps remain. The replacement has not yet been installed or measured on hardware.
+
 On one FiiO R9 running Android 12 build `eng.FiiO.20241105.121144`, active slot B, RGB Lab was updated in place with the 50 ms sweep-pause build. The installed APK SHA-256 matched `65804586df6d6b609e3a33a89e1216c839f67fd59755d5da295fa4f8e37a019e`. The device did not expose an update_engine service or status property. No firmware or slot changes were made.
 
 Both idle zones were enabled: knob Blue / Purple with a 10-second cycle and strip Full spectrum with a 5-second cycle. Auto and foreground monitoring were enabled; the activity was visible and media playback was paused. The strip was switched from solid to sweep for this trial. After the baseline, Auto was restored with both zones sweeping.

@@ -289,8 +289,7 @@ public final class Now extends NotificationListenerService {
     static Idle idleSettings(SharedPreferences prefs, int zone) {
         String key = "idle" + zone;
         return new Idle(prefs.getBoolean(key + "Enabled",false),
-                prefs.getBoolean(key + "Sweep",false), prefs.getInt(key + "Color",0x0044ff),
-                prefs.getInt(key + "Palette",0), prefs.getInt(key + "Seconds",20));
+                prefs.getInt(key + "Color",0x0044ff));
     }
 
     void idleChanged() {
