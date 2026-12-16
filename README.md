@@ -25,7 +25,7 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 - **Bring out a second color.** Choose **Both** and tap each swatch to assign Dominant, Vibrant, Secondary or Opposite. Try Secondary when the two lights look too similar.
 - **Make dark covers visible.** Switch to Enhanced, filter out near-black and neutral shades, and set a minimum level. Adjust the red, green and blue balance separately for each light.
 - **Soften transitions.** Tap **Instant** to choose a fade of up to five seconds. When artwork is missing, keep the last colors or choose a fallback after two seconds.
-- **Set the mood between tracks.** In Settings, enable Idle Mode separately for the knob and strip. Choose a separate solid color for each light. Auto switches to idle after playback has paused or stopped for three seconds, avoiding flashes during brief track changes.
+- **Set the mood between tracks.** In Settings, enable Idle Mode separately for the knob and strip. Choose a separate solid color for each light. Auto switches to idle after playback has paused or stopped for four seconds, avoiding flashes during brief track changes.
 - **Use manual controls.** Drag the wheel, enter a hex value or adjust the sliders. Save up to 12 colors or pairs. Run a hue sweep in Lab and tap **Stop** to hold a shade you like.
 
 ## Get started

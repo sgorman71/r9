@@ -12,7 +12,7 @@ final class Idle {
 
     /** Monotonic deadline: duplicate no-playback events do not restart the grace period. */
     static final class Delay {
-        static final long MILLIS = 3000;
+        static final long MILLIS = 4000;
         private long due = -1;
 
         boolean start(long now) {
