@@ -119,10 +119,13 @@ The three launchers share one Bash workflow. Run `bash tests/test-installer.sh` 
 
 Stage a fresh kit outside Git with these relative paths. Preserve executable permissions on the Mac launcher.
 
-- `scripts/install.sh`, `scripts/install.command`, `scripts/install.bat`, `scripts/install-apps.sh`
+- `scripts/install.sh`, `scripts/install-tools.sh`, `scripts/install.command`, `scripts/install.bat`, `scripts/install-apps.sh`
 - `installation-guide.md` and `advanced-installation.md` from `docs/`
 - `app/build/rgb-lab.apk` and `settings-shortcut/build/settings-shortcut.apk`
 - `a12-stock-boot.img` and `a12-rgb.img` from the verified release
 - `a12-metadata.bin` extracted as in [manual step 4](advanced-installation.md#4-install-fiios-stock-android-12-beta-from-a) from the verified FiiO ZIP
 
 The metadata is the first 88,405 bytes of the signed payload. The Android 10 path checks both it and the user-supplied ZIP before use. Keep the original firmware ZIP, SDK tools and signing keys outside the kit. Recheck the pinned file hashes in `scripts/install.sh` against the actual signed release artifacts before packaging. Use a fresh folder to test extraction and check that all three launchers find the same files. Do not publish a kit until the applicable redistribution rights and hardware tests are reviewed.
+
+
+Both launchers look for installed Android tools in their own platform-tools directory, on PATH and in standard SDK locations. Downloads require confirmation and use Google Platform Tools 35.0.2. When changing versions, verify each OS archive independently and update both scripts and the setup tests. Keep downloaded binaries out of Git. Run `python3 -B tests/test-platform-tools.py` and `python3 -B tests/test-app-updater.py` for the offline checks.

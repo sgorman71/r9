@@ -9,6 +9,6 @@ goto done
 python -I -B scripts\update.py
 :done
 set "result=%errorlevel%"
-if not "%result%"=="0" echo Check the message above. Python 3.9 or later is required. See README.md.
+if "%result%"=="9009" echo Install Python 3 from https://www.python.org/downloads/ then reopen update.bat.
 pause
 exit /b %result%

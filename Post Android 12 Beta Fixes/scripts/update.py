@@ -3,6 +3,9 @@ import hashlib
 import lzma
 from http.client import HTTPException
 import re
+import os
+import zipfile
+from functools import lru_cache
 import shutil
 import subprocess
 import sys
@@ -82,15 +85,72 @@ def download(app, folder):
     return apk
 
 
+TOOLS = {
+    "darwin": ("darwin", "1820078db90bf21628d257ff052528af1c61bb48f754b3555648f5652fa35d78"),
+    "linux": ("linux", "acfdcccb123a8718c46c46c059b2f621140194e5ec1ac9d81715be3d6ab6cd0a"),
+    "win32": ("win", "2975a3eac0b19182748d64195375ad056986561d994fffbdc64332a516300bb9"),
+}
+
+
+def download_tools(folder, platform):
+    if platform not in TOOLS:
+        raise ValueError("Unsupported computer. See the Platform Tools instructions in README.md.")
+    host, digest = TOOLS[platform]
+    url = f"https://dl.google.com/android/repository/platform-tools_r35.0.2-{host}.zip"
+    print("Google Platform Tools let the computer talk to your R9 over USB.")
+    print("Review Google's SDK terms at https://developer.android.com/studio/terms")
+    print(f"Download Platform Tools 35.0.2 into {folder}?")
+    if input("If you accept the terms, type Y and press Enter, or Enter alone to cancel: ").strip().lower() != "y":
+        raise ValueError("Download cancelled. No apps were changed.")
+    print("Downloading from Google and checking SHA-256...", flush=True)
+    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".r9-tools-") as temp:
+        archive = Path(temp) / "tools.zip"
+        with urllib.request.urlopen(url, timeout=60) as response:
+            if response.status != 200 or not response.geturl().startswith("https://"):
+                raise ValueError("Google download failed. See README.md for manual setup.")
+            data = response.read(32 * 1024 * 1024)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Platform Tools checksum mismatch. Nothing extracted. See README.md.")
+        archive.write_bytes(data)
+        with zipfile.ZipFile(archive) as package:
+            package.extractall(temp)
+        staged = Path(temp) / "platform-tools"
+        for tool in ("adb", "fastboot"):
+            binary = staged / (tool + ".exe" if host == "win" else tool)
+            if not binary.is_file():
+                raise ValueError("Google archive missing " + tool)
+            if host != "win":
+                binary.chmod(0o755)
+        if folder.exists():
+            raise ValueError(f"Folder already exists. Check {folder} before retrying.")
+        staged.rename(folder)
+
+
+@lru_cache(maxsize=1)
 def find_adb():
     name = "adb.exe" if sys.platform == "win32" else "adb"
-    local = ROOT / "platform-tools" / name
-    if local.is_file():
-        return str(local)
+    local = ROOT / "platform-tools"
+    home = Path.home()
+    folders = [local]
+    for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        if os.environ.get(key):
+            folders.append(Path(os.environ[key]) / "platform-tools")
+    folders.extend([home / "Library/Android/sdk/platform-tools", home / "Android/Sdk/platform-tools",
+                    Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local")) / "Android/Sdk/platform-tools"])
+    for folder in folders:
+        if (folder / name).is_file() and os.access(folder / name, os.X_OK):
+            return str(folder / name)
     path = shutil.which(name)
-    if not path:
-        raise ValueError("Place Google's platform-tools folder beside update.sh. See README.md.")
-    return path
+    if path:
+        return path
+    if local.exists():
+        raise ValueError(f"Incomplete Platform Tools folder at {local}. Move it aside and reopen the updater.")
+    try:
+        download_tools(local, sys.platform)
+    except (OSError, HTTPException, zipfile.BadZipFile) as exc:
+        raise ValueError(f"Could not set up Platform Tools. Check your connection and folder permissions. "
+                         f"See manual setup in README.md. {exc}") from exc
+    return str(local / name)
 
 
 def adb(*args):
@@ -108,8 +168,14 @@ def shell(serial, *args):
 
 def inspect_device(expected=None):
     rows = [line.split() for line in adb("devices").splitlines()[1:] if line.strip()]
-    if len(rows) != 1 or rows[0][1:] != ["device"]:
-        raise ValueError("Connect one R9, unlock it and allow USB debugging. Disconnect other Android devices.")
+    if not rows:
+        raise ValueError("No R9 detected. Check the rear USB-C data cable and enable USB debugging. Reopen the updater.")
+    if len(rows) != 1:
+        raise ValueError("Disconnect other Android devices and close emulators, then reopen the updater.")
+    if rows[0][1:] == ["unauthorized"]:
+        raise ValueError("Unlock the R9, tap Allow on the USB debugging prompt and reopen the updater.")
+    if rows[0][1:] != ["device"]:
+        raise ValueError("Android device offline or USB access denied. Reconnect the cable and check USB drivers.")
     serial = rows[0][0]
     if (expected and serial != expected) or adb("-d", "get-serialno") != serial:
         raise ValueError("Expected the same USB device throughout.")
@@ -167,7 +233,10 @@ def update(serial, slot, selected, versions):
                 raise ValueError("Device or installed version changed. Check the R9 before continuing.")
             check(path.read_bytes(), app.size, app.digest)
             print(f"Installing {app.name}...", flush=True)
-            result = adb("-s", serial, "install", "-r", str(path))
+            try:
+                result = adb("-s", serial, "install", "-r", str(path))
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                raise ValueError(f"{app.name} installation interrupted. Check its version on the R9. {exc}") from exc
             if "Success" not in result.splitlines() or installed(serial, app) != app.code:
                 raise ValueError(f"Could not verify {app.name}. Check its version on the R9.")
             print(f"Verified {app.name} {app.version}.")
@@ -175,7 +244,7 @@ def update(serial, slot, selected, versions):
 
 
 def main():
-    print("R9 app updates | Experimental | No firmware or slot changes")
+    print("R9 app updates | Experimental | No firmware or slot changes", flush=True)
     serial, slot = inspect_device()
     print(f"FiiO R9 | Android 12 beta | slot {slot[1].upper()}")
     versions = {a: installed(serial, a) for a in APPS}
@@ -206,6 +275,6 @@ if __name__ == "__main__":
         if sys.version_info < (3, 9):
             raise ValueError("Use Python 3.9 or later.")
         main()
-    except (OSError, HTTPException, ValueError, EOFError, KeyboardInterrupt, subprocess.SubprocessError, lzma.LZMAError) as exc:
-        print(f"Stopped. {exc} Check installed versions. Earlier successful updates remain in place.", file=sys.stderr)
+    except (OSError, zipfile.BadZipFile, HTTPException, ValueError, EOFError, KeyboardInterrupt, subprocess.SubprocessError, lzma.LZMAError) as exc:
+        print(f"Stopped. {exc or 'Cancelled.'}", file=sys.stderr)
         sys.exit(1)

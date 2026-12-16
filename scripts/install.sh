@@ -6,16 +6,13 @@ export LC_ALL=C MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 export PATH="$PWD/platform-tools:$PATH"
 unset ANDROID_SERIAL
 stage="checking the kit"
-trap 'if (( $? != 0 )); then echo "Stopped while $stage. Keep power connected. See advanced-installation.md before continuing." >&2; fi' EXIT
+trap 'if (( $? != 0 )) && [[ $stage != setup ]]; then echo "Stopped while $stage. Keep power connected. See advanced-installation.md before continuing." >&2; fi' EXIT
 stop() { echo "$*" >&2; exit 1; }
 confirm() {
     local answer
     read -r -p "Type $1 here and press Enter to continue, or press Enter alone to stop: " answer
     [[ "$answer" == "$1" ]] || stop "Cancelled."
 }
-for tool in adb fastboot; do
-    command -v "$tool" >/dev/null || stop "Missing $tool. Put Google's extracted platform-tools folder beside installation-guide.md."
-done
 hash() {
     local line
     [[ -f "$1" ]] || stop "Missing $1. Check the extracted kit."
@@ -32,7 +29,19 @@ echo "Unofficial R9 Android 12 beta | At your own risk. Data loss or a bricked d
 hash a12-stock-boot.img c8a914959bdaca2b58a8a18391e733c94f7deebde5f5fb770d23e8608a213411
 rgb
 apps
-stage="identifying the R9"
+stage=setup
+source scripts/install-tools.sh
+find_tools
+echo "Platform Tools found in $(dirname "$(command -v adb)")"
+echo "Keep your R9 unlocked. Tap Allow if it asks about USB debugging."
+initial=$(adb devices | tr -d '\r' | awk 'NR>1 && NF {print $2}')
+case "$initial" in
+    device) ;;
+    "") stop "No device detected. Check the rear USB-C data cable and USB debugging, then reopen the script." ;;
+    unauthorized) stop "Unlock the R9, tap Allow for this computer and reopen the script." ;;
+    offline) stop "R9 is offline. Reconnect the cable and reopen the script." ;;
+    *) stop "Connect only one R9. Close emulators and check USB permissions and drivers." ;;
+esac
 one_usb() {
     local devices
     devices=$(adb devices | tr -d '\r' | awk 'NR>1 && NF {print $1, $2}')
@@ -60,6 +69,10 @@ check_android() {
 }
 one_usb
 version=$(device getprop ro.build.version.release)
+active=$(device getprop ro.boot.slot_suffix)
+running=$(device getprop ro.build.version.incremental)
+echo "Android $version | active slot $active | build $running"
+[[ $(device getprop ro.boot.flash.locked) == 0 ]] || stop "Bootloader locked or status unknown. Stop here."
 case "$version" in
     10) slot=a; build=eng.FiiO.20260625.025021; kernel=4.14.163-perf ;;
     12) slot=b; build=eng.FiiO.20241105.121144; kernel=4.19.157-perf ;;
@@ -70,9 +83,13 @@ metadata_digest=b1ae8846d540c62bcc45d9b5be9c307919d4ae4979c1420f4b7a7a4a7c733e3f
 zip=R9-A12beta-20241105.zip
 digest=c99afd1758cb18f042b32329d5d80162d7d1646317f37b29d9a18594b234f10a
 if [[ $slot == a ]]; then
+    echo "Android 10 on A. Proceed only with known stock 1.0.6 on A and permission to replace B."
+    if [[ ! -f $zip ]]; then
+        echo "Save $zip beside scripts as described in step 2. Leave it zipped."
+        read -r -p "Once the download finishes, press Enter to check the ZIP. " _
+    fi
     hash "$zip" "$digest"
     hash a12-metadata.bin "$metadata_digest"
-    echo "Android 10 on A. Proceed only with known stock 1.0.6 on A and permission to replace B."
 else
     echo "Android 12 on B. Proceed only with the stock beta on B and known stock 1.0.6 preserved on A."
     echo "Confirm Settings, Equalizer and audio work. If RGB is already installed, stop here."

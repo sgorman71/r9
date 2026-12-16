@@ -12,21 +12,8 @@ If you already extracted this kit, use the files you have. The **Source code** d
 
 1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
 2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
-3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract that ZIP too. Move the **platform-tools** folder into **r9-a12-kit**, alongside **scripts**.
-4. **Windows only** — Install [Git for Windows](https://gitforwindows.org/) in its default location if needed. It includes Git Bash, the window you’ll use to check your R9.
-
-Look for these items alongside the other kit files. Windows may show `adb.exe` and `fastboot.exe`.
-
-```text
-r9-a12-kit/
-├── scripts/
-│   ├── install.bat
-│   ├── install.command
-│   └── install.sh
-└── platform-tools/
-    ├── adb
-    └── fastboot
-```
+3. **Windows only** — Install [Git for Windows](https://gitforwindows.org/) in its default location if needed. It includes Git Bash.
+4. Open **scripts**. If it contains **install-tools.sh**, you’re ready. If you have the original **v0.4-kit.1** ZIP, [download the updated scripts](https://github.com/sgorman71/r9/archive/refs/heads/main.zip), extract the ZIP and copy the **scripts** folder from **r9-main** into **r9-a12-kit**, replacing the old **scripts** folder. Leave the images and apps where they are. Use this online guide with the updated scripts.
 
 **On your R9**
 
@@ -40,7 +27,26 @@ r9-a12-kit/
 
 ### Check your active slot
 
-**On your computer**, open **r9-a12-kit → platform-tools**. Use the instructions for your computer to open a terminal in that folder.
+**On your computer**, open **r9-a12-kit → scripts**. Follow only the row for your computer.
+
+| Computer | What to do |
+|---|---|
+| Windows | If the files all say **install**, enable **File name extensions** in File Explorer’s **View** menu (under **Show** on Windows 11). Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
+| Mac | Double-click **install.command**. If it won’t open, open **Applications → Utilities → Terminal**. Type `bash`, press **Space**, drag **install.sh** into that window and press **Return**. |
+| Linux | Right-click an empty area in the **scripts** folder and choose **Open in Terminal**. Type `bash install.sh` and press **Enter**. |
+
+**First run** — If Google Platform Tools are missing, the script offers to download version 35.0.2. Review [Google’s SDK terms](https://developer.android.com/studio/terms). If you agree, type `Y` and press **Enter** (**Return** on Mac). It checks the download, extracts it into **r9-a12-kit → platform-tools** and continues. Press **Enter** alone to cancel.
+
+**On the R9**, approve USB debugging if asked. If the computer says it stopped, reopen the script. If the cable isn’t detected, check the rear USB-C port and use a data cable.
+
+**On the computer**, read the line showing Android version, active slot and build. For example, `Android 12 | active slot _b | build eng.FiiO.20241105.121144` means Android 12 is running on B. The script rejects a locked bootloader or unsupported build. **Leave the window open and wait before entering CHECK.** The R9 hasn’t restarted yet.
+
+<details>
+<summary>Manual Platform Tools setup or independent slot check</summary>
+
+If the automatic download fails, [get Google Platform Tools](https://developer.android.com/tools/releases/platform-tools), extract the ZIP and place the **platform-tools** folder beside **scripts**. Move an incomplete folder aside first. Reopen the installation script.
+
+**On your computer**, open the folder containing ADB, usually **r9-a12-kit → platform-tools**. Use the instructions for your computer to open a terminal in that folder.
 
 - **Windows** — Right-click an empty area inside the folder and select **Open Git Bash here**. On Windows 11, choose **Show more options** first if needed.
 - **Mac** — Open **Applications → Utilities → Terminal**. Type `cd`, press **Space**, drag the **platform-tools** folder into the window and press **Return**.
@@ -56,9 +62,11 @@ Copy each command into that window separately. Press **Enter** (**Return** on Ma
 | `./adb -d shell getprop ro.build.version.release` | Android version `10` or `12`. |
 | `./adb -d shell getprop ro.build.version.incremental` | The full build number. Match it exactly to the table below. |
 
+</details>
+
 ### Choose your next step
 
-**These commands identify only the running system.** They can’t tell you what the other slot contains or prove the kernel is original. If RGB is already installed, [update just the apps](advanced-installation.md#7-install-and-test-the-apps).
+**The checks identify only the running system.** They can’t tell you what the other slot contains or prove the kernel is original. If RGB is already installed, [update just the apps](advanced-installation.md#7-install-and-test-the-apps).
 
 | Active slot and Android version | Required build and history | Your path |
 |---|---|---|
@@ -69,20 +77,14 @@ Copy each command into that window separately. Press **Enter** (**Return** on Ma
 
 Before continuing, back up files, playlists, EQ presets and app settings off the R9. Keep the matching original firmware and boot images. Connect reliable power, pause playback and turn down your amplifier.
 
-- **Upgrade first** — On your computer, download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**, beside **scripts**. Leave **R9-A12beta-20241105.zip** zipped. Check the R9 has room for the 1.19 GB file and the update. FiiO’s updater will write to inactive slot B.
+- **Upgrade first** — On your computer, download [FiiO’s beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) into **r9-a12-kit**, beside **scripts**. Leave **R9-A12beta-20241105.zip** zipped. Check the R9 has room for the 1.19 GB file and the update. If the script is waiting for the ZIP, press Enter after the download finishes and wait for the checksum check. FiiO’s updater will write to inactive slot B.
 - **Install RGB directly** — On the R9, open Settings, Equalizer and FiiO Music. Play a familiar track through your usual output. If an app crashes or audio sounds wrong, [stop and troubleshoot](advanced-installation.md#only-if-you-encounter-the-migration-crashes). Otherwise pause playback and turn down the amplifier again.
 
 ## 3. Check your R9 before installation
 
 The installation script checks your R9’s firmware and bootloader. After you enter `CHECK`, it restarts the R9 to check both system slots. This step does not install anything.
 
-**On your computer**, open **r9-a12-kit → scripts**. Follow only the row for your computer.
-
-| Computer | What to do |
-|---|---|
-| Windows | If the files all say **install**, enable **File name extensions** in File Explorer’s **View** menu (under **Show** on Windows 11). Double-click **install.bat**. Windows needs to recognize the R9 both in Android and in recovery. |
-| Mac | Double-click **install.command**. If it won’t open, open **Applications → Utilities → Terminal**. Type `bash`, press **Space**, drag **install.sh** into that window and press **Return**. |
-| Linux | Right-click an empty area in the **scripts** folder and choose **Open in Terminal**. Type `bash install.sh` and press **Enter**. |
+**Use the window you opened in step 2.** If you closed it, [open the same script again](#check-your-active-slot).
 
 **Keep the text window on your computer open.** This is the terminal. It shows progress and asks you to confirm each action. Read the summary first. It must match your results from step 2. If the prompts differ or you cannot confirm the slot history, press **Enter** alone at the prompt to stop. Otherwise, when you see this line, type just `CHECK` in that same window and press **Enter** (**Return** on a Mac).
 
@@ -107,14 +109,14 @@ Type CHECK here and press Enter to continue, or press Enter alone to stop:
    **Can’t find Settings after the upgrade?** On our R9 with Niagara Launcher, the Settings icon disappeared from the app list, but Settings was still installed. Swipe down twice from the top of the screen and tap the gear. If USB debugging is authorized, you can also [open Settings from your computer](advanced-installation.md#5-prove-stock-android-12-works). Step 5 adds a replacement shortcut if needed.
 
    Open **Settings → About device** and confirm it shows Android 12. If you still see Android 10, stop.
-5. **Computer** — [Repeat the read-only checks in step 2](#check-your-active-slot). With one authorized device and lock status `0`, you should now see `_b`, `12` and `eng.FiiO.20241105.121144`. If any result differs, stop. Do not repeat the upgrade.
-6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Reopen the installation script in step 3](#3-check-your-r9-before-installation) on your computer. Confirm it says **Android 12 on B**, then type `CHECK` and press **Enter**. Keep this window open for step 5.
+5. **Computer** — [Reopen the script from step 2](#check-your-active-slot). You should now see `_b`, `12` and `eng.FiiO.20241105.121144`. If any result differs, stop. Do not repeat the upgrade.
+6. Follow the **Install RGB directly** path in step 2, including the R9 audio check. [Continue in the same window with step 3](#3-check-your-r9-before-installation). Confirm it says **Android 12 on B**, then type `CHECK` and press **Enter**. Keep this window open for step 5.
 
 ## 5. Flash Modified Android 12 kernel and Install RGB Lab APK
 
 **Continue in the same window on your computer where you last typed `CHECK`.** The installation script is still running. Don’t open another window or start the script again.
 
-- **Already on Android 12 when you started?** Use the window you opened in step 3.
+- **Already on Android 12 when you started?** Use the window you opened in step 2 and kept open through step 3.
 - **Just upgraded from Android 10?** Use the window you reopened at the end of step 4. The earlier window where you typed `COPY` has finished its job.
 
 1. **R9** — Leave the recovery menu alone. Keep power and USB connected.
@@ -150,7 +152,7 @@ To match album colors, play a track with artwork. In RGB Lab, open **Now Playing
 
 **On your R9**, back up new files off the device, turn off Auto in RGB Lab, pause playback and turn down the amplifier. Keep power connected. Connect only the R9 to your computer using the rear USB-C data port. Unlock it and allow USB debugging.
 
-**On your computer**, open **r9-a12-kit → platform-tools**. You won’t use the installation script this time.
+**On your computer**, open the **platform-tools** folder printed by the script in step 2, usually **r9-a12-kit → platform-tools**. If you cannot find it, use the manual Platform Tools setup in step 2 without starting the script.
 
 - **Windows** — Right-click inside the folder and choose **Open Git Bash here**. You may need **Show more options** first.
 - **Mac** — Open Terminal, type `cd`, press **Space**, drag the **platform-tools** folder into Terminal and press **Return**.

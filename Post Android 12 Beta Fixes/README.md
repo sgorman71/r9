@@ -14,18 +14,7 @@ Record EQ presets and back up app settings and playlists off the R9 first. An ap
 
 1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip). Extract it, open **r9-main**, then open **Post Android 12 Beta Fixes**. Replace older copies of the updater. If you see **All three** in the menu, exit and download the current version. The older RGB installation kit has a different purpose.
 2. Install [Python 3](https://www.python.org/downloads/) if needed. Use a currently supported version, at least 3.9. On Windows keep the Python launcher enabled. On Mac, if you use the python.org installer, run **Install Certificates.command** in its Python folder. No extra Python packages are needed.
-3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer and extract the ZIP. Put the whole **platform-tools** folder beside **update.sh**, as shown below. You can reuse the folder from your RGB kit. If `adb` already works in your terminal, you can skip this step.
-
-```text
-Post Android 12 Beta Fixes/
-├── update.bat
-├── update.command
-├── update.sh
-├── scripts/
-│   └── update.py
-└── platform-tools/
-    └── adb  (adb.exe on Windows)
-```
+3. Keep the **scripts** folder with the three **update** files. You can skip downloading Android tools yourself. The updater checks for ADB on this computer first.
 
 ## 2. Connect your R9
 
@@ -43,7 +32,9 @@ Post Android 12 Beta Fixes/
 | Mac | Double-click **update.command**. Alternatively, open Terminal, type `sh` followed by a space, drag **update.sh** into the window and press **Return**. |
 | Linux | Right-click inside the folder, choose **Open in Terminal**, type `sh update.sh` and press **Enter**. |
 
-The text window checks the device and lists installed versions. If prompted on the R9, approve USB debugging and reopen the updater. Either active slot is acceptable because these are app updates. A slot change will not undo them.
+**First run on your computer** — If ADB is missing, the window offers to download Google Platform Tools 35.0.2. Review [Google’s SDK terms](https://developer.android.com/studio/terms). If you agree, type `Y` and press **Enter** (Mac **Return**). The updater checks the download, extracts it beside **update.sh** and continues automatically. Press **Enter** alone to cancel. This step installs nothing on your R9.
+
+**On your R9**, unlock the screen and tap **Allow** if a USB debugging prompt appears. If the computer window says it stopped, reopen the updater. When connected, the window lists installed app versions. Either active slot is acceptable because these are app updates. A slot change will not undo them.
 
 **In that same computer window**, type a number and press **Enter** (Mac **Return**). Choose **2** for Cast, **3** for Music or **4** for both. All three choices leave Equalizer untouched.
 
@@ -71,6 +62,9 @@ Keep USB connected. The updater skips current or newer versions, downloads all s
 Once satisfied, unplug USB and turn off USB debugging if you no longer use it.
 
 ### If something goes wrong
+
+- **Manual setup** — If the Google download fails, [download Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract the ZIP. Put the **platform-tools** folder containing **adb** (Windows **adb.exe**) next to **update.sh**, then reopen the updater. If an incomplete folder is already there, move it aside first. The updater never replaces it.
+- **No device detected** — Try a USB data cable in the R9’s rear USB-C port. Unlock the R9, check USB debugging and close any Android emulators.
 
 - **Wrong device, missing app or busy updater** — Check the exact build and USB connection. Select only apps already installed. Don’t change slots to pass a check.
 - **Download or checksum error** — Stop. Check your connection and the project for a revised updater. Never substitute an APK from an unrelated site.

@@ -48,3 +48,7 @@ __pycache__/
 .idea/
 build/
 .DS_Store
+
+# Google Platform Tools fetched by the local launchers
+platform-tools/
+.r9-tools-*/
