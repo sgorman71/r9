@@ -6,7 +6,7 @@
 
 ## 1. Prepare your computer
 
-1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip). Extract it, open **r9-main**, then open **Post Android 12 Beta Fixes**. If you already have this folder, use it. The older RGB installation kit has a different purpose.
+1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/05f7c8f1ddfb4f647868723c2810466127a34400.zip). Extract it, open the folder whose name starts with **r9-05f7c8f**, then open **Post Android 12 Beta Fixes**. If you already have this folder, use it. The older RGB installation kit has a different purpose.
 2. Install [Python 3](https://www.python.org/downloads/) if needed. Use a currently supported version, at least 3.9. On Windows keep the Python launcher enabled. On Mac, if you use the python.org installer, run **Install Certificates.command** in its Python folder. No extra Python packages are needed.
 3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer and extract the ZIP. Put the whole **platform-tools** folder beside **update.sh**, as shown below. You can reuse the folder from your RGB kit. If `adb` already works in your terminal, you can skip this step.
 
