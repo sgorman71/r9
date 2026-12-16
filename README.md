@@ -34,8 +34,8 @@ Choose the download for your task. Extract ZIP files into a new folder and keep 
 
 | Goal | Download | Instructions |
 |---|---|---|
-| Add artwork lighting to the R9 | [RGB installation kit (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/r9-a12-kit.zip) | [Check compatibility before flashing](docs/installation-guide.md) |
-| Update RGB Lab on an R9 with RGB already installed | [RGB Lab APK](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/rgb-lab.apk) | [Update the app without reflashing](docs/installation-guide.md#update-rgb-lab-only) |
+| Add artwork lighting to the R9 | [RGB installation kit (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/r9-a12-kit.zip) | [Check compatibility before flashing](docs/installation-guide.md) |
+| Update RGB Lab on an R9 with RGB already installed | [RGB Lab APK](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/rgb-lab.apk) | [Update the app without reflashing](docs/installation-guide.md#update-rgb-lab-only) |
 | Update FiiO apps on the supported Android 12 beta | [App updater](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-app-updater.zip) | [Set up Python and choose apps](Post%20Android%2012%20Beta%20Fixes/README.md) |
 
 ### Which file do I open?
@@ -50,9 +50,9 @@ Open **scripts** inside the RGB kit, or **Post Android 12 Beta Fixes** for the a
 
 Both tools look for Google Platform Tools automatically. If prompted, review [Google’s terms](https://developer.android.com/studio/terms). To accept and download, type `Y` in the computer window and press **Enter** (**Return** on Mac). Unlock the R9 and tap **Allow** if it asks about USB debugging.
 
-[Prerelease notes and checksums](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.3) · The RGB installation scripts have been tested with simulated devices only. The manual installation worked on one R9.
+[Prerelease notes and checksums](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.4) · The RGB installation scripts have been tested with simulated devices only. The manual installation worked on one R9.
 
-Kit 3 includes solid idle colors for both lights and the visual color pickers. The separate FiiO app updater remains at kit 2. Already installed the RGB kernel? [Update RGB Lab without reflashing](docs/installation-guide.md#update-rgb-lab-only), or [install the Settings shortcut](docs/advanced-installation.md#7-install-and-test-the-apps).
+Kit 4 adds a four-second idle delay to keep brief track gaps from flashing the idle color, alongside solid idle colors and visual pickers. The separate FiiO app updater remains at kit 2. Already installed the RGB kernel? [Update RGB Lab without reflashing](docs/installation-guide.md#update-rgb-lab-only), or [install the Settings shortcut](docs/advanced-installation.md#7-install-and-test-the-apps).
 
 ### After installation
 

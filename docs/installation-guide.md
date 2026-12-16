@@ -2,13 +2,13 @@
 
 > **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save [section 7, Undo and go back](#7-undo-and-go-back) before starting.
 
-**[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.3)
+**[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.4)
 
-Kit 3 includes solid idle colors for both lights, visual color pickers and automatic Platform Tools setup. The **Source code** downloads on GitHub lack the apps and boot images.
+Kit 4 includes the four-second idle delay, solid idle colors for both lights, visual color pickers and automatic Platform Tools setup. The **Source code** downloads on GitHub lack the apps and boot images.
 
 ## Update RGB Lab only
 
-If the compatible RGB kernel is already installed, download [rgb-lab.apk](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/rgb-lab.apk). This is the kit 3 app, including separate solid idle colors and visual pickers. It has no idle sweeps. You do not need to flash or switch slots to update the app.
+If the compatible RGB kernel is already installed, download [rgb-lab.apk](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/rgb-lab.apk). This is the kit 4 app, including separate solid idle colors and visual pickers. Idle colors wait four uninterrupted seconds without playback, keeping brief track changes from flashing the idle color. Resuming playback cancels the pending change. It has no idle sweeps. You do not need to flash or switch slots to update the app.
 
 Connect only the R9 using the rear USB-C data port, enable USB debugging, unlock it and allow this computer. Use [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) or the tools from your existing kit. Open Terminal (Git Bash on Windows) in the folder containing the downloaded APK with `adb` on PATH. Check `adb devices` for exactly one authorized USB device and run:
 
@@ -17,10 +17,10 @@ adb -d shell getprop ro.product.model
 adb -d shell getprop ro.build.version.incremental
 ```
 
-Expect `FiiO R9` and the supported Android 12 build `eng.FiiO.20241105.121144`. Stop if either differs. Check the APK against [sha256sums.txt](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/sha256sums.txt). On macOS use `shasum -a 256 rgb-lab.apk`; on Linux or Git Bash use `sha256sum rgb-lab.apk`. Expect:
+Expect `FiiO R9` and the supported Android 12 build `eng.FiiO.20241105.121144`. Stop if either differs. Check the APK against [sha256sums.txt](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/sha256sums.txt). On macOS use `shasum -a 256 rgb-lab.apk`; on Linux or Git Bash use `sha256sum rgb-lab.apk`. Expect:
 
 ```text
-d76eb7355c402dcda54b8a6e7b1ba5e520f4b4279e5fcac779e13078ad7bb684  rgb-lab.apk
+5fcc5cffb01bc651255f4ff58fb3fdc866a964cb2f385c791819f1552fe13800  rgb-lab.apk
 ```
 
 Then install it as an update:
@@ -35,7 +35,7 @@ Expect `Success`. This preserves app data; stop on a signature conflict and do n
 
 **On your computer**
 
-1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.3/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
+1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
 2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
 3. **Windows only** — Install [Git for Windows](https://gitforwindows.org/) in its default location if needed. It includes Git Bash.
 4. Check for **install-tools.sh** inside **scripts**. If it’s missing, you have an older kit. Download the ZIP in item 1 and extract it into a fresh folder. Leave **install-tools.sh** alone. The installation script runs it for you.

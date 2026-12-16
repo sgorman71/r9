@@ -115,7 +115,7 @@ Both slots share user data. Switching slots cannot undo a database migration. A 
 
 ## Guided kit
 
-The current release is [kit 3](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.3). Its standalone APK and kit must contain identical signed RGB Lab bytes matching the checksum in `scripts/install.sh`. Older releases are immutable historical downloads.
+The current release is [kit 4](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.4). Its standalone APK and kit must contain identical signed RGB Lab bytes matching the checksum in `scripts/install.sh`. Older releases are immutable historical downloads.
 
 The three launchers share one Bash workflow. Run `bash tests/test-installer.sh` from the repository root for offline simulations. Run `bash tests/test-install-apps.sh` with the shortcut APK built. No connected device is required. The simulations use fake tools and hashes and do not establish hardware or Windows compatibility.
 
