@@ -135,6 +135,8 @@ def installed(serial, app):
 
 
 def update(serial, slot, selected, versions):
+    if EQ in selected and len(selected) != 1:
+        raise ValueError("Equalizer must be selected separately.")
     for app in selected:
         if versions[app] is None:
             raise ValueError(f"{app.name} is missing. Choose only installed apps.")
@@ -143,10 +145,19 @@ def update(serial, slot, selected, versions):
         print("All selected apps are already current or newer.")
         return
     print("Selected:", ", ".join(f"{a.name} {a.version}" for a in pending))
+    confirmation = "INSTALL"
+    if EQ in pending:
+        print("WARNING - INSTALL AT YOUR OWN RISK")
+        print("Google Play Protect blocked Equalizer 2.0 as potentially harmful on our R9.")
+        print("The APK came from FiiO firmware 1.0.6 and its signature matched the beta app.")
+        print("The reason for the detection is unknown. A matching signature does not prove safety.")
+        print("The author accepts no responsibility for damage, data loss or security issues.")
+        print("We recommend keeping your current Equalizer. If Play Protect blocks the update, stop.")
+        confirmation = "INSTALL EQ"
     if MUSIC in pending:
         print("Music is optional. FiiO warns of incomplete player compatibility.")
     print("Back up presets and settings first. Older apps may not read upgraded data.")
-    if input("Type INSTALL to download and update these apps, or Enter to cancel: ").strip() != "INSTALL":
+    if input(f"Type {confirmation} to download and install, or Enter to cancel: ").strip() != confirmation:
         print("Cancelled.")
         return
     with tempfile.TemporaryDirectory(prefix="r9-apps-") as temp:
@@ -178,12 +189,13 @@ def main():
         if code == app.code:
             current = app.version
         state = "current or newer" if code >= app.code else f"available {app.version}"
-        print(f"{number}. {app.name} ({current}) - {state}")
-    print("4. Equalizer and Cast only\n5. All three including optional Music\n0. Exit")
+        warning = " [EXPERIMENTAL - Play Protect warning]" if app == EQ else ""
+        print(f"{number}. {app.name} ({current}) - {state}{warning}")
+    print("4. Cast and Music only (no Equalizer)\n0. Exit")
     choice = input("Choose a number, or press Enter to exit: ").strip()
     if choice in ("", "0"):
         return
-    choices = {"1": (EQ,), "2": (CAST,), "3": (MUSIC,), "4": (EQ, CAST), "5": APPS}
+    choices = {"1": (EQ,), "2": (CAST,), "3": (MUSIC,), "4": (CAST, MUSIC)}
     if choice not in choices:
         raise ValueError("Invalid selection.")
     update(serial, slot, choices[choice], versions)

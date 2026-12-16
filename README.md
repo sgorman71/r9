@@ -47,7 +47,7 @@ Already installed the RGB kernel? [Install or update just the apps](docs/advance
 
 ## Optional FiiO app updates
 
-[Post Android 12 Beta Fixes](Post%20Android%2012%20Beta%20Fixes/README.md) offers a separate experimental updater for Equalizer, FiiO Cast and optional FiiO Music. It works independently of RGB Lab and never flashes firmware. The app upgrades have not yet been tested on a physical R9.
+[Post Android 12 Beta Fixes](Post%20Android%2012%20Beta%20Fixes/README.md) offers a separate experimental updater for Equalizer, FiiO Cast and optional FiiO Music. It works independently of RGB Lab and never flashes firmware. Cast and Music installed on one R9. **Google Play Protect blocked Equalizer 2.0 as potentially harmful.** We recommend keeping your current Equalizer. The combined update excludes it.
 
 ## Common questions
 

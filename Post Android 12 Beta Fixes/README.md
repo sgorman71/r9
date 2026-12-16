@@ -1,12 +1,18 @@
 # Post Android 12 Beta Fixes
 
-**Experimental app updates for the FiiO R9.** Try Equalizer 2.0 and FiiO Cast 1.9.0 independently of RGB Lab. FiiO Music 3.3.6 is optional. The updater works with the stock or RGB kernel on FiiO’s **November 5, 2024 Android 12 beta** (`eng.FiiO.20241105.121144`). It uses USB debugging. You don’t need to unlock the bootloader, switch slots or flash firmware.
+**Experimental app updates for the FiiO R9.** Update FiiO Cast and FiiO Music independently of RGB Lab. Equalizer is a separate experimental option. The updater works with the stock or RGB kernel on FiiO’s **November 5, 2024 Android 12 beta** (`eng.FiiO.20241105.121144`). It uses USB debugging. You don’t need to unlock the bootloader, switch slots or flash firmware.
 
-> **Use at your own risk.** We checked the files and simulated installation. We have not tested these app upgrades on a physical R9. Record EQ presets and back up app settings and playlists off the R9 first. An app update can change its database. Returning to an older version can lose settings or leave the app unable to start.
+> **Equalizer 2.0 — install at your own risk.** Google Play Protect blocked this APK as potentially harmful on our R9. We extracted it directly from FiiO’s official 1.0.6 firmware and verified its signature against the beta Equalizer. The reason for the detection is unknown. A matching signature does not prove safety. The author accepts no responsibility for damage, data loss or security issues.
+>
+> **We recommend keeping your current Equalizer.** If Play Protect blocks installation, tap **Got it** and stop. Leave Play Protect enabled. The updater does not override Android’s decision.
+
+We verified that Cast 1.9.0 and Music 3.3.6 installed on one R9. Equalizer stayed at 1.2. We haven’t verified all app functions.
+
+Record EQ presets and back up app settings and playlists off the R9 first. An app update can change its database. Returning to an older version can lose settings or leave the app unable to start.
 
 ## 1. Prepare your computer
 
-1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/05f7c8f1ddfb4f647868723c2810466127a34400.zip). Extract it, open the folder whose name starts with **r9-05f7c8f**, then open **Post Android 12 Beta Fixes**. If you already have this folder, use it. The older RGB installation kit has a different purpose.
+1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip). Extract it, open **r9-main**, then open **Post Android 12 Beta Fixes**. Replace older copies of the updater. If you see **All three** in the menu, exit and download the current version. The older RGB installation kit has a different purpose.
 2. Install [Python 3](https://www.python.org/downloads/) if needed. Use a currently supported version, at least 3.9. On Windows keep the Python launcher enabled. On Mac, if you use the python.org installer, run **Install Certificates.command** in its Python folder. No extra Python packages are needed.
 3. Download [Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer and extract the ZIP. Put the whole **platform-tools** folder beside **update.sh**, as shown below. You can reuse the folder from your RGB kit. If `adb` already works in your terminal, you can skip this step.
 
@@ -39,18 +45,22 @@ Post Android 12 Beta Fixes/
 
 The text window checks the device and lists installed versions. If prompted on the R9, approve USB debugging and reopen the updater. Either active slot is acceptable because these are app updates. A slot change will not undo them.
 
-**In that same computer window**, type a number and press **Enter** (Mac **Return**). For a first test, choose **1** and check the sound before trying **2**.
+**In that same computer window**, type a number and press **Enter** (Mac **Return**). Choose **2** for Cast, **3** for Music or **4** for both. All three choices leave Equalizer untouched.
 
 | Enter | Selection |
 |---|---|
-| 1 | Equalizer only |
+| 1 | Equalizer only — experimental, see Play Protect warning above |
 | 2 | FiiO Cast only |
 | 3 | FiiO Music only |
-| 4 | Equalizer and Cast, leaving Music alone |
-| 5 | All three, including Music |
+| 4 | Cast and Music only (no Equalizer) |
 | 0 | Exit without installing |
 
-Review the list. Only when ready, type `INSTALL` and press **Enter**. Press **Enter** alone to cancel. Keep USB connected. The updater skips current or newer versions, downloads all selected updates before installing any, and checks the installed version after each one. **Verified** means the expected version is installed. Check its behavior yourself in step 4.
+Review the selected apps. **Press Enter alone to cancel.**
+
+- For Cast or Music, type `INSTALL` and press **Enter** when ready.
+- Equalizer requires a separate selection and a distinct `INSTALL EQ` confirmation after the warning. Standard `INSTALL` cancels that selection. This prompt does not grant a Play Protect exception.
+
+Keep USB connected. The updater skips current or newer versions, downloads all selected updates before installing any, and checks the installed version after each one. **Verified** means the expected version is installed. Check its behavior yourself in step 4.
 
 ## 4. Test on the R9
 
@@ -93,4 +103,4 @@ The updater requests only the compressed blocks containing Equalizer and Cast fr
 
 The byte ranges in [update.py](scripts/update.py) apply only to the 1,061,732,679-byte archive with SHA-256 `94d567c2dbc79443cfc2ccc9d5a831d621d25f273a1a05eba573cf33fe66cd01`. The updater checks the returned ranges and their hashes before XZ decompression, then checks the size and SHA-256 of each APK against the verified sample. Android checks update signatures during installation.
 
-From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. Physical device installs and Windows and Linux execution remain untested.
+From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. The revised warning and menu were tested offline. Windows and Linux execution remain untested.

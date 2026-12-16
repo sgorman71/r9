@@ -94,28 +94,57 @@ class Workflow(unittest.TestCase):
             u.main()
 
     def test_options(self):
-        for choice, expected in [("1", [u.EQ]), ("2", [u.CAST]), ("3", [u.MUSIC]),
-                                 ("4", [u.EQ, u.CAST]), ("5", list(u.APPS))]:
+        for choice, expected in [("2", [u.CAST]), ("3", [u.MUSIC]), ("4", [u.CAST, u.MUSIC])]:
             self.versions = {a.package: 1 for a in u.APPS}
             self.writes.clear()
             self.run_menu(choice)
             self.assertEqual(self.writes, expected)
 
+    def test_equalizer_requires_explicit_confirmation(self):
+        for answer in ("", "INSTALL"):
+            self.run_menu("1", answer)
+        self.assertFalse(self.writes)
+        u.download.assert_not_called()
+        self.run_menu("1", "INSTALL EQ")
+        self.assertEqual(self.writes, [u.EQ])
+
+    def test_warning_before_prompt(self):
+        def respond(prompt):
+            if "Choose a number" in prompt:
+                return "1"
+            self.assertIn("INSTALL EQ", prompt)
+            self.assertIn("Play Protect blocked Equalizer 2.0", sys.stdout.getvalue())
+            self.assertIn("does not prove safety", sys.stdout.getvalue())
+            u.download.assert_not_called()
+            return ""
+        with patch("builtins.input", side_effect=respond):
+            u.main()
+
+    def test_no_equalizer_in_batches(self):
+        with self.assertRaises(ValueError):
+            self.run_menu("5")
+        for group in ((u.EQ, u.CAST), (u.MUSIC, u.EQ), u.APPS):
+            with self.assertRaisesRegex(ValueError, "separately"):
+                u.update("ABC", "_b", group, {})
+        u.download.assert_not_called()
+        self.assertFalse(self.writes)
+
     def test_skip_newer(self):
         self.versions[u.EQ.package] = 99
+        self.run_menu("1", "INSTALL EQ")
         self.versions[u.MUSIC.package] = u.MUSIC.code
-        self.run_menu("5")
+        self.run_menu("4")
         self.assertEqual(self.writes, [u.CAST])
-        self.run_menu("5")
+        self.run_menu("4")
         self.assertEqual(self.writes, [u.CAST])
 
     def test_optional_music_absent(self):
         del self.versions[u.MUSIC.package]
-        self.run_menu("4")
-        self.assertEqual(self.writes, [u.EQ, u.CAST])
+        self.run_menu("2")
+        self.assertEqual(self.writes, [u.CAST])
         with self.assertRaises(ValueError):
             self.run_menu("3")
-        self.assertEqual(self.writes, [u.EQ, u.CAST])
+        self.assertEqual(self.writes, [u.CAST])
 
     def test_adb_refusal(self):
         with patch.object(u, "find_adb", return_value="mock-adb"), patch.object(u.subprocess, "run") as run:
@@ -125,7 +154,7 @@ class Workflow(unittest.TestCase):
 
     def test_cancel(self):
         self.run_menu("0")
-        self.run_menu("5", "")
+        self.run_menu("4", "")
         u.download.assert_not_called()
         self.assertFalse(self.writes)
 
@@ -153,7 +182,7 @@ class Workflow(unittest.TestCase):
 
     def test_bad_download_blocks_batch(self):
         def broken(app, folder):
-            if app == u.CAST:
+            if app == u.MUSIC:
                 raise ValueError("bad digest")
             return self.download(app, folder)
         u.download.side_effect = broken
@@ -165,7 +194,7 @@ class Workflow(unittest.TestCase):
         self.success = False
         with self.assertRaises(ValueError):
             self.run_menu()
-        self.assertEqual(self.writes, [u.EQ])
+        self.assertEqual(self.writes, [u.CAST])
 
 
 if __name__ == "__main__":
