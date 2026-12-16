@@ -41,6 +41,8 @@ public final class Now extends NotificationListenerService {
     private final Runnable noArt = this::fallbackColor;
     private boolean waiting;
     private boolean idleRunning, idleSuppressed;
+    private final Idle.Delay idleDelay = new Idle.Delay();
+    private final Runnable idleReady = () -> { syncIdle(false); publish(); };
     boolean automatic, writing;
     private String key = "";
     private long outputId;
@@ -160,7 +162,7 @@ public final class Now extends NotificationListenerService {
         ticket = playback.select(key);
         main.removeCallbacks(refresh);
         if (active != null) main.postDelayed(refresh, 200);
-        else { syncIdle(); publish(); }
+        else { syncIdle(false); publish(); }
     }
 
     @SuppressWarnings("deprecation")
@@ -294,17 +296,28 @@ public final class Now extends NotificationListenerService {
 
     void idleChanged() {
         if (active != null) return;
-        cancelAuto();
+        boolean applyNow = idleRunning;
+        if (applyNow) cancelAuto();
         idleSuppressed = false;
-        syncIdle();
+        syncIdle(applyNow);
         publish();
     }
 
-    private void syncIdle() {
+    private void syncIdle(boolean immediate) {
         if (idleRunning || connected != this || !Idle.eligible(automatic,verified,
                 granted(this),active != null,idleSuppressed)) return;
         Idle left = idleSettings(prefs,0), right = idleSettings(prefs,1);
-        if (!left.enabled && !right.enabled) return;
+        if (!left.enabled && !right.enabled) {
+            main.removeCallbacks(idleReady);
+            idleDelay.cancel();
+            return;
+        }
+        if (!immediate) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (idleDelay.start(now)) main.postDelayed(idleReady,Idle.Delay.MILLIS);
+            if (idleDelay.remaining(now) > 0) return;
+        }
+        main.removeCallbacks(idleReady);
         idleRunning = true;
         writing = true;
         long request = ++outputId;
@@ -320,6 +333,8 @@ public final class Now extends NotificationListenerService {
     }
 
     void cancelAuto() {
+        main.removeCallbacks(idleReady);
+        idleDelay.cancel();
         idleRunning = false;
         main.removeCallbacks(noArt);
         waiting = false;

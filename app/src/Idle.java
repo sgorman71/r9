@@ -10,6 +10,21 @@ final class Idle {
         this.color = color & 0xffffff;
     }
 
+    /** Monotonic deadline: duplicate no-playback events do not restart the grace period. */
+    static final class Delay {
+        static final long MILLIS = 3000;
+        private long due = -1;
+
+        boolean start(long now) {
+            if (due >= 0) return false;
+            due = now + MILLIS;
+            return true;
+        }
+
+        long remaining(long now) { return due < 0 ? MILLIS : Math.max(0,due-now); }
+        void cancel() { due = -1; }
+    }
+
     static boolean eligible(boolean automatic, boolean verified, boolean access,
             boolean playing, boolean manual) {
         return automatic && verified && access && !playing && !manual;

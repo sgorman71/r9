@@ -15,10 +15,37 @@ public final class IdleTest {
             boolean manual = (flags & 16) != 0;
             assert Idle.eligible(auto,verified,access,playing,manual) == (flags == 7);
         }
+        delay();
         for (int enabled=0;enabled<4;enabled++) zones(enabled);
         replacement();
         failure();
-        System.out.println("PASS: idle eligibility, independent solid colors, one-shot writes, replacement and failure");
+        System.out.println("PASS: idle delay, cancellation, duplicate events, eligibility, independent solid colors, one-shot writes, replacement and failure");
+    }
+
+    private static void delay() {
+        Idle.Delay delay = new Idle.Delay();
+        assert delay.start(1000);
+        assert delay.remaining(1000) == 3000;
+        assert delay.remaining(3999) == 1;
+        // Duplicate callbacks keep the original deadline.
+        assert !delay.start(2000);
+        assert delay.remaining(4000) == 0;
+        assert delay.remaining(5000) == 0;
+        assert !delay.start(5000);
+        // Resume or manual control cancels a pending idle transition.
+        delay.cancel();
+        assert delay.remaining(5000) == 3000;
+        assert delay.start(6000);
+        assert delay.remaining(8999) == 1;
+        delay.cancel();
+        assert delay.start(10000);
+        assert delay.remaining(12999) == 1;
+        assert delay.remaining(13000) == 0;
+        // Startup without playback uses the same full grace period.
+        Idle.Delay startup = new Idle.Delay();
+        assert startup.start(0);
+        assert startup.remaining(2999) == 1;
+        assert startup.remaining(3000) == 0;
     }
 
     private static void zones(int enabled) throws Exception {
