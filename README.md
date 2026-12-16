@@ -29,16 +29,28 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 
 ## Get started
 
-**[Download the guided test kit (ZIP, 32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
+Choose **one** download for the job you want to do. Extract it into a new folder and keep the files together.
 
-The guided scripts have only been tested with simulated devices. The manual installation worked on one R9. GitHub’s source ZIP does not contain the apps or boot images.
+| Goal | Download | Instructions |
+|---|---|---|
+| Add artwork lighting to the R9 | [RGB installation kit (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-a12-kit.zip) | [Check compatibility before flashing](docs/installation-guide.md) |
+| Update FiiO apps on the supported Android 12 beta | [App updater](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-app-updater.zip) | [Set up Python and choose apps](Post%20Android%2012%20Beta%20Fixes/README.md) |
 
-**[Start with the step-by-step installation guide](docs/installation-guide.md).** Check which version of Android is on your R9 before opening any files. Owners starting on Android 10 use the installation script twice, first to prepare FiiO’s upgrade and then to install RGB. Owners already on the supported stock Android 12 beta use it once.
+### Which file do I open?
 
-- **On your computer**, open the extracted kit’s **scripts** folder. The guide shows which file to open on Windows, Mac or Linux. Type each confirmation word in the text window on your computer only when it asks. Press **Enter** (Mac **Return**) after each one.
-- **On your R9**, follow the guide to approve USB access, install FiiO’s beta if needed and test the lights. Leave the recovery menu alone while the script runs.
+Open **scripts** inside the RGB kit, or **Post Android 12 Beta Fixes** for the app updater. When the guide asks you to start, use the file for your computer.
 
-Already installed the RGB kernel? [Install or update just the apps](docs/advanced-installation.md#7-install-and-test-the-apps).
+| Computer | RGB installation | FiiO app updates |
+|---|---|---|
+| **Mac** | Double-click **install.command** | Double-click **update.command** |
+| **Windows** | Double-click **install.bat** (requires Git Bash) | Double-click **update.bat** |
+| **Linux** | In a terminal, run `bash install.sh` | In a terminal, run `sh update.sh` |
+
+Both tools look for Google Platform Tools automatically. If prompted, review [Google’s terms](https://developer.android.com/studio/terms). To accept and download, type `Y` in the computer window and press **Enter** (**Return** on Mac). Unlock the R9 and tap **Allow** if it asks about USB debugging.
+
+[Prerelease notes and checksums](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.2) · The RGB installation scripts have been tested with simulated devices only. The manual installation worked on one R9.
+
+Already installed the RGB kernel? [Install or update RGB Lab and the Settings shortcut](docs/advanced-installation.md#7-install-and-test-the-apps).
 
 ### After installation
 

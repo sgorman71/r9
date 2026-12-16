@@ -2,18 +2,18 @@
 
 > **AT YOUR OWN RISK.** This unofficial modification uses FiiO’s November 2024 Android 12 **beta**. You could lose data or brick your R9. The author accepts no responsibility for damage or data loss. The manual procedure worked on one R9. The scripts have only been tested with simulated devices. **Rollback remains untested.** Read and save [section 7, Undo and go back](#7-undo-and-go-back) before starting.
 
-**[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.1)
+**[Download r9-a12-kit.zip (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-a12-kit.zip)** · [Prerelease notes and checksum](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.2)
 
-If you already extracted this kit, use the files you have. The **Source code** downloads on GitHub lack the apps and boot images.
+Use kit 2 for automatic Platform Tools setup. The **Source code** downloads on GitHub lack the apps and boot images.
 
 ## 1. Prepare your computer and R9
 
 **On your computer**
 
-1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.1/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
+1. [Download **r9-a12-kit.zip** (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-a12-kit.zip) if you haven’t already. Open your **Downloads** folder and extract the ZIP into a new folder called **r9-a12-kit**.
 2. Open that folder. Check that it contains **scripts**, **a12-rgb.img** and **a12-stock-boot.img**. If any are missing, stop.
 3. **Windows only** — Install [Git for Windows](https://gitforwindows.org/) in its default location if needed. It includes Git Bash.
-4. Open **scripts**. If it contains **install-tools.sh**, you’re ready. If you have the original **v0.4-kit.1** ZIP, [download the updated scripts](https://github.com/sgorman71/r9/archive/refs/heads/main.zip), extract the ZIP and copy the **scripts** folder from **r9-main** into **r9-a12-kit**, replacing the old **scripts** folder. Leave the images and apps where they are. Use this online guide with the updated scripts.
+4. Check for **install-tools.sh** inside **scripts**. If it’s missing, you have an older kit. Download the ZIP in item 1 and extract it into a fresh folder. Leave **install-tools.sh** alone. The installation script runs it for you.
 
 **On your R9**
 

@@ -12,7 +12,7 @@ Record EQ presets and back up app settings and playlists off the R9 first. An ap
 
 ## 1. Prepare your computer
 
-1. [Download the R9 source ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip). Extract it, open **r9-main**, then open **Post Android 12 Beta Fixes**. Replace older copies of the updater. If you see **All three** in the menu, exit and download the current version. The older RGB installation kit has a different purpose.
+1. [Download the app updater ZIP](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-app-updater.zip). Extract it, then open **Post Android 12 Beta Fixes**. Use a fresh folder if you have an older copy. You can skip the RGB installation kit.
 2. Install [Python 3](https://www.python.org/downloads/) if needed. Use a currently supported version, at least 3.9. On Windows keep the Python launcher enabled. On Mac, if you use the python.org installer, run **Install Certificates.command** in its Python folder. No extra Python packages are needed.
 3. Keep the **scripts** folder with the three **update** files. You can skip downloading Android tools yourself. The updater checks for ADB on this computer first.
 
@@ -24,15 +24,15 @@ Record EQ presets and back up app settings and playlists off the R9 first. An ap
 
 ## 3. Choose what to update
 
-**On your computer**, open **Post Android 12 Beta Fixes**. Keep the folder intact.
+**On your computer**, open **Post Android 12 Beta Fixes**. Keep the folder intact. **Mac users should double-click update.command.** It starts the shell script for you.
 
 | Computer | Start here |
 |---|---|
 | Windows | Double-click **update.bat**. If file extensions are hidden, enable **File name extensions** in File Explorer’s View menu. Git Bash is not required. |
-| Mac | Double-click **update.command**. Alternatively, open Terminal, type `sh` followed by a space, drag **update.sh** into the window and press **Return**. |
+| Mac | Double-click **update.command**. You’ll see a Terminal window with the updater’s questions. |
 | Linux | Right-click inside the folder, choose **Open in Terminal**, type `sh update.sh` and press **Enter**. |
 
-**First run on your computer** — If ADB is missing, the window offers to download Google Platform Tools 35.0.2. Review [Google’s SDK terms](https://developer.android.com/studio/terms). If you agree, type `Y` and press **Enter** (Mac **Return**). The updater checks the download, extracts it beside **update.sh** and continues automatically. Press **Enter** alone to cancel. This step installs nothing on your R9.
+**First run on your computer** — If ADB is missing, the window offers to download Google Platform Tools 35.0.2. Review [Google’s SDK terms](https://developer.android.com/studio/terms). If you agree, type `Y` and press **Enter** (Mac **Return**). The updater checks the download, extracts it in the updater folder and continues automatically. Press **Enter** alone to cancel. This step installs nothing on your R9.
 
 **On your R9**, unlock the screen and tap **Allow** if a USB debugging prompt appears. If the computer window says it stopped, reopen the updater. When connected, the window lists installed app versions. Either active slot is acceptable because these are app updates. A slot change will not undo them.
 
@@ -63,7 +63,7 @@ Once satisfied, unplug USB and turn off USB debugging if you no longer use it.
 
 ### If something goes wrong
 
-- **Manual setup** — If the Google download fails, [download Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract the ZIP. Put the **platform-tools** folder containing **adb** (Windows **adb.exe**) next to **update.sh**, then reopen the updater. If an incomplete folder is already there, move it aside first. The updater never replaces it.
+- **Manual setup** — If the Google download fails, [download Google Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your computer. Extract the ZIP. Put the **platform-tools** folder containing **adb** (Windows **adb.exe**) inside **Post Android 12 Beta Fixes**, beside **scripts**, then reopen the updater. If an incomplete folder is already there, move it aside first. The updater never replaces it.
 - **No device detected** — Try a USB data cable in the R9’s rear USB-C port. Unlock the R9, check USB debugging and close any Android emulators.
 
 - **Wrong device, missing app or busy updater** — Check the exact build and USB connection. Select only apps already installed. Don’t change slots to pass a check.
@@ -87,7 +87,7 @@ Once satisfied, unplug USB and turn off USB debugging if you no longer use it.
 
 **Music** uses [FiiO’s standalone M/R/S player APK](https://forum.fiio.com/note/showNoteContent.do?id=202105071626425774349). The extracted firmware copy failed standalone signature verification. The downloaded 3.3.6 APK passed, and its signer matches the certificate embedded in the beta app. [FiiO cautions that player support is incomplete](https://fiio.com/newsinfo/1154604.html). Leave Music out if you don’t use it.
 
-Equalizer and Cast also passed APK signature checks and matched the respective beta signers. Each target has a higher Android version code and a minimum SDK compatible with Android 12. This is evidence for a trial, not a guarantee. Our [earlier migration](../docs/advanced-installation.md#only-if-you-encounter-the-migration-crashes) exposed database downgrade problems in Equalizer and Music.
+Equalizer and Cast also passed APK signature checks and matched the respective beta signers. Each target has a higher Android version code and a minimum SDK compatible with Android 12. This is evidence for a trial, not a guarantee. Our [earlier migration](https://github.com/sgorman71/r9/blob/main/docs/advanced-installation.md#only-if-you-encounter-the-migration-crashes) exposed database downgrade problems in Equalizer and Music.
 
 The updater leaves Bluetooth, FiiO Market, security patches, the audio drivers and RGB Lab untouched.
 
