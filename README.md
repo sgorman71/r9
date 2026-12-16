@@ -45,6 +45,10 @@ Already installed the RGB kernel? [Install or update just the apps](docs/advance
 1. **Verify the knob.** Open RGB Lab and tap **Verify → Test pink**. Confirm only if the knob turns pink and the strip stays unchanged.
 2. **Follow your player.** Start a track with artwork. In **Now Playing**, enable notification access if you accept Android’s broad permission. Check the cover, select **Knob**, **Strip** or **Both**, then tap **Auto off** to turn it on. Switch albums to test it.
 
+## Optional FiiO app updates
+
+[Post Android 12 Beta Fixes](Post%20Android%2012%20Beta%20Fixes/README.md) offers a separate experimental updater for Equalizer, FiiO Cast and optional FiiO Music. It works independently of RGB Lab and never flashes firmware. The app upgrades have not yet been tested on a physical R9.
+
 ## Common questions
 
 **Which players work?** We confirmed Symfonium on the Android 12 beta. Earlier Android 10 testing also covered Apple Music. Other players depend on the artwork they share through Android’s media session or playback notification.
