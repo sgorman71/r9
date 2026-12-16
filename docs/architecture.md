@@ -46,3 +46,11 @@ The activity and service share one output worker and RGB verification state for 
 [Startup](../app/src/Startup.java) handles boot and package replacement. [Recovery](../app/src/Recovery.java) checks verification scope and access before resuming Auto. Listener recovery uses bounded retries at delays of 1, 5 and 20 seconds. The optional [Monitor](../app/src/Monitor.java) runs in the foreground during Auto. Android controls process lifetime.
 
 [Tone](../app/src/Tone.java) and [Tuning](../app/src/Tuning.java) support separate artwork outputs for each zone. A delayed fallback is opt-in. Playback changes invalidate stale work.
+
+## Idle lighting
+
+[Idle](../app/src/Idle.java) holds immutable per-zone settings and samples cyclic spectrum or curated RGB gradients by elapsed time. Private preferences store each zone’s enable flag, solid/sweep mode, color, palette and cycle length. Existing settings default to idle disabled.
+
+[Now](../app/src/Now.java) enters idle only when Auto, verification and notification access are available and no session is playing. Duplicate no-playback events preserve the existing sequence. Playback transitions, manual output, Auto off and disconnection cancel idle through the shared output generation. Manual output suppresses idle for that playback identity. Explicit idle edits or Auto re-enable clear that suppression. A playing session without artwork uses the existing artwork fallback policy.
+
+[Output](../app/src/Output.java) schedules independent zone samples on its existing worker, waits at least 100 ms after a frame, skips unchanged colors and stops on failure. Solids send once; sweeps intentionally continue until replaced or cancelled. This does not poll media sessions. A cancelled in-flight write can finish. Playback resumes writing only its configured zones, leaving other zones at their last color. These behaviors are host-tested; physical timing and background Android 12 operation need a device trial.

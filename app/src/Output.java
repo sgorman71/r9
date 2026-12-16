@@ -87,6 +87,49 @@ final class Output {
         schedule(new Frame(), id, 0);
     }
 
+    synchronized void idle(Idle left, Idle right, Listener listener) {
+        stop();
+        long id = generation;
+        class Frame implements Runnable {
+            long start;
+            int previousA = -1, previousB = -1;
+            @Override public void run() {
+                if (id != generation) return;
+                long now = System.nanoTime();
+                if (now < nextNanos) {
+                    schedule(this, id, nextNanos-now);
+                    return;
+                }
+                if (start == 0) start = now;
+                long elapsed = (now-start)/1_000_000L;
+                int a = left.sample(elapsed), b = right.sample(elapsed);
+                boolean ok = true, wrote = false;
+                String message = "";
+                if (left.enabled && previousA != a) {
+                    previousA = a;
+                    message = sink.write(Zone.KNOB, Lights.rgb(a));
+                    ok = message.equals("Knob sent");
+                    knob = ok ? a : -1;
+                    wrote = true;
+                }
+                if (right.enabled && previousB != b && ok && id == generation) {
+                    previousB = b;
+                    String result = sink.write(Zone.STRIP, Lights.rgb(b));
+                    ok = result.equals("Strip sent");
+                    strip = ok ? b : -1;
+                    message += (message.isEmpty() ? "" : "  ·  ") + result;
+                    wrote = true;
+                }
+                if (wrote) nextNanos = System.nanoTime() + 100_000_000L;
+                if (id != generation) return;
+                boolean done = !ok || !(left.enabled && left.sweep || right.enabled && right.sweep);
+                if (wrote || done) listener.accept(ok ? "Idle mode" : message, -1, done);
+                if (!done) schedule(this, id, 100_000_000L);
+            }
+        }
+        schedule(new Frame(), id, 0);
+    }
+
     private synchronized void schedule(Runnable frame, long id, long nanos) {
         if (id == generation && !worker.isShutdown())
             task = worker.schedule(frame, nanos, TimeUnit.NANOSECONDS);

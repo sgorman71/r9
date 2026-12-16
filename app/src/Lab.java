@@ -502,6 +502,67 @@ public final class Lab extends Activity {
         parent.addView(button(name,click),size);
     }
 
+    private void idleChanged() {
+        if (Now.connected != null) Now.connected.idleChanged();
+        updateLive();
+    }
+
+    private void idleControls(LinearLayout panel, int zone) {
+        String key = "idle" + zone;
+        section(panel,zone == 0 ? "Idle · Volume knob" : "Idle · Strip");
+        android.widget.CheckBox enabled = new android.widget.CheckBox(this);
+        enabled.setText("Enable idle for this light");
+        enabled.setMinHeight(dp(46));
+        enabled.setChecked(prefs.getBoolean(key + "Enabled",false));
+        enabled.setOnCheckedChangeListener((v,on) -> {
+            prefs.edit().putBoolean(key + "Enabled",on).apply();
+            idleChanged();
+        });
+        panel.addView(enabled);
+        settingButton(panel,prefs.getBoolean(key + "Sweep",false) ? "Mode: Sweep" : "Mode: Solid color",v -> {
+            boolean sweep = !prefs.getBoolean(key + "Sweep",false);
+            prefs.edit().putBoolean(key + "Sweep",sweep).apply();
+            ((Button)v).setText(sweep ? "Mode: Sweep" : "Mode: Solid color");
+            idleChanged();
+        });
+        settingButton(panel,"Solid  #" + Lights.hex(Now.idleSettings(prefs,zone).color),v -> {
+            EditText field = new EditText(this);
+            field.setSingleLine();
+            field.setText(Lights.hex(Now.idleSettings(prefs,zone).color));
+            field.setSelectAllOnFocus(true);
+            new AlertDialog.Builder(this).setTitle("Idle solid hex").setView(field)
+                .setPositiveButton("Save",(d,w) -> {
+                    try {
+                        int rgb = Lights.parse(field.getText().toString());
+                        prefs.edit().putInt(key + "Color",rgb).apply();
+                        ((Button)v).setText("Solid  #" + Lights.hex(rgb));
+                        idleChanged();
+                    } catch (IllegalArgumentException bad) {
+                        android.widget.Toast.makeText(this,"Use six hex digits",android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Cancel",null).show();
+        });
+        settingButton(panel,"Sweep: " + Idle.PALETTES[Now.idleSettings(prefs,zone).palette],v -> {
+            new AlertDialog.Builder(this).setTitle("Sweep colors")
+                .setSingleChoiceItems(Idle.PALETTES,Now.idleSettings(prefs,zone).palette,(d,which) -> {
+                    prefs.edit().putInt(key + "Palette",which).apply();
+                    ((Button)v).setText("Sweep: " + Idle.PALETTES[which]);
+                    d.dismiss();
+                    idleChanged();
+                }).setNegativeButton("Cancel",null).show();
+        });
+        settingButton(panel,"Sweep cycle: " + Now.idleSettings(prefs,zone).seconds + " seconds",v -> {
+            String[] options = new String[Idle.SECONDS.length];
+            for (int i=0;i<options.length;i++) options[i] = Idle.SECONDS[i] + " seconds";
+            new AlertDialog.Builder(this).setTitle("Sweep speed · shorter is faster")
+                .setItems(options,(d,which) -> {
+                    prefs.edit().putInt(key + "Seconds",Idle.SECONDS[which]).apply();
+                    ((Button)v).setText("Sweep cycle: " + options[which]);
+                    idleChanged();
+                }).setNegativeButton("Cancel",null).show();
+        });
+    }
+
     private void settings() {
         halt();
         ScrollView scroll = new ScrollView(this);
@@ -527,6 +588,9 @@ public final class Lab extends Activity {
             else if (Now.connected == null) Startup.retry(this);
             else report.setText(healthReport()+"\nAlready connected");
         });
+        section(panel,"Idle Mode");
+        panel.addView(label("With Auto on, idle starts when music pauses or stops. Music resumes artwork control. Manual output holds until playback changes or you edit idle settings.",13,MUTED));
+        for (int zone=0;zone<2;zone++) idleControls(panel,zone);
         section(panel,"Now Playing colors");
         panel.addView(label("Applies on the next cover or Apply now. Original bypasses tuning. Manual controls stay exact.",13,MUTED));
         toggleSetting(panel,"Reduce black, white & gray","filter",true);

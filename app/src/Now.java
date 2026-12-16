@@ -40,6 +40,7 @@ public final class Now extends NotificationListenerService {
     Tuning.Palette palette;
     private final Runnable noArt = this::fallbackColor;
     private boolean waiting;
+    private boolean idleRunning, idleSuppressed;
     boolean automatic, writing;
     private String key = "";
     private long outputId;
@@ -84,7 +85,7 @@ public final class Now extends NotificationListenerService {
         boolean resume = Recovery.resume(prefs.getBoolean("auto",false),verified,granted(this));
         if (resume && !automatic) {
             automatic = true;
-            if (active != null) queue();
+            queue();
         }
         Monitor.sync(this);
     }
@@ -141,7 +142,8 @@ public final class Now extends NotificationListenerService {
         player = active == null ? "" : active.getPackageName();
         String next = active == null ? "" : player + "\n" + active.getSessionToken().hashCode()
                 + "\n" + text(m, MediaMetadata.METADATA_KEY_MEDIA_ID) + "\n" + title + "\n" + artist + "\n" + album;
-        if (!next.equals(key) || active == null) {
+        if (!next.equals(key)) {
+            idleSuppressed = false;
             cancelAuto();
             key = next;
             image = null;
@@ -158,7 +160,7 @@ public final class Now extends NotificationListenerService {
         ticket = playback.select(key);
         main.removeCallbacks(refresh);
         if (active != null) main.postDelayed(refresh, 200);
-        else publish();
+        else { syncIdle(); publish(); }
     }
 
     @SuppressWarnings("deprecation")
@@ -284,7 +286,42 @@ public final class Now extends NotificationListenerService {
         });
     }
 
+    static Idle idleSettings(SharedPreferences prefs, int zone) {
+        String key = "idle" + zone;
+        return new Idle(prefs.getBoolean(key + "Enabled",false),
+                prefs.getBoolean(key + "Sweep",false), prefs.getInt(key + "Color",0x0044ff),
+                prefs.getInt(key + "Palette",0), prefs.getInt(key + "Seconds",20));
+    }
+
+    void idleChanged() {
+        if (active != null) return;
+        cancelAuto();
+        idleSuppressed = false;
+        syncIdle();
+        publish();
+    }
+
+    private void syncIdle() {
+        if (idleRunning || connected != this || !Idle.eligible(automatic,verified,
+                granted(this),active != null,idleSuppressed)) return;
+        Idle left = idleSettings(prefs,0), right = idleSettings(prefs,1);
+        if (!left.enabled && !right.enabled) return;
+        idleRunning = true;
+        writing = true;
+        long request = ++outputId;
+        output.idle(left,right,(message,rgb,done) -> {
+            if (done) main.post(() -> {
+                if (request != outputId || connected != this) return;
+                writing = false;
+                result = message;
+                publish();
+            });
+        });
+        result = "Idle mode";
+    }
+
     void cancelAuto() {
+        idleRunning = false;
         main.removeCallbacks(noArt);
         waiting = false;
         outputId++;
@@ -293,6 +330,7 @@ public final class Now extends NotificationListenerService {
     }
 
     void manual() {
+        idleSuppressed = true;
         cancelAuto();
         playback.override();
         result = "";
@@ -304,7 +342,7 @@ public final class Now extends NotificationListenerService {
         prefs.edit().putBoolean("auto",automatic).apply();
         Monitor.sync(this);
         result = "";
-        if (automatic) { playback.enable(); queue(); }
+        if (automatic) { idleSuppressed = false; playback.enable(); queue(); }
         publish();
     }
 
