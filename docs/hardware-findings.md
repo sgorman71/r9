@@ -83,3 +83,23 @@ Recovery Fastboot reported a successful 64 MiB write to `boot_b`. We left A unto
 In RGB Lab 0.4, choose **Verify → Test pink**. Confirm only if the knob turns pink. On this R9 the user confirmed that only the knob turned pink and saved verification. Only the knob control timestamp advanced. This verifies the app can send custom RGB on the patched beta. Restoration of the stock boot image and rollback to Android 10 after migration remain untested.
 
 For the playback check, select **Both** in **Now Playing**, enable **Auto**, start Symfonium on the same output used for the stock baseline and switch albums. The user confirmed normal audio and both lights following the artwork. Android showed Symfonium playing, both LED write timestamps advanced and the crash log showed no RGB Lab crash. Automatic recovery after another reboot remains untested on Android 12.
+
+
+## Idle sweep CPU trial
+
+On one FiiO R9 running Android 12 build `eng.FiiO.20241105.121144`, active slot B, RGB Lab was updated in place with the 50 ms sweep-pause build. The installed APK SHA-256 matched `65804586df6d6b609e3a33a89e1216c839f67fd59755d5da295fa4f8e37a019e`. The device did not expose an update_engine service or status property. No firmware or slot changes were made.
+
+Both idle zones were enabled: knob Blue / Purple with a 10-second cycle and strip Full spectrum with a 5-second cycle. Auto and foreground monitoring were enabled; the activity was visible and media playback was paused. The strip was switched from solid to sweep for this trial. After the baseline, Auto was restored with both zones sweeping.
+
+Each condition was sampled for about 31 seconds, reading `/proc/<pid>/stat`, `/proc/uptime` and `/proc/stat` every five seconds. `getconf CLK_TCK` reported 100 and eight CPU cores were online. Process start times were checked for restarts. RGB Lab CPU includes its user and kernel time; 100% means one fully occupied core. Device busy is the aggregate across all eight cores, treating idle and iowait as idle. ADB sampling adds some measurement overhead.
+
+| Condition | RGB Lab CPU, one core | Whole-device busy |
+|---|---:|---:|
+| Previous 100 ms pause, both zones sweeping | 82.39% | 10.98% |
+| New 50 ms pause, both zones sweeping | 89.87% | 12.06% |
+| New build, Auto off | 0.13% | 0.97% |
+| New 50 ms pause, both zones sweeping, repeat | 89.86% | 11.64% |
+
+Almost all sweep CPU time was kernel time (82.33% and 89.87% of one core respectively). This implicates the hardware write path rather than Java color calculation; it does not identify the specific kernel function responsible. The new sweep used about 11.2% of the eight-core aggregate capacity and added about 7.5 percentage points of one core over the old sweep. These percentages are CPU time, not power measurements.
+
+The 50 ms pause is added after hardware writes, so 20 updates per second is an upper bound, not measured physical LED throughput. Host tests check cadence with simulated writes, cancellation, replacement, independent zones and write failures. All host tests, strict Android compilation, APK signature, alignment and permission checks passed. Physical smoothness, screen-off behavior, long-term thermals and audio effects were not measured in this CPU trial.

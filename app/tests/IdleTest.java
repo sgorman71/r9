@@ -38,6 +38,7 @@ public final class IdleTest {
         assert clamped.palette == 0 && clamped.seconds == 5;
         assert new Idle(true,true,0,999,999).seconds == 60;
 
+        cadence();
         List<String> sent = new CopyOnWriteArrayList<>();
         Output output = new Output((zone,command) -> {
             sent.add(zone + ":" + command);
@@ -89,4 +90,36 @@ public final class IdleTest {
         } finally { failed.close(); }
         System.out.println("PASS: idle eligibility, solid colors, palettes, speed, zones, replacement, stop and failure");
     }
+    private static void cadence() throws Exception {
+        List<Long> times = new CopyOnWriteArrayList<>();
+        CountDownLatch frames = new CountDownLatch(12);
+        // Include a slow sink: the pause must start after the writes, without catch-up bursts.
+        Output writer = new Output((zone,command) -> {
+            times.add(System.nanoTime());
+            try { Thread.sleep(15); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+            return "Knob sent";
+        });
+        try {
+            Idle sweep = new Idle(true,true,0,0,5);
+            Idle off = new Idle(false,false,0,0,5);
+            writer.idle(sweep,off,(m,c,d) -> frames.countDown());
+            assert frames.await(4,TimeUnit.SECONDS);
+            writer.stop();
+            for (int i=1;i<12;i++) {
+                long gap = times.get(i)-times.get(i-1);
+                assert gap >= 65_000_000L : "Sweep exceeded its write-rate limit: " + gap;
+            }
+            long average = (times.get(11)-times.get(0))/11;
+            assert average < 110_000_000L : "Sweep still limited to old cadence: " + average;
+            times.clear();
+            CountDownLatch labFrames = new CountDownLatch(12);
+            writer.start(Zone.KNOB,0,0,2000,0,(m,c,d) -> labFrames.countDown());
+            assert labFrames.await(4,TimeUnit.SECONDS);
+            writer.stop();
+            average = (times.get(11)-times.get(0))/11;
+            assert average >= 65_000_000L && average < 110_000_000L : average;
+        } finally { writer.close(); }
+    }
+
 }

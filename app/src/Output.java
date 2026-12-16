@@ -7,6 +7,9 @@ import static io.github.sgorman71.rgblab.Lights.Zone;
 
 /** One pending frame. A later request always replaces unfinished work. */
 final class Output {
+    private static final long SWEEP_PAUSE_NANOS = 50_000_000L;
+    private static final long MANUAL_PAUSE_NANOS = 100_000_000L;
+
     interface Sink { String write(Zone zone, int command); }
     interface Listener { void accept(String message, int color, boolean done); }
     private final ScheduledThreadPoolExecutor worker = new ScheduledThreadPoolExecutor(1);
@@ -34,6 +37,7 @@ final class Output {
     synchronized void start(Zone zone, int left, int right, int duration, int test, Listener listener) {
         stop();
         long id = generation;
+        long pause = test >= 0 ? SWEEP_PAUSE_NANOS : MANUAL_PAUSE_NANOS;
         class Frame implements Runnable {
             int fromKnob, fromStrip;
             int previousA = -1, previousB = -1;
@@ -70,12 +74,12 @@ final class Output {
                     ok &= sent;
                     message += (message.isEmpty() ? "" : "  ·  ") + result;
                 }
-                if (!message.isEmpty()) nextNanos = System.nanoTime() + 100_000_000L;
+                if (!message.isEmpty()) nextNanos = System.nanoTime() + pause;
                 if (message.isEmpty()) message = "Sequence complete";
                 if (id != generation) return;
                 boolean done = !ok || t >= 1;
                 listener.accept(message, known(zone == Zone.STRIP ? b : a), done);
-                if (!done) schedule(this, id, 100_000_000L);
+                if (!done) schedule(this, id, pause);
             }
 
             int command(int from, int to, float t) {
@@ -120,11 +124,11 @@ final class Output {
                     message += (message.isEmpty() ? "" : "  ·  ") + result;
                     wrote = true;
                 }
-                if (wrote) nextNanos = System.nanoTime() + 100_000_000L;
+                if (wrote) nextNanos = System.nanoTime() + SWEEP_PAUSE_NANOS;
                 if (id != generation) return;
                 boolean done = !ok || !(left.enabled && left.sweep || right.enabled && right.sweep);
                 if (wrote || done) listener.accept(ok ? "Idle mode" : message, -1, done);
-                if (!done) schedule(this, id, 100_000_000L);
+                if (!done) schedule(this, id, SWEEP_PAUSE_NANOS);
             }
         }
         schedule(new Frame(), id, 0);
