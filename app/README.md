@@ -12,7 +12,7 @@ RGB Lab reads Android media sessions and drives the R9's two LED controls from a
 
 ## Idle Mode
 
-In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light holds its own **Solid color** (six-digit hex). An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
+In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light holds its own **Solid color**. Tap its colored swatch to open a hue/saturation wheel, brightness slider, quick color presets and six-digit hex input. The picker only previews changes; **Apply** saves the color and updates idle output, while **Cancel** leaves the saved color and lights unchanged. Invalid hex input stays open for correction. An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
 
 Settings are saved privately and edits apply immediately while idle. Previous idle sweep settings are ignored; each light uses its saved solid color, or blue (`#0044FF`) if unchanged. Idle animation, palette and speed controls have been removed.
 
@@ -61,7 +61,7 @@ bash scripts/build-lab.sh --test
 bash scripts/build-lab.sh
 ```
 
-The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
+The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, picker color state and invalid input, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
 
 On first full build the script creates a local development signing key and a random password file in LAB_KEYS. Keep this directory private and reuse it for updates to the same installation. Do not distribute those files. The APK is for development testing.
 

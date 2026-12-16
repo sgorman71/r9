@@ -507,6 +507,117 @@ public final class Lab extends Activity {
         updateLive();
     }
 
+    private void idleSwatch(Button swatch, int rgb) {
+        swatch.setText("Solid  #" + Lights.hex(rgb));
+        swatch.setBackground(shape(0xff000000 | rgb,12));
+        swatch.setTextColor(contrast(rgb));
+    }
+
+    private void idleColorPicker(int zone, Button swatch) {
+        ColorChoice choice = new ColorChoice(Now.idleSettings(prefs,zone).color);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        panel.setFocusableInTouchMode(true);
+        scroll.addView(panel);
+        TextView sample = label("",16,WHITE);
+        sample.setGravity(Gravity.CENTER);
+        panel.addView(sample,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView level = label("",14,WHITE);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(255);
+        bar.setContentDescription("Idle color brightness");
+        EditText field = new EditText(this);
+        field.setSingleLine();
+        field.setSelectAllOnFocus(true);
+        field.setHint("RRGGBB");
+        field.setContentDescription("Idle color hex, six digits");
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        class Preview {
+            boolean updating;
+            final Wheel disc = new Wheel(Lab.this,(h,s,released) -> {
+                choice.wheel(h,s);
+                render(true);
+            });
+            void render(boolean updateHex) {
+                int rgb = choice.color();
+                sample.setText("#" + Lights.hex(rgb));
+                sample.setBackground(shape(0xff000000 | rgb,12));
+                sample.setTextColor(contrast(rgb));
+                disc.set(choice.hue(),choice.saturation(),choice.brightness());
+                bar.setProgress(Math.round(choice.brightness()*255));
+                level.setText("Brightness   " + Math.round(choice.brightness()*100) + "%");
+                if (updateHex) {
+                    updating = true;
+                    field.setText(Lights.hex(rgb));
+                    field.setError(null);
+                    updating = false;
+                }
+            }
+        }
+        Preview preview = new Preview();
+        preview.disc.setContentDescription("Idle hue and saturation wheel. Drag or enter a hex color below.");
+        panel.addView(preview.disc,new LinearLayout.LayoutParams(-1,dp(180)));
+        panel.addView(level);
+        panel.addView(bar,new LinearLayout.LayoutParams(-1,dp(42)));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int n,boolean user) {
+                if (user) { choice.level(n); preview.render(true); }
+            }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) { }
+        });
+        for (int row=0;row<2;row++) {
+            LinearLayout presets = new LinearLayout(this);
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1,dp(44));
+            size.topMargin = dp(6);
+            panel.addView(presets,size);
+            for (int column=0;column<4;column++) {
+                int index = row*4+column;
+                int rgb = Colors.FACTORY[index];
+                Button preset = button("",v -> { choice.select(rgb); preview.render(true); });
+                preset.setContentDescription("Idle preset: " + Lights.PRESETS[index]);
+                preset.setBackground(shape(0xff000000 | rgb,12));
+                add(presets,preset,0,column == 0 ? 0 : 6);
+            }
+        }
+        panel.addView(label("Hex color",14,WHITE));
+        panel.addView(field);
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence text,int start,int count,int after) { }
+            public void onTextChanged(CharSequence text,int start,int before,int count) {
+                if (preview.updating) return;
+                try {
+                    choice.hex(text.toString());
+                    field.setError(null);
+                    preview.render(false);
+                } catch (IllegalArgumentException incomplete) {
+                    // Keep the last valid preview while the user finishes typing.
+                }
+            }
+            public void afterTextChanged(android.text.Editable text) { }
+        });
+        preview.render(true);
+        panel.requestFocus();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(zone == 0 ? "Volume knob idle color" : "Strip idle color")
+            .setView(scroll).setPositiveButton("Apply",null).setNegativeButton("Cancel",null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                int rgb = Lights.parse(field.getText().toString());
+                prefs.edit().putInt("idle" + zone + "Color",rgb).apply();
+                idleSwatch(swatch,rgb);
+                idleChanged();
+                dialog.dismiss();
+            } catch (IllegalArgumentException invalid) {
+                field.setError("Use six hex digits");
+                field.requestFocus();
+            }
+        });
+    }
+
     private void idleControls(LinearLayout panel, int zone) {
         String key = "idle" + zone;
         section(panel,zone == 0 ? "Idle · Volume knob" : "Idle · Strip");
@@ -519,23 +630,11 @@ public final class Lab extends Activity {
             idleChanged();
         });
         panel.addView(enabled);
-        settingButton(panel,"Solid  #" + Lights.hex(Now.idleSettings(prefs,zone).color),v -> {
-            EditText field = new EditText(this);
-            field.setSingleLine();
-            field.setText(Lights.hex(Now.idleSettings(prefs,zone).color));
-            field.setSelectAllOnFocus(true);
-            new AlertDialog.Builder(this).setTitle("Idle solid hex").setView(field)
-                .setPositiveButton("Save",(d,w) -> {
-                    try {
-                        int rgb = Lights.parse(field.getText().toString());
-                        prefs.edit().putInt(key + "Color",rgb).apply();
-                        ((Button)v).setText("Solid  #" + Lights.hex(rgb));
-                        idleChanged();
-                    } catch (IllegalArgumentException bad) {
-                        android.widget.Toast.makeText(this,"Use six hex digits",android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                }).setNegativeButton("Cancel",null).show();
-        });
+        Button swatch = button("",v -> idleColorPicker(zone,(Button)v));
+        idleSwatch(swatch,Now.idleSettings(prefs,zone).color);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1,dp(48));
+        size.topMargin = dp(6);
+        panel.addView(swatch,size);
     }
 
     private void settings() {
