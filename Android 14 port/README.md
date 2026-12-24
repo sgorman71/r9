@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. Next trace buffer packing and channel mapping through the DSP and FPGA, including what changes on a warm rate switch. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. Next run the [guest IPC test](#154-guest-test-plan). DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -1099,6 +1099,69 @@ for bad in [(device,device,0),(device,primary,26),(primary,device,26),
         continue
     raise AssertionError(bad)
 ```
+
+### 15.3 Parcel calls and adapter placement
+
+**A narrow client adapter is worth guest testing.** The R9 manifest declares android.hardware.audio@6.0::IDevicesFactory/default over hwbinder. The GSI HAL adapter and stock vendor implementation each depend on their respective audio 6.0 bindings and libhidlbase. These are declared dependencies. Confirm the selected version and loaded library paths in the guest.
+
+For all 41 shared methods the two ARM64 client libraries have the same declaring proxy and ordered list of direct calls through the procedure linkage table to Parcel and embedded helpers. Each includes a token write. In particular the effect IDs use writeUint64, consistent with the vendor readUint64 in both effect handlers (entries 0x3913c and 0x39260). ARM64 unsigned long and ARM32 unsigned long long in these signatures both carry 64 bits.
+
+This strengthens the section 7.6 sample checks. It does not compare token values, buffer contents, indirect reply readers, runtime object ownership or error paths. The test scans instructions in address order. Include the extracted manifest and two additional libraries named below from the section 7.1 images.
+
+```python
+def proxy_calls(path, blob, plt):
+    def output(*args):
+        return subprocess.check_output([*args,path],text=True)
+    jumps = [line.split()[4].split('@')[0] for line in output('readelf','-Wr').splitlines()
+             if 'JUMP_SLOT' in line]
+    targets = {plt+32+16*j:name for j,name in enumerate(jumps)}
+    symbols = output('nm','-DSC')
+    result = {}
+    for pc,size,owner,name in re.findall(
+            r'^(\w+) (\w+) T .*::BpHw((?:Primary)?Device)::_hidl_(\w+)\(',symbols,re.M):
+        start = int(pc,16)
+        calls = []
+        for pos in range(start,start+int(size,16),4):
+            op, = struct.unpack_from('<I',blob,pos)
+            if op >> 26 != 0x25:
+                continue
+            dest = pos + 4*(((op&0x3ffffff)^0x2000000)-0x2000000)
+            symbol = targets.get(dest,'')
+            if 'Parcel' in symbol or 'Embedded' in symbol:
+                calls.append(symbol)
+        assert sum('writeInterfaceToken' in s for s in calls) == 1
+        result[name] = (owner,calls)
+    return result
+old = proxy_calls('system/system/lib64/android.hardware.audio@6.0.so',stock,0xa3f40)
+new = proxy_calls('gsi/system/lib64/android.hardware.audio@6.0.so',gsi,0xad470)
+assert set(new) == set(client.values()) and set(old) == set(server.values())
+for code,name in client.items():
+    assert new[name][0] == ('Device' if code <= 25 else 'PrimaryDevice')
+    assert new[name] == old[name], name
+for name in ('addDeviceEffect','removeDeviceEffect'):
+    assert any('writeUint64' in s for s in new[name][1])
+
+import xml.etree.ElementTree as ET
+manifest = ET.parse('vendor/etc/vintf/manifest.xml')
+audio, = [h for h in manifest.findall('hal') if h.findtext('name') == 'android.hardware.audio']
+assert audio.get('format') == 'hidl' and audio.findtext('transport') == 'hwbinder'
+assert audio.findtext('fqname') == '@6.0::IDevicesFactory/default'
+for path,digest in [
+    ('gsi/system/lib64/libaudiohal@6.0.so','c7be8a4becd1270098c327525220cb2be5e61aaa12d6f51340f2e9afb379250e'),
+    ('vendor/lib/hw/android.hardware.audio@6.0-impl.so','ae93a74175603e31aa1e44452ec5943ac159f25605476e1ffe4cfee3d9156e73')]:
+    assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest
+    dynamic = subprocess.check_output(['readelf','-d',path],text=True)
+    for soname in ('android.hardware.audio@6.0.so','libhidlbase.so'):
+        assert f'Shared library: [{soname}]' in dynamic
+```
+
+### 15.4 Guest test plan
+
+Use an isolated Android 14 test build with a private R9-specific client binding for the audio 6.0 adapter. Keep the standard method signatures and change only the outgoing device transaction constants in that binding. Verify that other clients still use the standard binding. Do not replace system Binder libraries or assign the factory service name to a competing proxy. This approach requires a controlled build and an explicitly identified backend. The shared HIDL version alone cannot select the mapping.
+
+1. Start a 32-bit recording service with the R9 dispatch layout in a guest with hwbinder. Use the 64-bit test client. Verify service discovery, the loaded libraries and both factory return types. Include an unmodified standard service as a control with translation disabled.
+2. Compare each decoded method and typed value against the client fixture. Test master volume and mute round trips, both stream opens with nonempty metadata, unsupported configurations, transport errors and service restart. Verify that the eight extension handlers receive zero standard requests.
+3. Check stream handles, callback registration, shared queues and cleanup. Require the unmodified client against the R9 mock to reproduce the original mismatch. Keep the section 6 platform and recovery checks open even if the guest passes.
 
 ## Data appendix
 
