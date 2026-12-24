@@ -945,6 +945,22 @@ These are virtual addresses in the section 9.3 stock 32-bit HAL. `get_output_mod
 | FiiOMusic.apk | `2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4` |
 | libfiioaqm.so | `277d281a1e0a2034d1f1339717e4d04670dae024827ae37f375119f7668a67d9` |
 
+### 14.2 Mixer and clock order
+
+This trace follows a successful, fresh, local deep-buffer start with processing off and a route that needs enabling. Addresses follow call order across functions. Kernel addresses are Image offsets, and machine offsets refer to the section 13 module.
+
+| Order | Stock path | Effect |
+|---|---|---|
+| 1 | HAL write at `0x4596c` → start_output_stream → `0x3b634` | Initialize flags. When the local device field at +476 is zero, `0x3b650 → 0x3b734` reaches update_deepbuffer_period_size at `0x3b74c`. For these high rates without PCM-to-DSD, `0x99fc4 → 0x99f90` sets 7,680 frames at stream +180. |
+| 2 | select_devices at `0x3b90c` | Follow the application configuration update at `0x383fc` and route enable at `0x3861c` when required. The send at `0x35ea4` includes rate selection at `0x8c598` and the application mixer array at `0x8c70c`, before calibration at `0x35ec4` and route application at `0x36010`. |
+| 3 | Local branch `0x3bd40–0x3bd48 → 0x3bdd4`, open helper at `0x3bdf0` | The helper copies stream +172…211 to stack +16…55 at `0x989ec–0x98a24`. It replaces format with 0 and channels with 4 at `0x98a20–0x98a30`, retaining rate, period and count. Stock vendor/lib/libtinyalsa.so maps format 0 to 16 bits in pcm_format_to_bits at Thumb `0x46e8–0x46fa`. |
+| 4 | Ordinary update at `0x98ad4` | PRIM_MI2S_RX SampleRate at `0x96cc8` (index 11 or 12), then Format at `0x96d30` (0), then Channels at `0x96d60` (3). The playback info update at `0x98ce4` and change broadcast at `0x98cf0` precede the open. |
+| 5 | pcm_open at `0x98de8` with stack +16 | DPCM frontend open calls backend startup at `0xdfc194`, then soc_pcm_open at `0xdf9750` and link startup at `0xdf9a94`. First user reaches machine +0x34d4 and the external clock request at +0x3750. An existing user can skip this at +0x3478. |
+| 6 | Tinyalsa HW_PARAMS ioctl at `0x561c` inside pcm_open | Kernel `0xdfc7b0` calls backend hw_params, which reaches soc_pcm_hw_params at `0xdfaf20` for an eligible backend. Frontend parameters follow at `0xdfc7c0`. See sections 9.4 and 13.3 for fixup and interface setup. |
+| 7 | pcm_is_ready at `0x98ea4`, pcm_prepare at `0x98eb4` | On successful return for local use case 0, the service start decision follows at `0x3c0e0–0x3c0f0`. Flag initialization and worker startup occur at different stages. |
+
+**Implication.** Successful writes can replace the initial 48 kHz serial template before first-user clock setup. The expected requests are 22.5792 MHz and 24.576 MHz respectively. The separate application-rate decision occurs earlier. A broadcast can precede a failed open, and a shared backend can retain a previous clock. Neither case establishes the physical clock from the display.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
