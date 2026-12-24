@@ -176,6 +176,18 @@ Only `initCheck` agrees at ID 1. The second row includes the first. Eight FiiO m
 
 </details>
 
+### 7.3 Startup and USB mixer simulation
+
+The stock vendor file `/vendor/etc/init/hw/init.fiio.common.rc` starts `fiio_init` on `fiio.init.service=1`. That script checks a factory marker and can clear or uninstall test packages. It contains no direct mixer setup. It was inspected only. The same vendor RC grants access to DAC and output controls at boot and starts `fiio_stop_uac2.sh` on `fiio.stop.uac.user=0`. The separate `init.fiio.usb.rc` handles USB gadget setup for uac2 and uac2,adb. The GSI inventory lacks the four stock UAC2 scripts and the regular file /system/bin/tinymix.
+
+**Host simulation.** Reviewed the four stock USB scripts and substituted a shell function that records tinymix arguments. Ran with /bin/sh, no executable search path and no device. All 79 expected command sequences matched. These are script behavior checks only.
+
+- 11 parameter-only checks mapped 32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600 and 768000 Hz to indices 2 through 12, format 0 and channel control 3.
+- 66 full checks covered the same rates with format selectors 0 through 5 and mock card 2. Selector 4 halved 176400, 352800 and 705600 before lookup. Undocumented selector 5 retained the input rate and selected mixer format 4. The final request enabled PRI_MI2S_RX Audio Mixer MultiMedia1.
+- Standalone start and stop requested 1 and 0 respectively on that mixer control.
+
+**Negative cases.** Missing arguments produced no full-script writes. With the correct argument count, 12345 Hz selected index 0 and format 99 at 44100 Hz selected format 0. Both full-script cases still requested mixer enable. The parameter-only script also requested index 0 for 12345 Hz. A replacement must reject invalid requests before any write. These observations do not establish physical sample-rate bypass or safe output.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
