@@ -34,7 +34,7 @@ extern int put_int(Parcel *,int) asm(PARCEL "10writeInt32Ei");
 extern int get_int(Parcel *,int *) asm(CONST "9readInt32EPi");
 extern int put_buffer(Parcel *,const void *,Size,Size *) asm(PARCEL "11writeBufferEPKv" SIZE_CODE "P" SIZE_CODE);
 extern int get_buffer(Parcel *,Size,Size *,const void **) asm(CONST "10readBufferE" SIZE_CODE "P" SIZE_CODE "PPKv");
-extern int put_child(Parcel *,const void *,Size,Size *,Size,Size) asm(PARCEL "19writeEmbeddedBufferEPKvmPmmm");
+extern int put_child(Parcel *,const void *,Size,Size *,Size,Size) asm(PARCEL "19writeEmbeddedBufferEPKv" SIZE_CODE "P" SIZE_CODE SIZE_CODE SIZE_CODE);
 extern int get_child(Parcel *,Size,Size *,Size,Size,const void **) asm(CONST "18readEmbeddedBufferEjPjjjPPKv");
 extern Address offsets(Parcel *) asm(CONST "10ipcObjectsEv");
 extern Size objects(Parcel *) asm(CONST "15ipcObjectsCountEv");
@@ -59,19 +59,23 @@ static void send_cmd(const void *cmd, Size n) {
     CHECK(!ioctl(fd,BINDER_WRITE_READ,&wr) && wr.write_consumed==n);
 }
 
-static inline void send_parcel(unsigned command, unsigned code, Parcel *p) {
+static inline void send_to(unsigned handle, unsigned command, unsigned code, Parcel *p) {
     struct __attribute__((packed)) {
         unsigned cmd;
         struct binder_transaction_data_sg sg;
     } msg = {
         .cmd=command==BC_REPLY ? BC_REPLY_SG : BC_TRANSACTION_SG,
-        .sg={.transaction_data={.code=code,.data_size=size(p),
+        .sg={.transaction_data={.target.handle=handle,.code=code,.data_size=size(p),
             .offsets_size=objects(p)*sizeof(binder_size_t),
             .data.ptr={.buffer=(Address)data(p),.offsets=offsets(p)}},
             .buffers_size=extra(p)}
     };
     send_cmd(&msg,sizeof(msg));
     destroy(p);
+}
+
+static inline void send_parcel(unsigned command, unsigned code, Parcel *p) {
+    send_to(0,command,code,p);
 }
 
 // Keep kernel-mapped buffers alive until Parcel destruction.

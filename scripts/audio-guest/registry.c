@@ -2,6 +2,8 @@
 #include "transport.h"
 
 #define FACTORY "android.hardware.audio@6.0::IDevicesFactory"
+#define BASE "android.hidl.base@1.0::IBase"
+#define CHAIN 256067662
 #define MANAGER "android.hidl.manager@1.0::IServiceManager"
 enum { FACTORY_NODE=101, DEVICE=102, PRIMARY=103, INPUT=104, OUTPUT=105 };
 
@@ -18,9 +20,15 @@ static void transfer(unsigned cmd, unsigned code, Parcel *prefix, unsigned node,
     CHECK(pos+sizeof(obj)<=sizeof(bytes));
     __builtin_memcpy(bytes,data(prefix),pos);
     __builtin_memcpy(bytes+pos,&obj,sizeof(obj));
-    struct __attribute__((packed)) { unsigned op; struct binder_transaction_data tx; } msg={
-        cmd,{.code=code,.data_size=pos+sizeof(obj),.offsets_size=(node || handle) ? sizeof(pos) : 0,
-             .data.ptr={.buffer=(Address)bytes,.offsets=(Address)&pos}}};
+    binder_size_t positions[3];
+    Size count=objects(prefix);
+    CHECK(count<=2);
+    if (count) __builtin_memcpy(positions,(void *)offsets(prefix),count*sizeof(pos));
+    if (node || handle) positions[count++]=pos;
+    struct __attribute__((packed)) {unsigned op; struct binder_transaction_data_sg sg;} msg={
+        cmd==BC_REPLY ? BC_REPLY_SG : BC_TRANSACTION_SG,
+        {.transaction_data={.code=code,.data_size=pos+sizeof(obj),.offsets_size=count*sizeof(pos),
+             .data.ptr={.buffer=(Address)bytes,.offsets=(Address)positions}},.buffers_size=extra(prefix)}};
     send_cmd(&msg,sizeof(msg));
     destroy(prefix);
 }
@@ -41,6 +49,26 @@ static const char *string_field(Parcel *req) {
 }
 
 #ifdef BUILD_REGISTRY
+static void check_chain(unsigned handle) {
+    Parcel query,answer;
+    construct(&query);
+    CHECK(!token(&query,BASE));
+    send_to(handle,BC_TRANSACTION,CHAIN,&query);
+    CHECK(receive(BR_REPLY,&answer)==0);
+    int result;
+    const void *vector,*strings,*item;
+    Size parent,array,child;
+    CHECK(!get_int(&answer,&result) && !result);
+    CHECK(!get_buffer(&answer,16,&parent,&vector) && ((const unsigned *)vector)[2]==2);
+    CHECK(!get_child(&answer,32,&array,parent,0,&strings));
+    CHECK(!get_child(&answer,sizeof(FACTORY),&child,array,0,&item));
+    CHECK(!strcmp(item,FACTORY));
+    CHECK(!get_child(&answer,sizeof(BASE),&child,array,16,&item));
+    CHECK(!strcmp(item,BASE) && !available(&answer));
+    destroy(&answer);
+    dprintf(1,"Factory interfaceChain verified\n");
+}
+
 void _start(void) {
     connect_driver();
     CHECK(!ioctl(fd,BINDER_SET_CONTEXT_MGR,0));
@@ -54,16 +82,18 @@ void _start(void) {
         if (code==0x5f504e47) { // PING_TRANSACTION
             send_parcel(BC_REPLY,0,&reply);
         } else if (code==2) {
-            // Test-only registration envelope. Only a single default is allowed.
-            const char *key=get_string(&req);
-            CHECK(key && !strcmp(key,FACTORY "/default") && objects(&req)==1);
-            binder_size_t off=*(const binder_size_t *)offsets(&req);
+            // IServiceManager 1.0 add(name, service). One guest instance only.
+            const char *iface=get_string(&req);
+            CHECK(iface && !strcmp(iface,MANAGER));
+            CHECK(!strcmp(string_field(&req),"default") && objects(&req)==3);
+            binder_size_t off=((const binder_size_t *)offsets(&req))[2];
             struct flat_binder_object obj;
             CHECK(off+sizeof(obj)==size(&req));
             __builtin_memcpy(&obj,(const char *)data(&req)+off,sizeof(obj));
             CHECK(obj.hdr.type==BINDER_TYPE_HANDLE && obj.handle);
             CHECK(!put_bool(&reply,!factory));
             if (!factory) {
+                check_chain(obj.handle);
                 factory=obj.handle;
                 unsigned acquire[]={BC_INCREFS,factory,BC_ACQUIRE,factory};
                 send_cmd(acquire,sizeof(acquire));
@@ -130,8 +160,28 @@ void _start(void) {
     for (int i=0;i<2;i++) {
         Parcel key,reply;
         construct(&key);
-        CHECK(!put_string(&key,FACTORY "/default"));
+        CHECK(!token(&key,MANAGER));
+        binder_uintptr_t name[]={(Address)"default",7};
+        Size root,item;
+        CHECK(!put_buffer(&key,name,16,&root));
+        CHECK(!put_child(&key,"default",8,&item,root,0));
         transfer(BC_TRANSACTION,2,&key,FACTORY_NODE,0);
+        if (!i) {
+            Parcel query,chain;
+            CHECK(receive(BR_TRANSACTION,&query)==CHAIN && endpoint==FACTORY_NODE);
+            const char *iface=get_string(&query);
+            CHECK(iface && !strcmp(iface,BASE) && !available(&query));
+            destroy(&query);
+            status(&chain);
+            binder_uintptr_t strings[]={(Address)FACTORY,sizeof(FACTORY)-1,(Address)BASE,sizeof(BASE)-1};
+            binder_uintptr_t vector[]={(Address)strings,2};
+            Size array;
+            CHECK(!put_buffer(&chain,vector,16,&root));
+            CHECK(!put_child(&chain,strings,32,&array,root,0));
+            CHECK(!put_child(&chain,FACTORY,sizeof(FACTORY),&item,array,0));
+            CHECK(!put_child(&chain,BASE,sizeof(BASE),&item,array,16));
+            send_parcel(BC_REPLY,0,&chain);
+        }
         receive(BR_REPLY,&reply);
         int result;
         _Bool accepted;
