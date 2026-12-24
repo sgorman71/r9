@@ -359,6 +359,22 @@ For getBuffer the GSI writer at 0xc0034 and vendor reader at 0x7fb9c both use 56
 
 **Decision.** Keep the generic system image off the R9. Matching factory, stream, effects and callback IDs cannot compensate for incompatible device requests. A device trial would need a verified audio interface and the separate recovery and platform checks in section 6. No device was connected or modified.
 
+## 8. Stock volume path
+
+### 8.1 Rotary input
+
+Rechecked the section 7.1 OTA digest and reconstructed boot and dtbo against the OTA partition hashes. The stock boot SHA-256 is `c8a914959bdaca2b58a8a18391e733c94f7deebde5f5fb770d23e8608a213411`. Kernel offsets below use the decompressed image (SHA-256 `100109d9749238d43ffdffbaaa6a5d1c7fe646c8fb24a22d749a295ce6920920`).
+
+Both matching boot device trees specify fiio,re110_sw_decoder with gpio_down_key0 on GPIO 8, gpio_up_key0 on GPIO 9 and key_code_list [114, 115]. No replacement key_code_list appeared in dtbo. Kernel symbols and ARM64 instructions show sw_decoder_probe reading the list at 0x933c60 and registering input at 0x933e9c. The key0 tasklet calls sw_decoder_report_event at 0x9338ec.
+
+| Combined sample at 0x933a34 | Driver event | Android mapping |
+|---|---|---|
+| 2 | First code, press at 0x933a58 | 114 → VOLUME_DOWN |
+| 0 | Second code, press at 0x933ac0 | 115 → VOLUME_UP |
+| 1 or 3 | No key0 event on this branch | No change |
+
+The driver sends EV_KEY press, sync, release and sync. Generic.kl and gpio-keys.kl agree on both codes. This establishes a key-based path. Actual device binding, clockwise direction and events per detent need observation. Neither code is a mute command.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
