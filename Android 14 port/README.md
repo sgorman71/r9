@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The stock knob-to-DAC trace](#8-stock-volume-path) reaches both DAC clients. [Generic Android 14 requests](#76-volume-mute-and-stream-parcels) remain incompatible. Next map sample-rate bypass and independently confirm how numeric output modes correspond to physical connectors. Keep hardware trials on hold.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. Next trace the resampling and offload decisions and check whether the stock mixer library accepts the higher rate indices. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -443,7 +443,7 @@ for gain, start in enumerate((0x15fdb3c, 0x15fdd20, 0x15fdf04, 0x15fe0e8, 0x15fe
 
 ### 8.5 Output changes, mute and the two DAC clients
 
-**Output mode 2 bypasses the normal index lookup.** At 0xe03338–0xe03358 the driver starts both channels at raw code 4 in this mode, then continues through balance and write conditions. The ordinary index-zero table value of 255 does not describe this branch. Do not assume that setting the Android index to zero mutes this output. The numeric mode has not been independently tied to a physical connector.
+**Output mode 2 bypasses the normal index lookup.** At 0xe03338–0xe03358 the driver starts both channels at raw code 4 in this mode, then continues through balance and write conditions. The ordinary index-zero table value of 255 does not describe this branch. Do not assume that setting the Android index to zero mutes this output. Section 9.1 identifies this as the likely LO position. Physical verification remains outstanding.
 
 - **Kernel transition.** The output-mode worker passes event type 2 and the selected mode to the notifier chain. At 0xd8b700 this precedes an OUTPUT_TYPE uevent at 0xd8b73c. Another path at 0xd8b6e0 skips that uevent. Event type 2 identifies a configuration change and is distinct from the mode value.
 - **Codec sequence.** The ES9038PRO notifier at 0xe03ef0 stores the new mode. At 0xe03fc8–0xe03ff0 it requests the table's first value on both channels, calls mute_all, recalculates volume and requests the first value again. Later branches can request a fade at 0xe04110 or apply calculated channel values at 0xe04160. These are conditional calls. Their timing and audible result are unknown.
@@ -559,6 +559,26 @@ assert [rates[index(convert(r))] for r in inputs]==expected
 ```
 
 </details>
+
+### 9.4 Primary playback and PCM clock selection
+
+**The local path can request both 44.1 and 48 kHz families.** The static checks trace configuration through the machine driver and codec to the FPGA write call. They do not establish the negotiated clock, a bit-perfect stream or the absence of resampling elsewhere.
+
+1. In the section 9.3 module, the link at .rodata+0x8d40 names Primary MI2S Playback, msm-dai-q6-mi2s.0, es9038pro_dual.10-0049 and es9038pro HiFi. Its ID is 43 and the relocation at +0x8dc8 selects msm_common_be_hw_params_fixup. The jump table at .rodata+0xa8 selects .text+0x2ed0 for ID 43. This copies the first mi2s_rx_cfg rate into both rate bounds (+296 and +300), along with channel and format constraints.
+2. In the section 8.1 kernel, es9038pro_dual_hw_params reads the rate at 0xe04e84 and stores it at state offset 640. If soc_i2s_use_one_line equals 1, it doubles that field at 0xe04f0c. The live flag is unknown. The driver derives sample width at 0xe04ef0. The call at 0xe053b0 supplies the resulting rate and width to fpga_config. Configuration command 1 reaches fpga_set_pcm_mode. Commands 3 and 8 use other paths. These command numbers are independent of the physical selector.
+3. Evaluated the ARM64 comparisons at 0xd7f818–0xd7f92c for all 15 module table entries, assuming an accepted PCM width (16, 24 or 32). Ten select a rate byte for the FPGA write at 0xd7f930. Five reach the unsupported-rate branch at 0xd7f95c. Rates here refer to the argument reaching this helper, after any earlier changes.
+
+| 44.1 kHz family in Hz | Code | 48 kHz family in Hz | Code |
+|---:|---|---:|---|
+| 44100 | 0x41 | 48000 | 0x81 |
+| 88200 | 0x42 | 96000 | 0x82 |
+| 176400 | 0x44 | 192000 | 0x84 |
+| 352800 | 0x48 | 384000 | 0x88 |
+| 705600 | 0x50 | 768000 | 0x90 |
+
+The five unmatched inputs are 8000, 16000, 32000, 1411200 and 1536000 Hz. The section 9.3 helper can change these before this point. Similarly, a clock setting for 768000 does not imply that a player request for 768000 reaches it unchanged.
+
+**Reporting limitation.** The path after 0xe053b0 continues to the reporting helper at 0xe053d8 without checking the FPGA return value there. The helper at 0xe05c18 formats SAMPLE_RATE from stored state and FORMAT from a flag, and sends a uevent. This is a software report. Independent clock and sample measurements would be needed to confirm bypass. No image was booted, no audio was played and no device settings were changed.
 
 ## Data appendix
 
