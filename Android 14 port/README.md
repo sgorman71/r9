@@ -470,6 +470,17 @@ Front PO covers 6.35 mm, 4.4 mm and four-pin XLR headphone jacks. Rear outputs i
 
 **Recheck.** Use the section 8.1 kernel. output_mode_probe binds the inputs at 0xd8b298–0xd8b424 and stores 4 at 0xd8b4f4. The worker at 0xd8b528 selects 2, 1, 3 or 0 in input order at 0xd8b59c, 0xd8b5d8, 0xd8b620 and 0xd8b660. All-high retains the previous candidate. Notification also depends on change checks. The ES9038PRO mute dispatch at 0xe0595c–0xe059c8 distinguishes combined, rear, headphone and default paths. Sections 8.4–8.5 distinguish variable PRE from fixed LO. Live selector reporting, individual rear jack enablement and transition timing remain unverified.
 
+### 9.2 Stock Android rate matching
+
+**The stock framework actively tries to match the track.** A rate change can cause track recreation or output parameter requests. These are conditional paths, not evidence that all streams bypass sample-rate conversion.
+
+- In stock ARM64 libaudioclient.so, AudioTrack::start calls config_audio_params at 0x86620. The helper queries the output rate and format at 0x87050 and 0x87084. The format test at 0x870c0 admits numeric formats 1 and 3–6 to the following branch. On the ordinary non-P2D path, mismatched format or sample rate at 0x87244–0x87254 leads to createTrack_l at 0x87290. A match skips that call.
+- The P2D path compares the current output with 176400 Hz at 0x870dc–0x870e8. A mismatch can trigger a parameter request and recreation at 0x8722c. The helper reads persist.sys.all.to.dsd, persist.sys.airplay.enable and output properties. Do not treat 176400 as a universal target.
+- A second decision reads and clears fiio.output.device.change. With the update or device-change flag set, a mismatch or device change leads to separate sampling-rate and format requests at 0x8751c and 0x87604. The values come from the track's own rate and format fields. Android packed relocations 0xc5598 and 0xc55a0 resolve to AudioParameter::keySamplingRate and keyFormat.
+- Stock ARM64 libaudioflinger.so also checks updateParams during track creation. At 0x32958–0x329f0 a disabled update or matching pair skips the writes. On mismatch the two calls at 0x32af4 and 0x32bdc use the same parameter keys (relocations 0x10cec0 and 0x10cec8). The decision includes audio focus and existing-track state.
+
+**Android 14 control.** The corresponding GSI client lacks the config_audio_params symbol, FiiO route-change property and retrack log markers. Its AudioFlinger lacks the matching updateParams and input-config log markers. This establishes a difference in the tested builds. It does not rule out independent direct playback paths on Android 14.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
