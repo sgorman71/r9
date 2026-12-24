@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. Next trace backend route and clock constraints, including any later app-type rate overrides. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). Next verify which application profile and mixer controls are active during playback, including the order of clock startup and rate changes. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -864,6 +864,66 @@ This identifies a potential conversion point. It does not establish the live app
 - In msm_pcm_routing_prepare, the nonzero app-type path also loads record +8 at +0x2b074–0x2b080 and passes it in w2 at +0x2b160–0x2b190. In audio_q6.ko, adm_open saves w2 in w24 at +0x4704. There are additional mode and topology checks, including a 48000 override at +0x4834 when the incoming w5 equals 2.
 
 Given a successfully applied 48000 application record and the above nonzero app-type path, **both high-rate test cases fail an unchanged-rate check at ADM input** even if section 12's stream request passed. The DSP can have separate stream, processing and device rates. A measured resampling ratio or a claim that the DAC always runs at 48 kHz would go beyond this evidence. Confirm the live app record and processing topology before attributing native playback to the stock path.
+
+### 13.3 Primary MI2S and DAC interface
+
+**The ordinary deep-buffer branch requests 16-bit serial audio even for a 32-bit frontend.** This finding applies to update_hw_pcm_config_params with successful mixer writes. Later writers and specialized paths could change the values.
+
+- In the stock HAL, the lookups at 0x96c50, 0x96c64 and 0x96c78 identify PRIM_MI2S_RX SampleRate, Format and Channels. The non-offload branch at 0x96cf4 selects format index 0. It writes this at 0x96d30 and channel index 3 at 0x96d60. In machine.ko, mi2s_rx_format_put maps index 0 to ALSA format 2 (S16_LE) at +0x600 and mi2s_rx_ch_put adds one at +0x784, producing four backend channels. The section 9.4 fixup applies these fields along with the selected rate. A 32-bit frontend does not establish 32-bit delivery to the DAC.
+- Both boot trees give primary RX line mask 3. In audio_platform.ko, two set bits select +0xebd0. Mask 3 maps to mode 5 at +0xed00. Four channels select +0xf448 and mode 5 passes the mask at +0xf464. The rate loads from parameters +296 at +0xf500 and goes into the interface configuration at +0xf59c. Prepare calls afe_port_start at +0xf7e0 if the port needs starting.
+- The primary playback descriptor at .data +0xefc0 admits four channels. The kernel es9038pro_dual_dai descriptor at 0x2107420 advertises up to two. Both masks include 705600 and 768000. The machine link byte at .rodata +0x8d40+161 is 0x44. In soc_pcm_open the test at 0xdf9aa0–0xdf9aa8 takes the early activation path, skipping the usual capability intersection. The descriptor difference alone cannot establish rejection or how the four transport channels map to analog outputs.
+
+**Clock source and timing.** Both enabled sound nodes named sound (one per boot tree) provide four cells each for qcom,msm-mi2s-master and qcom,msm-mi2s-ext-mclk. The machine driver requests at least five at +0x4774 and +0x47b4. On those unmodified nodes the short reads skip the stores, leaving the zero-initialized primary fields at .bss +0x3c0+36 and +40. The first-user path selects external bit-clock ID 257 at +0x34a8–0x34c8 and skips the additional master-clock request at +0x34f8. This is an inference from stock files, subject to live tree and state changes.
+
+The startup call at +0x34d4 reaches msm_mi2s_set_sclk. For playback it reads mi2s_rx_cfg at +0x36ec, selects a multiplier of 64 for format codes 6, 10 and 32 or 32 for S16_LE, then multiplies at +0x3730. The call at +0x3750 passes the result to afe_set_lpass_clock_v2. With the target rate already set, the expected S16_LE bit-clock requests are 22.5792 MHz at 705.6 kHz and 24.576 MHz at 768 kHz. These values describe a request for an external clock. The initial template is 48000 Hz and a subsequent user can skip setup at +0x3478. The order of mixer writes and startup therefore matters.
+
+**Result.** The serial configuration can represent both rates. The modeled application record falls back to 48000 in all four cases. Neither a high-rate event nor an accepted frontend proves end-to-end native playback. No hardware was accessed.
+
+<details>
+<summary>Reproduce the application and interface checks</summary>
+
+Continue the section 12.3 session with vendor/etc/audio_output_policy.conf copied to the current folder. The model assumes the ordinary deep-buffer flags, a matching 16-bit or unmatched 32-bit PCM format and the stock primary fallback. It checks selected instruction encodings and tables. It does not execute vendor code or measure the bus.
+
+```python
+import re
+policy=read('audio_output_policy.conf','a19b5f63a86d6db26074e005451c479224f395c00cbd4c60fd63108fff021ac5').decode()
+def profile13(name):
+    body=re.search(r'(?m)^\s*'+name+r'\s*\{([^}]*)\}',policy).group(1)
+    return dict(line.split() for line in body.splitlines() if line.strip())
+deep,primary=map(profile13,('deep_buffer','default'))
+assert deep['flags']=='AUDIO_OUTPUT_FLAG_DEEP_BUFFER'
+assert primary['flags']=='AUDIO_OUTPUT_FLAG_PRIMARY'
+def application13(rate,width):
+    profile=deep if deep['formats']==f'AUDIO_FORMAT_PCM_{width}_BIT' else primary
+    options=list(map(int,profile['sampling_rates'].split('|')))
+    selected=next((x for x in options if x>=rate),None)
+    if selected is None and any(x>=48000 for x in options):selected=48000
+    return selected,int(profile['app_type'])
+def op13(blob,pc):return fields(blob,124+pc,'I')[0]
+assert [op13(platform,i) for i in (0x23e90,0x24ee0,0x24f90,0x2b080,0x2b160)]==[
+    0xb900094c,0xb940011c,0x2a1c03e2,0xb9400114,0x2a1403e2]
+assert [0x8bcf8+word(0x8bcf8+4*i) for i in (0,2,34)]==[0x8bd84]*3
+assert word(0x96d2c)==0xe3a02000 and word(0x96d58)==0xe3a02003
+assert op13(ko,0x600)==0x52800048 and op13(ko,0x784)==0x11000508
+assert fields(ko,0x250f8+0x1008,'III')==(48000,2,2)
+assert fields(ko,0x96a0+0x4eb8,'I')==(257,)
+assert platform[0x35e40+0x118f+bin(3).count("1")]*4+0xeba0==0xebd0
+assert platform[0x35e40+0x11b4+3]*4+0xf41c==0xf448
+serial=fields(platform,data12+0xefc8,'Q5I')
+codec=fields(kernel,0x2107420+0xd0,'Q5I')
+assert serial[4:]==(1,4) and codec[4:]==(1,2)
+assert not serial[0]&(1<<10) and serial[0]&codec[0]&(1<<2)
+assert ko[0x96a0+0x8d40+161]&0xc0
+assert op13(ko,0x3730)==0x1b0a7d29
+for r in (705600,768000):
+    assert serial[1]&codec[1]&(1<<known.index(r))
+    assert rates[index(r)]==r
+    for width,app in [(16,69936),(32,69937)]:
+        assert application13(r,width)==(48000,app)
+        print(r,width,app,48000,r*32)
+```
+
+</details>
 
 ## Data appendix
 
