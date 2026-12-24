@@ -28,6 +28,15 @@ case ${1:-baseline} in
 baseline)
     build aarch64 64 client
     build armv7a '' server ;;
+vintf)
+    lib=$root/system/lib64
+    python3 "$src/vintf.py" "$2" "$root" "$3"
+    clang-19 --target=aarch64-linux-gnu -std=c++17 -nostdinc++ -fno-exceptions -fno-rtti \
+        -Wall -Wextra -Werror -O2 -fPIE -isystem tools/usr/lib/llvm-19/include/c++/v1 \
+        -isystem tools/usr/aarch64-linux-gnu/include -c "$src/vintf.cpp" -o "$work/client.o"
+    "${cc[@]}" --target=aarch64-linux-android34 -pie -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64 \
+        "$work/client.o" "$lib/libvintf.so" "$lib/libc++.so" \
+        "$root/apex/com.android.runtime/lib64/bionic/libc.so" -o "$root/client" ;;
 bindings|control)
     lib=$root/system/lib64
     name=android.hardware.audio@6.0.so
@@ -53,6 +62,16 @@ esac
 timeout 90 qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a57 -m 512M \
     -nodefaults -nic none -display none -monitor none -serial stdio -no-reboot \
     -kernel "$kernel" -initrd "$work/initrd" -append 'console=ttyAMA0 quiet panic=-1' | tee "$work/log"
+if [[ ${1:-} == vintf ]]; then
+    case "$3" in
+        no-ext) expected='1 0 1'; grep -q 'Vndk version 31' "$work/log" ;;
+        missing-hal) expected='1 0 1'; grep -q 'IAllocator/ashmem' "$work/log" ;;
+        bad-policy) expected='0 1 1'; grep -q 'Sepolicy version 99.0' "$work/log" ;;
+        *) expected='1 1 0' ;;
+    esac
+    grep -qx "VINTF result $expected" <(tr -d '\r' < "$work/log")
+    exit 0
+fi
 grep -qx 'R9 GUEST PASS' <(tr -d '\r' < "$work/log")
 
 case ${1:-baseline} in
