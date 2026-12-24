@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**Resume at M1.** Build a component inventory from the verified Android 12 beta. Use it to start the M2 policy and service checks while preparing the M3 build host. The first ROM deliverable is a reproducible, offline-only system image. No R9 Android 14 ROM has been built or booted. Physical testing remains on hold.
+**Resume at M2.** Use the [reproduced M1 inventory](android-14-inventory.md) for policy and service checks while preparing the M3 build host. The first ROM deliverable is a reproducible, offline-only system image. No R9 Android 14 ROM has been built or booted. Physical testing remains on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
@@ -19,10 +19,10 @@ The [guest replay](../Android%2014%20port/README.md#162-offline-replay), [bindin
 
 ## M1 — Catalog the existing system
 
-- [ ] Record the [pinned inputs](../Android%2014%20port/README.md#71-input-and-baseline-checks), partition origins and hashes in a machine-readable manifest. Add an offline extractor and verifier under `scripts/`. Reject unknown inputs and keep archives, binaries, keys and local outputs out of Git.
-- [ ] Generate a sorted component inventory. Include partition, path, SHA-256, architecture, dependencies, provider, init service and trigger, VINTF instance, SELinux label, proposed action, test status and evidence. Mark unknown fields explicitly. Classify components as retain, rebuild, replace, omit or investigate.
-- [ ] Start with [FiiO system integrations](../Android%2014%20port/README.md#3-what-a-generic-system-image-would-change), especially `init.fiio.common.rc`, `fiio_init`, USB mode scripts, audio controls and privileged apps. Reuse the [dependency tables](../Android%2014%20port/README.md#data-appendix). Include graphics, storage, power, connectivity and firmware.
-- [ ] Recreate the inventory twice from verified inputs and compare outputs. Track every missing provider with its affected feature and next test. A clean checkout must be sufficient apart from documented tools and separately supplied inputs.
+- [x] Record the [pinned inputs](../Android%2014%20port/README.md#71-input-and-baseline-checks), partition origins and hashes in a machine-readable manifest. Add an offline extractor and verifier under `scripts/`. Reject unknown inputs and keep archives, binaries, keys and local outputs out of Git.
+- [x] Generate a sorted component inventory. Include partition, path, SHA-256, architecture, dependencies, provider, init service and trigger, VINTF instance, SELinux label, proposed action, test status and evidence. Mark unknown fields explicitly. Classify components as retain, rebuild, replace, omit or investigate.
+- [x] Start with [FiiO system integrations](../Android%2014%20port/README.md#3-what-a-generic-system-image-would-change), especially `init.fiio.common.rc`, `fiio_init`, USB mode scripts, audio controls and privileged apps. Reuse the [dependency tables](../Android%2014%20port/README.md#data-appendix). Include graphics, storage, power, connectivity and firmware.
+- [x] Recreate the inventory twice from verified inputs and compare outputs. Track every missing provider with its affected feature and next test. A clean checkout must be sufficient apart from documented tools and separately supplied inputs.
 
 ## M2 — Resolve platform blockers
 

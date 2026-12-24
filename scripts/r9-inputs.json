@@ -1,0 +1,122 @@
+{
+  "gsi": {
+    "archive": "aosp_arm64-exp-UQ1A.231205.015-11084887-e291b838.zip",
+    "build": "UQ1A.231205.015",
+    "member": "system.img",
+    "partitions": {
+      "system": {
+        "bytes": 2059816960,
+        "sha256": "98fc0b02f5ae9788da0bf4f1a73d472df6d384080a1d323c5878d57a08c6433d"
+      }
+    },
+    "sha256": "e291b838f9e2786eb44c952ca25469745c8085cf91611397d7f620136b48c086"
+  },
+  "stock": {
+    "archive": "R9-A12beta-20241105.zip",
+    "build": "eng.FiiO.20241105.121144",
+    "member": "payload.bin",
+    "partitions": {
+      "abl": {
+        "bytes": 151552,
+        "sha256": "18eca48e724686ddae5ea57900f49ec71154bf0f50d894029988870dc283b899"
+      },
+      "bluetooth": {
+        "bytes": 733184,
+        "sha256": "296dc522be2800f1c13f4460c72876011249a976246757223b6c59f1aeb41088"
+      },
+      "boot": {
+        "bytes": 67108864,
+        "sha256": "c8a914959bdaca2b58a8a18391e733c94f7deebde5f5fb770d23e8608a213411"
+      },
+      "cmnlib": {
+        "bytes": 225280,
+        "sha256": "da09b861abf17b1d52d2353cc3eca0467edede696c7c67999d69a090498032b1"
+      },
+      "cmnlib64": {
+        "bytes": 274432,
+        "sha256": "2dadd85d14f1b74c444dbab9cb51608c500065d68aaf6ec09dda33f96d3bf964"
+      },
+      "devcfg": {
+        "bytes": 53248,
+        "sha256": "126be0043ce78823006993014b6085f1131f019f05c046d083798ade04ee9ca0"
+      },
+      "dsp": {
+        "bytes": 16777216,
+        "sha256": "a531b98a5f9fac8a72e7ebe1a0bd2a5033446bc66f41bbf138c47730f8f276e2"
+      },
+      "dtbo": {
+        "bytes": 8388608,
+        "sha256": "0ee31c686f8912733cd78bc4c8899eb03c6fde967318689a2f85506e731cb56e"
+      },
+      "hyp": {
+        "bytes": 282624,
+        "sha256": "dc97df4c90200e0d1971fb44ec12d3749eec8ae602f09dc694891a949e4881e8"
+      },
+      "keymaster": {
+        "bytes": 319488,
+        "sha256": "937d70033e20f75b2106af9169e3c46a464ef4b291362b1f63116ed7d3128914"
+      },
+      "mdtp": {
+        "bytes": 17809408,
+        "sha256": "0fd7f8a97672576b641467e1af7d2d67a023e84ac54d04abcbc362e8e1b26f02"
+      },
+      "modem": {
+        "bytes": 36782080,
+        "sha256": "fd487c5030e2c4a2ebae6b128ce07716e44cd05ad9a3b02eb63ebc6528e4635a"
+      },
+      "pmic": {
+        "bytes": 40960,
+        "sha256": "4de25570257bb293bae173f12a7a2e2696f89ca0f99fe046a26e3a7a7c371536"
+      },
+      "product": {
+        "bytes": 218324992,
+        "sha256": "8a9d157025a0ac587b62fb445815df7673698d847f2d6a2740d6e8d9ed3ed654"
+      },
+      "recovery": {
+        "bytes": 67108864,
+        "sha256": "c47bb9539875844afb600af7537a719344de9678bb42e8bd444a332472a2fb8f"
+      },
+      "rpm": {
+        "bytes": 225280,
+        "sha256": "629049b3f262af138f72860c9211916e116207a77a8e4b522e77015b1d44d87c"
+      },
+      "sec": {
+        "bytes": 4096,
+        "sha256": "9e137d6cb6ec546d9f3abc92f34f13df42d6a4f04c0c199fc04471e5c9cb8f1b"
+      },
+      "splash": {
+        "bytes": 122359808,
+        "sha256": "f0847975b14adfd79e94ef94b7c8dbc336d68f2788315fba6ab42383f064ea8c"
+      },
+      "system": {
+        "bytes": 1845387264,
+        "sha256": "6b85811a40a8561b919ea32f6b1af66dfea59df57795bf08cabaa6dffc25cf64"
+      },
+      "system_ext": {
+        "bytes": 245915648,
+        "sha256": "1e1224f6d0e79126698a5e727816087b7217693462837a78966f91e59d7b12e4"
+      },
+      "tz": {
+        "bytes": 1978368,
+        "sha256": "5fec6aaaa7ce11a812077b7c0f5832fa4fc8e7a6c782088eb5f3cfdf5deaad08"
+      },
+      "vbmeta": {
+        "bytes": 8192,
+        "sha256": "1de8695bb948ff3fbd50b57764ae5ba212596902e3d943684ef480f791b172e1"
+      },
+      "vbmeta_system": {
+        "bytes": 4096,
+        "sha256": "90c8cd44a7627d0cb1503bb2ca851f621bc3db73ceb1d1f5766abcc3ccdebe34"
+      },
+      "vendor": {
+        "bytes": 530812928,
+        "sha256": "8ee8ec443cd0f0bd86c1b59e998ce942dbc8386daef0b91de913f123b3098830"
+      },
+      "xbl": {
+        "bytes": 2568192,
+        "sha256": "bd417e147651761a1af70e0397d979799f1b1e5c283fc9f4f54e479b37f26971"
+      }
+    },
+    "sha256": "c99afd1758cb18f042b32329d5d80162d7d1646317f37b29d9a18594b234f10a"
+  }
+}

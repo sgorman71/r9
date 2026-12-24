@@ -10,7 +10,7 @@
 - [x] Check the [scoped translation](Android%2014%20port/README.md#152-test-a-scoped-transaction-shim) against all 41 standard device methods.
 - [x] Exercise [cross-process Binder and service restart](Android%2014%20port/README.md#161-results-per-service) and [generated factory and stream proxies](Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) in the guest.
 - [x] Run [bidirectional VINTF and kernel checks](Android%2014%20port/README.md#18-framework-and-vendor-vintf-compatibility), including negative controls.
-- [ ] M1 — Reproduce the input and component inventory from a clean checkout and separately supplied firmware.
+- [x] M1 — Reproduce the [input and component inventory](docs/android-14-inventory.md) from a clean checkout and separately supplied firmware.
 - [ ] M2 — Compile combined policy and resolve critical service, library, graphics and storage dependencies.
 - [ ] M3 — Pin the AOSP build environment and reproduce a reference build.
 - [ ] M4 — Build and verify the first offline image.
