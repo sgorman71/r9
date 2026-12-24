@@ -855,6 +855,16 @@ for pc,offset in [(0x1e764,68),(0x1e9cc,76)]:
 
 This identifies a potential conversion point. It does not establish the live application profile or the sample processing performed by DSP firmware.
 
+### 13.2 Qualcomm processing rate
+
+**The application rate reaches the Audio Device Manager (ADM) open request on two routing paths.** This is stronger evidence than the configuration file alone. It does not establish the frequency at the physical pins.
+
+- In section 12's audio_platform.ko, the regular playback app-type setter at .text +0x20db8–0x20ddc reads the third mixer value at +88. When nonzero it replaces the rate in the 12-byte record passed to msm_pcm_routing_reg_stream_app_type_cfg. That function stores it at record +8 at +0x23e90. The table relocation at +0x23e5c targets .bss +0x689b0.
+- With a nonzero app type, msm_pcm_routing_reg_phy_stream selects this same table at +0x24e84. It adds 8 to the indexed record at +0x24eac, loads the rate into w28 at +0x24ee0 and passes it in w2 to adm_open at +0x24f90–0x24fa4. Without an app type the alternative branch at +0x24eb4 uses backend data instead.
+- In msm_pcm_routing_prepare, the nonzero app-type path also loads record +8 at +0x2b074–0x2b080 and passes it in w2 at +0x2b160–0x2b190. In audio_q6.ko, adm_open saves w2 in w24 at +0x4704. There are additional mode and topology checks, including a 48000 override at +0x4834 when the incoming w5 equals 2.
+
+Given a successfully applied 48000 application record and the above nonzero app-type path, **both high-rate test cases fail an unchanged-rate check at ADM input** even if section 12's stream request passed. The DSP can have separate stream, processing and device rates. A measured resampling ratio or a claim that the DAC always runs at 48 kHz would go beyond this evidence. Confirm the live app record and processing topology before attributing native playback to the stock path.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
