@@ -1,6 +1,6 @@
 # FiiO R9 · Android 14 port
 
-**Paused after offline analysis · December 2026.** Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
+**Audio compatibility check failed · December 2026.** See [the transaction comparison](#72-audio-hidl-60-transaction-comparison--failed). Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
 
 ## Where to pick up
 
@@ -99,6 +99,82 @@ A static match does not validate linker namespace access, dynamic loading, C++ o
 Tested from repository revision `ece76c6`. Fresh downloads matched both pinned SHA-256 values. The [FiiO beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) matched `c99afd1758cb18f042b32329d5d80162d7d1646317f37b29d9a18594b234f10a` from [the installer](../scripts/install.sh). Reconstructed system, vendor, product and system_ext each matched its OTA payload partition digest. The section 2 Google ZIP matched `e291b838f9e2786eb44c952ca25469745c8085cf91611397d7f620136b48c086`. Its ext4 system image identified itself as UQ1A.231205.015 and contained the 31.0 SELinux mapping, VNDK 31 and both bitnesses of libaudiohal@6.0.
 
 Recounted all 2,394 direct imports against the 12 component summaries and all 728 unmatched references against the 11 scenarios. Counts agreed by component and consumer build. The expanded vendor table totals 31 binaries, 294 edges and 2,764 imports with zero recorded misses. This checks the consistency of the six tables. It does not rerun the prior linker simulation or establish Binder compatibility.
+
+### 7.2 Audio HIDL 6.0 transaction comparison — failed
+
+**Stop before a generic Android 14 audio trial.** The 64-bit GSI client and 32-bit FiiO service assign different meanings to the same Binder transaction numbers. Even standard volume, mute and stream operations are affected. A wrong request may be rejected during decoding or interpreted as a different operation. No request was sent to hardware.
+
+| Interface | Stock client vs vendor | GSI client vs vendor |
+|---|---:|---:|
+| IDevice | 33 of 33 agree | 1 of 25 agrees |
+| IPrimaryDevice, including inherited methods | 49 of 49 agree | 1 of 41 agrees |
+
+Only `initCheck` agrees at ID 1. The second row includes the first. Eight FiiO methods are interleaved with standard methods. An adapter would need to handle the full interface, including argument types and replies. Forwarding unknown requests or adjusting all IDs by a single offset would be unsafe.
+
+**Method.** Compared `android.hardware.audio@6.0.so` from each system/lib64 with vendor/lib from the verified OTA. Read the transaction argument in each ARM64 BpHwDevice and BpHwPrimaryDevice proxy. Independently followed the Thumb onTransact branch tables in the 32-bit vendor library through the call relocations to named handlers. The table gives ELF virtual addresses in hex. Primary rows 1–33 also matched the separate device dispatch. No runtime namespace selection, parcel decoding, stream interfaces, effects or factory calls were tested.
+
+| Library | SHA-256 |
+|---|---|
+| Stock system/lib64 | `7bf467f258ce16a7f71fc17c73bf9ecc71685a65bf1fd5d9752b3b7f4500c1b4` |
+| GSI system/lib64 | `37979c197873ca7bc95dd0378051660a0b5a084e1671d9377b8a2a0aa26f3afc` |
+| Stock vendor/lib | `f47cb04a799d6bd4d39e3535b59ed15b49417b1fe0477065dafdb1a7048bffa8` |
+
+<details>
+<summary>IPrimaryDevice method IDs and call sites · 49 rows</summary>
+
+| ID | Android 14 request | GSI address | Stock and vendor method | Stock address | Vendor case | Vendor call |
+|---:|---|---|---|---|---|---|
+| 1 | initCheck | 0x51468 | initCheck | 0x444c8 | 0x49ecc | 0x4a478 |
+| 2 | setMasterVolume | 0x51718 | setMasterVolumeDac | 0x4475c | 0x49efc | 0x4a4d8 |
+| 3 | getMasterVolume | 0x519c4 | setCodecParam | 0x44a40 | 0x49f12 | 0x4a4fe |
+| 4 | setMicMute | 0x51bd4 | getCodecParam | 0x44d18 | 0x49f28 | 0x4a524 |
+| 5 | getMicMute | 0x51e7c | setEqParam | 0x44f84 | 0x49f3e | 0x4a54a |
+| 6 | setMasterMute | 0x5208c | setEqAudioEffect | 0x4523c | 0x49f54 | 0x4a570 |
+| 7 | getMasterMute | 0x52334 | setEqMasterGain | 0x454d8 | 0x49f6a | 0x4a596 |
+| 8 | getInputBufferSize | 0x52574 | setMasterVolume | 0x45774 | 0x49f80 | 0x4a5bc |
+| 9 | openOutputStream | 0x52884 | getMasterVolume | 0x45a28 | 0x49f96 | 0x4a5de |
+| 10 | openInputStream | 0x52b98 | setMicMute | 0x45c28 | 0x49fac | 0x4a5fe |
+| 11 | supportsAudioPatches | 0x52d98 | getMicMute | 0x45ed8 | 0x49fc2 | 0x4a61c |
+| 12 | createAudioPatch | 0x530f4 | setMasterMute | 0x460d8 | 0x49fd8 | 0x4a63a |
+| 13 | updateAudioPatch | 0x533f0 | getMasterMute | 0x46388 | 0x49fee | 0x4a658 |
+| 14 | releaseAudioPatch | 0x53608 | setOutputState | 0x465a4 | 0x4a004 | 0x4a676 |
+| 15 | getAudioPort | 0x538f4 | getOutputState | 0x46878 | 0x4a01a | 0x4a694 |
+| 16 | setAudioPortConfig | 0x53b1c | getInputBufferSize | 0x46abc | 0x4a030 | 0x4a6b2 |
+| 17 | getHwAvSync | 0x53dc4 | openOutputStream | 0x46dcc | 0x4a046 | 0x4a6d0 |
+| 18 | setScreenState | 0x53fd4 | openInputStream | 0x470e0 | 0x4a05c | 0x4a6ee |
+| 19 | getParameters | 0x543bc | supportsAudioPatches | 0x472d0 | 0x4a072 | 0x4a70c |
+| 20 | setParameters | 0x546ec | createAudioPatch | 0x47634 | 0x4a088 | 0x4a72a |
+| 21 | getMicrophones | 0x549a0 | updateAudioPatch | 0x47930 | 0x4a09e | 0x4a748 |
+| 22 | setConnectedState | 0x54bfc | releaseAudioPatch | 0x47b38 | 0x4a0b4 | 0x4a766 |
+| 23 | close | 0x54e84 | getAudioPort | 0x47e2c | 0x4a0ca | 0x4a784 |
+| 24 | addDeviceEffect | 0x5513c | setAudioPortConfig | 0x48044 | 0x4a0e0 | 0x4a7a2 |
+| 25 | removeDeviceEffect | 0x553f8 | getHwAvSync | 0x482f4 | 0x4a0f6 | 0x4a7c0 |
+| 26 | setVoiceVolume | 0x69b18 | setScreenState | 0x484f4 | 0x4a10c | 0x4a7de |
+| 27 | setMode | 0x69db8 | getParameters | 0x488e4 | 0x4a122 | 0x4a7fc |
+| 28 | setBtScoHeadsetDebugName | 0x6a084 | setParameters | 0x48c04 | 0x4a138 | 0x4a81a |
+| 29 | getBtScoNrecEnabled | 0x6a32c | getMicrophones | 0x48ec0 | 0x4a14e | 0x4a838 |
+| 30 | setBtScoNrecEnabled | 0x6a53c | setConnectedState | 0x4910c | 0x4a164 | 0x4a856 |
+| 31 | getBtScoWidebandEnabled | 0x6a7e4 | close | 0x4938c | 0x4a17a | 0x4a874 |
+| 32 | setBtScoWidebandEnabled | 0x6a9f4 | addDeviceEffect | 0x4963c | 0x4a194 | 0x4a892 |
+| 33 | getBtHfpEnabled | 0x6ac9c | removeDeviceEffect | 0x498f0 | 0x4a1aa | 0x4a8b0 |
+| 34 | setBtHfpEnabled | 0x6aeac | setVoiceVolume | 0x60510 | 0x4a1c0 | 0x4a8ce |
+| 35 | setBtHfpSampleRate | 0x6b148 | setMode | 0x607a8 | 0x4a1d6 | 0x4a8ec |
+| 36 | setBtHfpVolume | 0x6b3f8 | setBtScoHeadsetDebugName | 0x60a6c | 0x4a1ec | 0x4a90a |
+| 37 | getTtyMode | 0x6b6a4 | getBtScoNrecEnabled | 0x60d1c | 0x4a202 | 0x4a928 |
+| 38 | setTtyMode | 0x6b8b4 | setBtScoNrecEnabled | 0x60f1c | 0x4a218 | 0x4a946 |
+| 39 | getHacEnabled | 0x6bb5c | getBtScoWidebandEnabled | 0x611cc | 0x4a22e | 0x4a964 |
+| 40 | setHacEnabled | 0x6bd6c | setBtScoWidebandEnabled | 0x613cc | 0x4a244 | 0x4a982 |
+| 41 | updateRotation | 0x6c008 | getBtHfpEnabled | 0x6167c | 0x4a25a | 0x4a9a0 |
+| 42 | — | — | setBtHfpEnabled | 0x6187c | 0x4a270 | 0x4a9be |
+| 43 | — | — | setBtHfpSampleRate | 0x61b10 | 0x4a286 | 0x4a9dc |
+| 44 | — | — | setBtHfpVolume | 0x61da8 | 0x4a29c | 0x4a9fa |
+| 45 | — | — | getTtyMode | 0x6205c | 0x4a2b2 | 0x4aa18 |
+| 46 | — | — | setTtyMode | 0x6225c | 0x4a2c8 | 0x4aa36 |
+| 47 | — | — | getHacEnabled | 0x6250c | 0x4a2de | 0x4aa54 |
+| 48 | — | — | setHacEnabled | 0x6270c | 0x4a2f4 | 0x4aa72 |
+| 49 | — | — | updateRotation | 0x629a0 | 0x4a30a | 0x4aa90 |
+
+</details>
 
 ## Data appendix
 
