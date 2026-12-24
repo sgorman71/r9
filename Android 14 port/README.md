@@ -4,10 +4,10 @@
 
 ## Where to pick up
 
-The first question to answer is which FiiO changes are essential for correct gain, routing and sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
+The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Next offline step** — Trace callers of `setCodecParam` and `getCodecParam`, inspect the FiiO startup and USB scripts, then map the physical knob, mute, gain, outputs and sample-rate bypass. Compare with the native framework before designing changes.
+- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Next compare IDevicesFactory, IStream, IStreamOut and IStreamIn using the same pinned inputs. Check method numbers, request types and reply layouts. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -187,6 +187,98 @@ The stock vendor file `/vendor/etc/init/hw/init.fiio.common.rc` starts `fiio_ini
 - Standalone start and stop requested 1 and 0 respectively on that mixer control.
 
 **Negative cases.** Missing arguments produced no full-script writes. With the correct argument count, 12345 Hz selected index 0 and format 99 at 44100 Hz selected format 0. Both full-script cases still requested mixer enable. The parameter-only script also requested index 0 for 12345 Hz. A replacement must reject invalid requests before any write. These observations do not establish physical sample-rate bypass or safe output.
+
+### 7.4 Framework control paths
+
+Decoded direct DEX invocations of android.media.AudioSystem in APKs and JARs on the stock system, system_ext and product partitions. Found 57 setter and 9 getter sites for CodecParam, including four framework forwarding calls. The GSI system scan found zero direct calls to these AudioSystem methods. Reflection, native callers, dynamically loaded code and runtime reachability are outside this count.
+
+| Stock component | Set | Get | Examples |
+|---|---:|---:|---|
+| Settings | 34 | 2 | Startup audio settings, gain, filter, line volume, DAC trim |
+| SystemUI | 11 | 6 | Output gains, balanced and line outputs, headset state |
+| Bluetooth | 4 | 0 | A2DP sink stream handler |
+| ModeSelection and Scrcpy | 3 | 0 | Audio abort delay and injected setting events |
+| services.jar | 2 | 0 | USB device added and removed |
+| framework.jar | 3 | 1 | AudioManager and AudioSystem forwarding |
+
+- **Volume.** In stock services.jar classes.dex, AudioService$VolumeStreamState.setStreamVolumeIndex calls setMasterVolumeDac(index) at 0x3b684c for stream 3 when the device has bit 2 or 4 set, or equals 0 or 8. It then calls setStreamVolumeIndexAS at 0x3b6856. The GSI scan found no matching DAC call. Physical knob events and the index-to-level curve remain unverified.
+- **Mute.** Both frameworks call AudioSystem.setMasterMute in setMasterMuteInternalNoCallerCheck. Section 7.2 shows why this shared Java API cannot establish correct hardware mute.
+- **Gain and outputs.** GainPreferenceController.changeGainValue and GainSettingTile.changeGainValue pass selector 2. BalSettingTile and LineSettingTile use selector 5 in setOutputType. DacMasterTrimUpdateService.onCreate reads selectors 16 and 17. These values describe observed arguments only.
+- **Native path.** The stock ARM64 libaudioflinger.so calls AudioSystem::setCodecParam(20, 1, 0, 0) at 0xbe16c via the PLT. The hardware meaning of selector 20 remains open. Both codec methods and setMasterVolumeDac appear in the stock 32-bit vendor audio 6.0 implementation.
+
+<details>
+<summary>Stock direct codec calls · 66 DEX byte offsets</summary>
+
+| File | DEX | Offset | Caller | Method |
+|---|---|---|---|---|
+| Bluetooth.apk | classes.dex | 0x14d766 | `A2dpSinkStreamHandler.handleMessage` | setCodecParam |
+| Bluetooth.apk | classes.dex | 0x14d772 | `A2dpSinkStreamHandler.handleMessage` | setCodecParam |
+| Bluetooth.apk | classes.dex | 0x14d7c8 | `A2dpSinkStreamHandler.handleMessage` | setCodecParam |
+| Bluetooth.apk | classes.dex | 0x14d7d0 | `A2dpSinkStreamHandler.handleMessage` | setCodecParam |
+| ModeSelection.apk | classes.dex | 0x1c0844 | `Utils.setAudioAbortDelay` | setCodecParam |
+| Scrcpy.apk | classes2.dex | 0x132bb4 | `AudioSettingManager.setAudioAbortDelay` | setCodecParam |
+| Scrcpy.apk | classes2.dex | 0x1329b4 | `AudioSettingManager.injectSettingEvent` | setCodecParam |
+| framework.jar | classes2.dex | 0x2c0cd8 | `AudioManager.setCodecParam` | setCodecParam |
+| framework.jar | classes2.dex | 0x2cae3e | `AudioSystem.getCodecParam` | getCodecParam |
+| framework.jar | classes2.dex | 0x2caf9e | `AudioSystem.setCodecParam` | setCodecParam |
+| framework.jar | classes2.dex | 0x2cafba | `AudioSystem.setCodecParam` | setCodecParam |
+| services.jar | classes2.dex | 0x2997aa | `UsbHostManager.usbDeviceAdded` | setCodecParam |
+| services.jar | classes2.dex | 0x299f4e | `UsbHostManager.usbDeviceRemoved` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bc528 | `CommonUtils.setAudioAbortDelay` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bc542 | `CommonUtils.setLopoSwitchStatus` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bc876 | `CommonUtils.setThdC2` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bde92 | `RemoteUpdateSettingService.handleDacBalance` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bdeda | `RemoteUpdateSettingService.handleFilter` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bdf22 | `RemoteUpdateSettingService.handleGainValue` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bdfd0 | `RemoteUpdateSettingService.handleLineOutVolume` | setCodecParam |
+| Settings.apk | classes.dex | 0x3be5f0 | `SettingsReceiver.initAudioSettings` | setCodecParam |
+| Settings.apk | classes.dex | 0x3be60e | `SettingsReceiver.initAudioSettings` | setCodecParam |
+| Settings.apk | classes.dex | 0x3be646 | `SettingsReceiver.initAudioSettings` | setCodecParam |
+| Settings.apk | classes.dex | 0x3be698 | `SettingsReceiver.initAudioSettings` | setCodecParam |
+| Settings.apk | classes.dex | 0x3be77c | `SettingsReceiver.initAudioSettings` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf36a | `SystemTestService.TestSystemFunc` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf380 | `SystemTestService.TestSystemFunc` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf396 | `SystemTestService.TestSystemFunc` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf3e6 | `SystemTestService.TestSystemFunc` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf3fe | `SystemTestService.TestSystemFunc` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf676 | `SystemTestService.setHdmiI2sOutput` | setCodecParam |
+| Settings.apk | classes.dex | 0x3bf806 | `SystemTestService.setOutputType` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c31a8 | `DacMasterTrimUpdateService$1.onReceive` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c31e6 | `DacMasterTrimUpdateService$1.onReceive` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c32dc | `DacMasterTrimUpdateService.onCreate` | getCodecParam |
+| Settings.apk | classes.dex | 0x3c32ec | `DacMasterTrimUpdateService.onCreate` | getCodecParam |
+| Settings.apk | classes.dex | 0x3c37f0 | `DigitalFilterActivity.setFilterValue` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c704e | `MultiFuncButtonHandler.setSystemEq` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c7260 | `MultiFuncButtonHandler.updateDigitalFilter` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c3dea | `GainPreferenceController.changeGainValue` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c46e2 | `HifiBoostModePreferenceController.updateHiFiBoostMideStatus` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c4d50 | `LineOutVolumePreferenceController.onPreferenceChange` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c3b16 | `EqControlService$1.openEq` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c3b54 | `EqControlService$1.setEqAudioEffect` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c4bde | `LRBalancePreference.onDialogClosed` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c4c04 | `LRBalancePreference.onProgressChanged` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c2e18 | `DacBalanceDialogFragment.onClick` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c2e5c | `DacBalanceDialogFragment.onDestroy` | setCodecParam |
+| Settings.apk | classes.dex | 0x3c2e80 | `DacBalanceDialogFragment.onProgressChanged` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3dd53c | `CommonUtils.setAudioAbortDelay` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3de088 | `FastChargeControler$3.run` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3de66a | `FastChargeControler.doSuperOverEarGain` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3de77c | `FastChargeControler.setFirstRunFastChargerMode` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3de836 | `FastChargeControler.showFastChargerDialog` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3e3506 | `HeadsetPlugControler.start` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3e4858 | `OutputModeVolumeControler.setCurrentOutputModeGain` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3e520e | `SuperOverEarGainService$3$1.run` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x3e53e2 | `SuperOverEarGainService$7.run` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3e5970 | `SuperOverEarGainService$8.onUEvent` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3e5ed4 | `SuperOverEarGainService.showSuperOverEarDialog` | getCodecParam |
+| SystemUI.apk | classes.dex | 0x3e60ec | `SuperOverEarGainService.start` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x465d48 | `BalSettingTile$2.onClick` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x46eca4 | `LineSettingTile$2.onClick` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x466228 | `BalSettingTile.setOutputType` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x46caa8 | `GainSettingTile.changeGainValue` | setCodecParam |
+| SystemUI.apk | classes.dex | 0x46f1cc | `LineSettingTile.setOutputType` | setCodecParam |
+
+</details>
 
 ## Data appendix
 
