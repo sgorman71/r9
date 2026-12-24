@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Section 7.6 confirms incompatible requests and replies. Section 7.7 covers effects. Next check callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
+- **Resume here** — [Volume, mute and stream requests](#76-volume-mute-and-stream-parcels) failed the device interface check. [Effects](#77-effects-dispatch) and [callback IDs](#78-reverse-callbacks-and-milestone-decision) matched. Next trace the stock knob event through AudioService to the DAC index, including mute and output transitions. Map sample-rate bypass separately. Keep testing offline.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -293,7 +293,7 @@ Repeated the section 7.2 comparison for four more interfaces. The GSI and stock 
 
 **Signature control.** Compared demangled BpHw proxy `_hidl_` method signatures across all six interfaces separately for ARM32 and ARM64 using nm -DC. Within each architecture all 109 stock proxy signatures (2 + 33 + 16 + 26 + 9 + 23) matched vendor. All 101 GSI signatures (2 + 25 + 16 + 26 + 9 + 23) were present in vendor. The eight additional FiiO signatures are IDevice methods 2–7 and 14–15. This explains how shared signatures can coexist with incorrect dispatch numbers. The comparison does not verify parcel contents, callback implementations, shared memory layouts or playback.
 
-**Restart point.** Recheck the three library hashes in section 7.2 before reusing addresses. Compare request and reply serialization for volume, mute and stream opening offline. Check the effects and callback interfaces separately. Retain the section 6 stop conditions. No device session, DSU install, slot change or listening test occurred.
+**Follow-up.** Sections 7.6–7.8 cover request and reply serialization, effects and callbacks. Recheck the library hashes before reusing addresses. Retain the section 6 stop conditions. No device session, DSU install, slot change or listening test occurred.
 
 ### 7.6 Volume, mute and stream parcels
 
@@ -341,6 +341,23 @@ The standard effects interface is separate from the FiiO EQ methods on IDevice. 
 | Stock system/lib64 | `942d340a37bf0b6c9d7031beb3772bced039b37f9aa319efb3c0604ee1c213aa` |
 | GSI system/lib64 | `e88ea0c676dfb7ae62ad8d9418f870dfc38cff01f2f7fdff597ccd0de61d0b44` |
 | Stock vendor/lib | `1ca8d83b34ccf5d76815a0ef1b664c3bc8d2588e9ba80512c112d232d8d2d666` |
+
+### 7.8 Reverse callbacks and milestone decision
+
+All six tested callback IDs matched. For this direction the 32-bit R9 vendor proxy sends to the 64-bit GSI handler. Followed the vendor transaction argument and flags, then the GSI onTransact cases to their named handlers. The corresponding stock and GSI ARM64 proxies also agreed on the IDs. Addresses identify the vendor ID load and GSI handler entry in the libraries pinned in sections 7.2 and 7.7.
+
+| Interface | ID | Method | Vendor VA | GSI VA | Payload check |
+|---|---:|---|---|---|---|
+| IStreamOutCallback | 1 | onWriteReady | 0x7148c | 0xa64ec | One-way, no arguments |
+| IStreamOutCallback | 2 | onDrainReady | 0x715fc | 0xa6618 | One-way, no arguments |
+| IStreamOutCallback | 3 | onError | 0x7176c | 0xa6744 | One-way, no arguments |
+| IStreamOutEventCallback | 1 | onCodecFormatChanged | 0x74db4 | 0xaaee8 | One-way, 16-byte header and embedded buffer |
+| IEffectBufferProviderCallback | 1 | getBuffer | 0x7d46c | 0xbdc2c | Synchronous, 56-byte buffer structure in reply |
+| IEffectBufferProviderCallback | 2 | putBuffer | 0x7d626 | 0xbddc8 | Synchronous, 56-byte buffer structure in request |
+
+For getBuffer the GSI writer at 0xc0034 and vendor reader at 0x7fb9c both use 56 bytes and call embedded data helpers. This checks the outer structure only. Buffer ownership, contents, callback timing and actual registration remain untested.
+
+**Decision.** Keep the generic system image off the R9. Matching factory, stream, effects and callback IDs cannot compensate for incompatible device requests. A device trial would need a verified audio interface and the separate recovery and platform checks in section 6. No device was connected or modified.
 
 ## Data appendix
 
