@@ -452,6 +452,24 @@ for gain, start in enumerate((0x15fdb3c, 0x15fdd20, 0x15fdf04, 0x15fe0e8, 0x15fe
 
 **Milestone result.** The offline trace reaches the two I²C write sites. No knob movement, mixer write, bus transfer, physical mute, gain level or safe return from a route change was observed. Keep the stock firmware in place. The Android 14 device-interface conflict in section 7.6 remains unresolved.
 
+## 9. Output selector and sample-rate investigation
+
+### 9.1 Physical selector map
+
+The four physical positions and the initial software state are distinct. Both stock boot trees assign the same GPIOs. The driver reads raw levels and selects a mode on a low input. The table assumes one stable low input. GPIO numbers are controller offsets in the boot tree.
+
+| Reported mode | Selector input | Best-supported physical interpretation | Evidence |
+|---:|---|---|---|
+| 0 | mode4, GPIO 76 | PO + PRE OUT, front headphones and variable rear outputs together | Kernel po_pre branch and combined SystemUI volume key |
+| 1 | mode2, GPIO 41 | PRE OUT, variable rear line outputs | Kernel rear path and SystemUI output_mod_pre volume and gain |
+| 2 | mode1, GPIO 34 | LO, fixed-level rear line outputs | Same rear path, fixed starting code 4 and software volume restore skipped |
+| 3 | mode3, GPIO 40 | PO, front headphones | Kernel po branch and SystemUI output_mode_po |
+| 4 | No dedicated input | Initial state before switch sampling | Both drivers initialize to 4. Codec mute logic defaults to po_pre while SystemUI groups 4 with PO. Do not assign this a fifth position. |
+
+Front PO covers 6.35 mm, 4.4 mm and four-pin XLR headphone jacks. Rear outputs include RCA and balanced XLR. See the [Headfonics R9 review and I/O description](https://headfonics.com/fiio-r9-review/) and [control photograph](https://headfonics.com/wp-content/uploads/2023/12/FiiO-R9-controls.webp). These establish the connector groups. The numerical mapping is inferred from the stock firmware, not a measurement of each jack. In particular, treat mode 2 as potentially full level.
+
+**Recheck.** Use the section 8.1 kernel. output_mode_probe binds the inputs at 0xd8b298–0xd8b424 and stores 4 at 0xd8b4f4. The worker at 0xd8b528 selects 2, 1, 3 or 0 in input order at 0xd8b59c, 0xd8b5d8, 0xd8b620 and 0xd8b660. All-high retains the previous candidate. Notification also depends on change checks. The ES9038PRO mute dispatch at 0xe0595c–0xe059c8 distinguishes combined, rear, headphone and default paths. Sections 8.4–8.5 distinguish variable PRE from fixed LO. Live selector reporting, individual rear jack enablement and transition timing remain unverified.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
