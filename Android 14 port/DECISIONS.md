@@ -9,3 +9,7 @@
 ## R9-02 · PCM verification
 
 Keep vendor PCM conversion intact. Add the 24-bit low-word test to future port acceptance checks. No driver rewrite is justified by S16_LE alone.
+
+## R9-03 · HIDL prototype
+
+Keep connector selection separate from standby. Require explicit typed translation. Maintain regular GitHub checkpoints on r9-hidl-offline. Exclude proprietary firmware.

@@ -51,3 +51,7 @@ python prototypes/check_dispatch.py
 ## R9-02 · PCM verification
 
 Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence and reproduction](PCM_PACKING.md) · [Test log](analysis/pcm-results.txt).
+
+## R9-03 · HIDL prototype
+
+[Prototype report](HIDL_PROTOTYPE.md) · Nine host tests passed. Ten direct native cases and four Device-to-HAL cases reached expected intercepted mixer calls. No live playback or Binder test.

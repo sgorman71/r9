@@ -9,3 +9,7 @@ Add only the controls required by measured behaviour. The Java volume path, gain
 ## R9-02 · PCM verification
 
 Preserve the vendor conversion. Supply ordinary stereo float when targeting this route. The HAL creates the four-slot container internally. Do not double-pack in a new client.
+
+## R9-03 · HIDL prototype
+
+The host adapter separates typed client operations and service dispatch. The native probe bridges selected payloads into actual ARM implementations. Binder, nested buffers and stream transport remain outside this model.

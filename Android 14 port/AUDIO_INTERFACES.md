@@ -19,3 +19,7 @@ The 32-bit server table in BnHwDevice::onTransact starts at virtual address 0x39
 ## R9-02 · PCM verification
 
 The local float write path emits four little-endian halfwords per stereo frame. [Layout and limits](PCM_PACKING.md). This does not resolve the HIDL dispatch mismatch.
+
+## R9-03 · HIDL prototype
+
+ID 17 has matching proxy/stub roots of 48, 88 and 16 bytes. Gain and output mode use ID 3. ID 14 concerns standby. See the [reconstructed contract](HIDL_PROTOTYPE.md).

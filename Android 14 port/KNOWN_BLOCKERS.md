@@ -13,3 +13,7 @@
 ## R9-02 · PCM verification
 
 Remaining PCM questions include packed-helper length units, actual route selection and downstream low-word handling. See [PCM report](PCM_PACKING.md).
+
+## R9-03 · HIDL prototype
+
+Partial progress on request shapes and vendor setters. Stop before hardware until nested buffers, callbacks, real limits, route confirmation, mute behaviour and recovery are verified.

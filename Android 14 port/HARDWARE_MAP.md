@@ -14,3 +14,7 @@ Names and permissions in shared scripts do not establish active hardware. Do not
 ## R9-02 · PCM verification
 
 TinyALSA format 0 maps to S16_LE. Four transport slots hold two 32-bit samples on the tested path. Physical FPGA slot order remains unknown.
+
+## R9-03 · HIDL prototype
+
+The ARM probe links selector 2 to DAC PO Gain, selector 5 to Audio POLO Mode and DAC index to DAC Playback Volume. ID 14 is a stream standby control. No physical measurements.

@@ -1,4 +1,14 @@
-# Next bounded experiment
+# R9-03 · Next bounded experiment
+
+1. Reconstruct DeviceAddress child objects, AudioConfig offsets and SourceMetadata track layout. Cross-check both architectures and include empty and nonempty metadata.
+2. Exercise the original openOutputStream stub against instrumented Parcel reads with a fake stream endpoint. Verify transport failures, null stream, callback order and suggested configuration independently of the Python mock. Stop on any unresolved layout difference.
+3. Trace the confirmation and per-route gain logic through JNI and audio policy. Compare master mute, selector 20 and startup behaviour. Do not infer a safe volume range from the mock.
+
+Keep working offline. Update the KB and check in to GitHub at each verified milestone.
+
+## Previous R9-01 and R9-02 plan, partially completed
+
+
 
 1. Obtain FiiO's audio 6.0 interface definitions if available. Otherwise trace both sides of openOutputStream, setMasterVolumeDac, get/setCodecParam and get/setOutputState. Record types, field order, callbacks and error paths.
 2. Build a host-only mock with independent expected messages derived from the original server. Check a normal PCM stream request, wrong-ID rejection, mute, route changes, service restart and unknown gain values. Never send test transactions to the R9.

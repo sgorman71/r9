@@ -8,3 +8,12 @@ None DAC Playback Volume [(0, 17)]
 5 Audio POLO Mode [(0, 2)]
 5 Audio POLO Mode [(0, 3)]
 5 Audio POLO Mode [(0, 4)]
+Device -> HAL setCodecParam [2, 1, 0, 0] ['DAC PO Gain'] [(0, 1)] result 0
+Device -> HAL setCodecParam [5, 4, 0, 0] ['Audio POLO Mode'] [(0, 4)] result 0
+Device -> HAL setCodecParam [5, 2, 0, 0] ['Audio POLO Mode'] [(0, 2)] result 0
+Device -> HAL setMasterVolumeDac [17] ['DAC Playback Volume'] [(0, 17)] result 0
+0x280b9 primary_stream
+0x2acd5 direct_stream
+0x16f4d SSTATE_FORCE_STANDBY
+0x1dbc4 SSTATE_STANDBY
+0x280a3 adev_set_output_state
