@@ -1,0 +1,18 @@
+[    2.603142] R9-06 guest
+[    2.603495] 
+[    2.615467] /dev/ashmem 124
+[    2.795504] start server pid=54
+[    2.847355] start client pid=55
+[    2.904056] prepare server=54 worker=56
+[    2.912341] test (56) used greatest stack depth: 13616 bytes left
+[    2.927024] prepare server=54 worker=57
+[    2.941728] prepare server=54 worker=58
+[    2.958378] prepare server=54 worker=59
+[    2.970022] prepare server=54 worker=60
+[    2.976387] PASS five fixtures, FMQ and lifecycle
+[    2.976661] 
+[    2.984070] test (55) used greatest stack depth: 13040 bytes left
+[    2.991939] client status=0
+[    2.992401] kvm: exiting hardware virtualization
+[    2.995661] ACPI: PM: Preparing to enter system sleep state S5
+[    2.998013] reboot: Power down
