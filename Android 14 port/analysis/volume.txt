@@ -1,0 +1,38 @@
+0x0 iget v0, v2, Lcom/android/server/audio/AudioService$VolumeStreamState;->mStreamType I
+0x4 const/4 v1, 6
+0x6 if-ne v0, v1, +00bh
+0xa if-nez v3, +009h
+0xe invoke-virtual v2, Lcom/android/server/audio/AudioService$VolumeStreamState;->isFullyMuted()Z
+0x14 move-result v0
+0x16 if-nez v0, +003h
+0x1a const/4 v3, 1
+0x1c new-instance v0, Ljava/lang/StringBuilder;
+0x20 invoke-direct v0, Ljava/lang/StringBuilder;-><init>()V
+0x26 const-string/jumbo v1, setStreamVolumeIndex mStreamType =
+0x2c invoke-virtual v0, v1, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+0x32 iget v1, v2, Lcom/android/server/audio/AudioService$VolumeStreamState;->mStreamType I
+0x36 invoke-virtual v0, v1, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+0x3c const-string v1, " index = "
+0x40 invoke-virtual v0, v1, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+0x46 invoke-virtual v0, v3, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+0x4c const-string v1, " device = "
+0x50 invoke-virtual v0, v1, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+0x56 invoke-virtual v0, v4, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+0x5c invoke-virtual v0, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+0x62 move-result-object v0
+0x64 const-string v1, "AS.AudioService"
+0x68 invoke-static v1, v0, Landroid/util/Log;->d(Ljava/lang/String; Ljava/lang/String;)I
+0x6e iget v0, v2, Lcom/android/server/audio/AudioService$VolumeStreamState;->mStreamType I
+0x72 const/4 v1, 3
+0x74 if-ne v0, v1, +013h
+0x78 and-int/lit8 v0, v4, 2
+0x7c if-nez v0, +00ch
+0x80 and-int/lit8 v0, v4, 4
+0x84 if-nez v0, +008h
+0x88 if-eqz v4, +006h
+0x8c const/16 v0, 8
+0x90 if-ne v4, v0, +005h
+0x94 invoke-static v3, Landroid/media/AudioSystem;->setMasterVolumeDac(I)I
+0x9a iget v0, v2, Lcom/android/server/audio/AudioService$VolumeStreamState;->mStreamType I
+0x9e invoke-static v0, v3, v4, Landroid/media/AudioSystem;->setStreamVolumeIndexAS(I I I)I
+0xa4 return-void 

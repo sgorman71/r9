@@ -1,0 +1,10 @@
+HAL SHA256 cfd5fb10824485e06bb1cf9d2d890741c8b57670809478be7ab3e2d0b2e60e78
+packed bytes 56 34 12 00 a9 cb ed 00 words 3456 0012 cba9 00ed
+float bytes 00 56 34 12 00 a9 cb ed words 5600 1234 a900 edcb
+Scalar, NEON and tail lengths passed
+Packed 24: 16777216/16777216 zero-extended exactly
+PCM float: 16777216/16777216 normalized signed 24-bit values produced x << 8 at pcm_write boundary
+pcm_open: channels, rate, period size, period count, format (4, 44100, 1920, 2, 0)
+pcm_open: channels, rate, period size, period count, format (4, 96000, 1920, 2, 0)
+Float dispatcher: 4096 randomized stereo frames recovered from four LE words each
+TinyALSA format 0: 16 bits, ALSA format ID 2 (S16_LE)

@@ -1,0 +1,61 @@
+scratch/system/system/framework/services.jar	classes.dex	Lcom/android/server/audio/AudioService$VolumeStreamState;	setStreamVolumeIndex	v3, Landroid/media/AudioSystem;->setMasterVolumeDac(I)I
+scratch/system/system/framework/services.jar	classes2.dex	Lcom/android/server/usb/UsbHostManager;	usbDeviceAdded	v13, v9, v4, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system/system/framework/services.jar	classes2.dex	Lcom/android/server/usb/UsbHostManager;	usbDeviceRemoved	v6, v7, v8, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system/system/framework/framework.jar	classes2.dex	Landroid/media/AudioManager;	setCodecParam	v1, v2, v3, v4, Landroid/media/AudioSystem;->setCodecParam(I I I I)I
+scratch/system/system/framework/framework.jar	classes2.dex	Landroid/media/AudioSystem;	getCodecParam	v2, v0, Landroid/media/AudioSystem;->getCodecParam(I I)[I
+scratch/system/system/framework/framework.jar	classes2.dex	Landroid/media/AudioSystem;	setCodecParam	v1, v2, v0, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system/system/framework/framework.jar	classes2.dex	Landroid/media/AudioSystem;	setCodecParam	v1, v2, v3, v0, Landroid/media/AudioSystem;->setCodecParam(I I I I)I
+scratch/system/system/app/ModeSelection/ModeSelection.apk	classes.dex	Lcom/fiio/android/Utils;	setAudioAbortDelay	v0, v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/CommonUtils;	setAudioAbortDelay	v0, v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/FastChargeControler$3;	run	v2, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/FastChargeControler;	doSuperOverEarGain	v2, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/FastChargeControler;	setFirstRunFastChargerMode	v2, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/FastChargeControler;	showFastChargerDialog	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/HeadsetPlugControler;	start	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/OutputModeVolumeControler;	setCurrentOutputModeGain	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/SuperOverEarGainService$3$1;	run	v0, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/SuperOverEarGainService$7;	run	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/SuperOverEarGainService$8;	onUEvent	v2, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/SuperOverEarGainService;	showSuperOverEarDialog	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/fiio/SuperOverEarGainService;	start	v2, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/qs/tiles/BalSettingTile$2;	onClick	v2, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/qs/tiles/LineSettingTile$2;	onClick	v2, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/qs/tiles/BalSettingTile;	setOutputType	v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/qs/tiles/GainSettingTile;	changeGainValue	v0, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/SystemUI/SystemUI.apk	classes.dex	Lcom/android/systemui/qs/tiles/LineSettingTile;	setOutputType	v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/CommonUtils;	setAudioAbortDelay	v0, v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/CommonUtils;	setLopoSwitchStatus	v0, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/CommonUtils;	setThdC2	v5, v6, v1, v1, Landroid/media/AudioSystem;->setCodecParam(I I I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/RemoteUpdateSettingService;	handleDacBalance	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/RemoteUpdateSettingService;	handleFilter	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/RemoteUpdateSettingService;	handleGainValue	v0, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/RemoteUpdateSettingService;	handleLineOutVolume	v1, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SettingsReceiver;	initAudioSettings	v4, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SettingsReceiver;	initAudioSettings	v5, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SettingsReceiver;	initAudioSettings	v1, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SettingsReceiver;	initAudioSettings	v2, v7, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SettingsReceiver;	initAudioSettings	v8, v7, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	TestSystemFunc	v3, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	TestSystemFunc	v3, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	TestSystemFunc	v3, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	TestSystemFunc	v3, v6, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	TestSystemFunc	v3, v6, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	setHdmiI2sOutput	v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/SystemTestService;	setOutputType	v3, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacMasterTrimUpdateService$1;	onReceive	v2, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacMasterTrimUpdateService$1;	onReceive	v2, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacMasterTrimUpdateService;	onCreate	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacMasterTrimUpdateService;	onCreate	v0, Landroid/media/AudioSystem;->getCodecParam(I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DigitalFilterActivity;	setFilterValue	v1, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/general/MultiFuncButtonHandler;	setSystemEq	v10, v0, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/general/MultiFuncButtonHandler;	updateDigitalFilter	v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/GainPreferenceController;	changeGainValue	v0, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/HifiBoostModePreferenceController;	updateHiFiBoostMideStatus	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/LineOutVolumePreferenceController;	onPreferenceChange	v0, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/EqControlService$1;	openEq	v2, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/EqControlService$1;	setEqAudioEffect	v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/LRBalancePreference;	onDialogClosed	v3, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/LRBalancePreference;	onProgressChanged	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacBalanceDialogFragment;	onClick	v2, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacBalanceDialogFragment;	onDestroy	v0, v1, Landroid/media/AudioSystem;->setCodecParam(I I)I
+scratch/system_ext/priv-app/Settings/Settings.apk	classes.dex	Lcom/android/settings/fiio/audio/DacBalanceDialogFragment;	onProgressChanged	v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I

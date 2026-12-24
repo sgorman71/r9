@@ -1,0 +1,15 @@
+# Open issues
+
+| Severity | Finding | Evidence needed to close |
+|---|---|---|
+| Stop | Standard HIDL client sends different operations | Validate request, reply, callback and error layouts against a mock with independent FiiO evidence |
+| Stop | Volume and gain depend on custom calls | Establish mute, units, limits, output-specific gain and startup ordering before any energised testing |
+| Stop | No demonstrated failed-boot return | See [recovery](RECOVERY.md) |
+| Open | Stream and factory numbers match, types unverified | Compare flags, channel masks, audio formats, structures, shared buffers and effects |
+| Open | No complete target validation | Run full VINTF, linker namespace, SELinux and partition checks for one exact image |
+| Open | Sample-rate handling and DSP processing unknown | Trace standby and rate change, then independently measure bit accuracy and switching |
+| Open | Some names may belong to other FiiO models | Verify each controller and property against a read-only R9 baseline |
+
+## R9-02 · PCM verification
+
+Remaining PCM questions include packed-helper length units, actual route selection and downstream low-word handling. See [PCM report](PCM_PACKING.md).

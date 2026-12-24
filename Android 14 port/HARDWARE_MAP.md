@@ -1,0 +1,16 @@
+# Hardware and control evidence
+
+| Function | Beta evidence | Outstanding |
+|---|---|---|
+| DAC volume | AudioService VolumeStreamState calls setMasterVolumeDac for selected music routes before normal index handling | Index scale, clipping and mute behaviour |
+| Output and gain | SystemUI OutputModeVolumeControler.setCurrentOutputModeGain calls AudioSystem.setCodecParam | Active routes, amplifier settling and safe defaults |
+| Knob | vendor/etc/init/hw/init.fiio.common.rc line 70 and SystemUI reference vol_knob enable | Map physical events through the framework |
+| DAC, FPGA, HDMI | Same rc lines 90–110 name fiio_control nodes including dac_ctrl, dac_vol, output_mode and fpga_ctrl | Existence, access and ownership on the actual R9 |
+| USB DAC | system/bin/fiio_*uac2*.sh use tinymix for MI2S rate, format, channels and route. UsbHostManager calls setCodecParam on attach and detach | Distinguish USB host and device modes |
+| DSD and MQA | Primary HAL contains FiiO playback and processing markers | No proof of correct processing |
+
+Names and permissions in shared scripts do not establish active hardware. Do not write to control nodes. See [string inventory](analysis/refs.tsv) and [direct calls](analysis/callers.tsv).
+
+## R9-02 · PCM verification
+
+TinyALSA format 0 maps to S16_LE. Four transport slots hold two 32-bit samples on the tested path. Physical FPGA slot order remains unknown.

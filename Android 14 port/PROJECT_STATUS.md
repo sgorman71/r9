@@ -1,0 +1,13 @@
+# FiiO R9 · Android 13 and 14 feasibility
+
+**Checkpoint R9-02 · Offline research. Continue only with an isolated audio client prototype. Hold device trials.**
+
+[PCM packing verified in emulation](PCM_PACKING.md). The float path retained every normalized 24-bit value at the write boundary. Downstream handling remains open.
+
+The November Android 12 beta contains a modified HIDL 6.0 interface. Both candidate Android releases assign different operations to the same transaction IDs. An unmodified client cannot safely operate this service. No finding yet requires a kernel or primary audio driver rewrite. Reusing both depends on reproducing the control protocol and the framework behaviour.
+
+Start with [test results](TEST_RESULTS.md), [interface map](AUDIO_INTERFACES.md) and [next steps](NEXT_STEPS.md). See also [architecture](ARCHITECTURE.md), [hardware](HARDWARE_MAP.md), [blockers](KNOWN_BLOCKERS.md), [decisions](DECISIONS.md) and [recovery](RECOVERY.md).
+
+Source baseline is the [existing investigation](https://github.com/sgorman71/r9/tree/main/Android%2014%20port). Preserve its README when merging this additive snapshot. No device changes or hardware tests. The offline ID consistency check passes. No prototype client or firmware built. Keep private firmware in the parent workspace.
+
+For each checkpoint, append test inputs, commands, failures and results, revise blockers and decisions, then replace the next experiment and update this status. Preserve the prior evidence.

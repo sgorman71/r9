@@ -1,0 +1,7 @@
+# Recovery hold
+
+Source is the [previous R9 recovery log](https://github.com/sgorman71/r9/blob/main/docs/recovery.md). No device was connected for this checkpoint.
+
+The recorded device ran Android 12 on B. A previously held Android 10. Shared data changed during migration. The old slot is an untested fallback. Bootloader Fastboot rejected RAM boot and slot selection. Recovery Fastboot accepted slot changes on prior builds. A factory reset erases data and cannot restore a kernel.
+
+Before any trial document an independently accessible recovery path without Android or ADB, preserve verified matching images and personal backups, confirm the current device state, and demonstrate safe return. DSU availability alone is insufficient. Keep audio loads disconnected during boot tests. Validate mute, output and gain on instruments with a suitable test load before listening.
