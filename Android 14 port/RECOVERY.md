@@ -9,3 +9,7 @@ Before any trial document an independently accessible recovery path without Andr
 ## R9-03 · HIDL prototype
 
 Offline execution only. No R9 connection, flashing or slot changes. Existing recovery hold remains in effect.
+
+## R9-04 · Stream opening
+
+All stream tests ran locally against extracted firmware. No ADB, partition write, device connection or new recovery evidence.

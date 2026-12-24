@@ -1,4 +1,11 @@
-# R9-03 · Next bounded experiment
+# R9-04 · Next bounded experiment
+
+1. Use the same captured fixtures to exercise an independently built Android 14 HIDL client with the verified R9 method order. Compare interface tokens, transaction IDs, root lengths, child offsets and callback results with the beta. Stop if the two clients disagree.
+2. Examine stream lifetime and prepareForWriting, including FMQ descriptors, event flags, frame sizes and close handling. The mock stream has no data plane.
+3. Keep the physical recovery, route confirmation, mute order and gain limits on hold until independently validated. Continue committing verified checkpoints.
+
+## R9-03 plan, steps 1 and 2 completed offline
+
 
 1. Reconstruct DeviceAddress child objects, AudioConfig offsets and SourceMetadata track layout. Cross-check both architectures and include empty and nonempty metadata.
 2. Exercise the original openOutputStream stub against instrumented Parcel reads with a fake stream endpoint. Verify transport failures, null stream, callback order and suggested configuration independently of the Python mock. Stop on any unresolved layout difference.

@@ -28,4 +28,48 @@ The [client harness](prototypes/fiio_client.py) runs the stock beta BpHwDevice p
 
 ## Combined test checkpoint
 
-[13 firmware tests](analysis/open-tests.txt) pass with the two original HIDL string helpers. A populated config test exposed a fixture bug in the initial fake endpoint. It returned a default config even when offered 96 kHz. The corrected endpoint echoes the 88 bytes actually received unless a test injects a specific suggestion. The tests compare the request and the reply independently. The prior nine host tests still pass.
+[16 firmware tests](analysis/open-tests.txt) pass with the two original HIDL string helpers. A populated config test exposed a fixture bug in the initial fake endpoint. It returned a default config even when offered 96 kHz. The corrected endpoint echoes the 88 bytes actually received unless a test injects a specific suggestion. The tests compare the request and the reply independently. The prior nine host tests still pass.
+
+## Error and callback contract
+
+[Android 6.0 audio HAL Result declarations](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/android14-release/audio/6.0/types.hal) use 0 OK, 1 NOT_INITIALIZED, 2 INVALID_ARGUMENTS, 3 INVALID_STATE and 4 NOT_SUPPORTED. These are HAL outcomes. A transaction can deliver a nonzero Result successfully. The test endpoint returns a null stream and a distinct 48 kHz suggestion for each nonzero case. This is a fixture choice. Only the HAL can decide which rates are usable.
+
+| Condition tested | Observed behaviour |
+|---|---|
+| Good request | One endpoint invocation, one generated service callback, one transport completion and one client callback. The 88 response bytes round-trip. |
+| Interface check fails | Native stub returns 0x80000001 and stops before the endpoint. |
+| Request writer or reader fails | Injected -22 is propagated. A failed writer never reaches the server. Short buffers are rejected by the simulated Parcel reader. |
+| Nonzero string terminator | The original ARM32 libhidlbase helper checks the final byte at 0x31f44 and returns -22 for either child. |
+| Missing or duplicate endpoint callback | Firmware enters the assertion path at 0x37e1e or 0x3f2c4. The emulator intercepts the logger. A duplicate arrives after one completion. |
+| Stream wrapper creation fails | The callback records 0x80000000. No transport completion. |
+| Result, Binder or config write fails | The injected error propagates and completion is suppressed. |
+| Status write fails | The generated callback continues with the remaining fields. The client guard rejects the incomplete reply. |
+| Null exception | Injecting 0x80000008 reaches the outer exception translation to -4. The status helper is simulated. |
+| Reply read fails | The client callback's local read status is -22. The proxy return object can still appear successful in the harness. No application callback arrives. |
+| Missing transaction completion function or failed return status | The harness records the native empty-function or assertOk boundary. It does not execute process termination. |
+| Result and stream disagree | The native callback can pass these through. The host guard rejects both success without a stream and error with a stream. |
+
+Use Client.checked_open() in the prototype. Require successful transport, successful reply reads, exactly one callback, no surplus fields, and a valid stream only on OK. Never retry blindly with the suggested configuration. Validate it against supported formats and route constraints first.
+
+## Reproduction
+
+Use the verified beta from [R9-01](TEST_RESULTS.md) in the workspace parent of this directory. The scripts require Python 3.12 with assertions enabled, unicorn 2.1.4, pyelftools 0.33 and dissect.extfs 3.15. If the partitions and libraries are already present, start at the cd command. The emulator checks SHA-256 for each of six beta libraries before running. The KB archive excludes the firmware.
+
+```sh
+mkdir -p scratch
+K="Android 14 port"
+echo "c99afd1758cb18f042b32329d5d80162d7d1646317f37b29d9a18594b234f10a  R9-A12beta-20241105.zip" | sha256sum -c - || exit 1
+python "$K/tools/extract.py" system vendor
+python "$K/tools/collect.py" system vendor
+cd "$K"
+python -B prototypes/verify_open.py
+python -B -m unittest discover -s prototypes -v
+```
+
+[Fixtures and tests](prototypes/verify_open.py) · [String helper loader](prototypes/hidl_support.py) · [Test results](analysis/open-tests.txt)
+
+The five successful fixture combinations include empty tracks, one and two tracks, ALSA address, UTF-8 and empty strings, nonzero output flags, high-bit masks, signed IDs, 64-bit duration and frame count. Synthetic field combinations stress serialization. They do not claim a supported physical configuration.
+
+## Evidence boundary
+
+The beta proxy and stub execute under Unicorn, as do both audio common serializers and the string functions in both libhidlbase libraries. The harness supplies the interface descriptor, allocator, references, object pointers, low-level Parcel operations, pointer fixups, status encoding, transport, stream identity and endpoint. The mock transports typed operations, not kernel Binder packets. The token literal is supplied by the harness. No live service process, Android 13 or 14 client, real stream creation, FMQ, playback, volume change or device trial occurred. This proves agreement within the pinned beta's generated interface under these fixtures. It does not establish a usable Android 14 stream.

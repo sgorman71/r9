@@ -18,3 +18,7 @@ TinyALSA format 0 maps to S16_LE. Four transport slots hold two 32-bit samples o
 ## R9-03 · HIDL prototype
 
 The ARM probe links selector 2 to DAC PO Gain, selector 5 to Audio POLO Mode and DAC index to DAC Playback Volume. ID 14 is a stream standby control. No physical measurements.
+
+## R9-04 · Stream opening
+
+No hardware measurements. The mock handle is a synthetic memory identity. No physical output or supported sample-rate conclusion follows from the accepted test requests.

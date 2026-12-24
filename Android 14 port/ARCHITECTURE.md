@@ -13,3 +13,7 @@ Preserve the vendor conversion. Supply ordinary stereo float when targeting this
 ## R9-03 · HIDL prototype
 
 The host adapter separates typed client operations and service dispatch. The native probe bridges selected payloads into actual ARM implementations. Binder, nested buffers and stream transport remain outside this model.
+
+## R9-04 · Stream opening
+
+The ARM64 beta proxy connects through simulated Parcel operations to the ARM32 onTransact entry. The original client and service closures run around a synthetic endpoint. Keep the stream data path as a separate milestone.

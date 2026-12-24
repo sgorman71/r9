@@ -13,3 +13,7 @@ Keep vendor PCM conversion intact. Add the 24-bit low-word test to future port a
 ## R9-03 · HIDL prototype
 
 Keep connector selection separate from standby. Require explicit typed translation. Maintain regular GitHub checkpoints on r9-hidl-offline. Exclude proprietary firmware.
+
+## R9-04 · Stream opening
+
+Require both transport status and an independently validated completion. Refuse a missing callback, unread reply field or mismatch between HAL result and stream presence. Preserve the offline harness as a regression test.

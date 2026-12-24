@@ -17,3 +17,7 @@ Remaining PCM questions include packed-helper length units, actual route selecti
 ## R9-03 · HIDL prototype
 
 Partial progress on request shapes and vendor setters. Stop before hardware until nested buffers, callbacks, real limits, route confirmation, mute behaviour and recovery are verified.
+
+## R9-04 · Stream opening
+
+Beta-to-beta request and callback agreement demonstrated offline. The Android 14 client, real Binder fixups, device endpoint, stream lifetime and FMQ remain open. No changes to the recovery or audio safety holds.

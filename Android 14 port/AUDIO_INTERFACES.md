@@ -23,3 +23,7 @@ The local float write path emits four little-endian halfwords per stereo frame. 
 ## R9-03 · HIDL prototype
 
 ID 17 has matching proxy/stub roots of 48, 88 and 16 bytes. Gain and output mode use ID 3. ID 14 concerns standby. See the [reconstructed contract](HIDL_PROTOTYPE.md).
+
+## R9-04 · Stream opening
+
+See [the complete openOutputStream request and callback map](OPEN_STREAM.md). Use the native harness for this method. The older host mock retains placeholder child data.

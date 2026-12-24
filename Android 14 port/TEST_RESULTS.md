@@ -55,3 +55,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-03 · HIDL prototype
 
 [Prototype report](HIDL_PROTOTYPE.md) · Nine host tests passed. Ten direct native cases and four Device-to-HAL cases reached expected intercepted mixer calls. No live playback or Binder test.
+
+## R9-04 · Stream opening
+
+[16 firmware test groups](analysis/open-tests.txt) and nine R9-03 tests passed. The [stream report](OPEN_STREAM.md) documents fixtures, the corrected fake-endpoint echo and the scope of fault injection.

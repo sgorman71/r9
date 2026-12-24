@@ -1,8 +1,10 @@
 # FiiO R9 · Android 13 and 14 feasibility
 
-**Checkpoint R9-03 · Offline prototype passes. Hold device trials.**
+**Checkpoint R9-04 · Original client and stub passed offline stream tests. Hold device trials.**
 
-[HIDL prototype and evidence](HIDL_PROTOTYPE.md) · Nine host tests, ten direct mixer cases and four emulated Device-to-HAL calls passed. Next validate embedded stream data and callback handling. Check in regularly to GitHub as each milestone is verified.
+[Stream reconstruction](OPEN_STREAM.md) · 16 firmware tests and nine earlier host tests pass. The Android 12 client and service exchange typed requests and replies with simulated transport and audio endpoint. Next compare a target Android 14 client.
+
+[HIDL prototype and evidence](HIDL_PROTOTYPE.md) · Nine host tests, ten direct mixer cases and four emulated Device-to-HAL calls passed. Check in regularly to GitHub as each milestone is verified.
 
 [PCM packing verified in emulation](PCM_PACKING.md). The float path retained every normalized 24-bit value at the write boundary. Downstream handling remains open.
 

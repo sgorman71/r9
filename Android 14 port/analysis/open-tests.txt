@@ -2,17 +2,20 @@ test_assertion_boundary (__main__.Firmware.test_assertion_boundary) ... ok
 test_client_writes (__main__.Firmware.test_client_writes) ... ok
 test_config_offsets (__main__.Firmware.test_config_offsets) ... ok
 test_cross_arch (__main__.Firmware.test_cross_arch) ... ok
+test_empty_completion (__main__.Firmware.test_empty_completion) ... ok
 test_hal_results (__main__.Firmware.test_hal_results) ... ok
 test_incomplete_buffers (__main__.Firmware.test_incomplete_buffers) ... ok
 test_inconsistent_result (__main__.Firmware.test_inconsistent_result) ... ok
 test_missing_duplicate (__main__.Firmware.test_missing_duplicate) ... ok
+test_null_exception (__main__.Firmware.test_null_exception) ... ok
 test_reply_reads (__main__.Firmware.test_reply_reads) ... ok
 test_reply_writes (__main__.Firmware.test_reply_writes) ... ok
 test_service_reads (__main__.Firmware.test_service_reads) ... ok
+test_status_write (__main__.Firmware.test_status_write) ... ok
 test_string_terminator (__main__.Firmware.test_string_terminator) ... ok
 test_transport_exception (__main__.Firmware.test_transport_exception) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.777s
+Ran 16 tests in 0.974s
 
 OK
