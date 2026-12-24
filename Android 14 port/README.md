@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. Next check whether policy selection and the DSP frontend accept the highest rates and period sizes. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. Next trace backend route and clock constraints, including any later app-type rate overrides. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -775,6 +775,73 @@ For a 705600 Hz request, both 705600 and 768000 clear the high-rate comparison b
 - Kernel snd_pcm_hw_rule_rate at 0xdbd9c8 uses 19 known rates at 0x15f0198. Bits 15 and 16 represent 705600 and 768000. Both survive the regular playback mask 0x7fffe.
 
 Regular playback allows 1–8 channels, periods of 128–122880 bytes, 2–8 periods and a buffer up to 983040 bytes. Additional calls at +0x22000–0x22074 require integer period count, playback buffer of at least 256 bytes and 32-byte steps for period and buffer. These are host limits. A successful allocation, backend activation and DSP response are separate requirements.
+
+### 12.3 DSP request and boundary tests
+
+**Both rates can be represented and requested on the regular stereo PCM path. Successful negotiation with the DSP remains unconfirmed.** The result assumes the local MultiMedia1 route from section 12.2, a matching mixer and HAL configuration, no conversion or clock doubling, and the initial two-period template.
+
+**Opening vs selecting.** PolicyAudioPort::pickAudioProfile calls pickSamplingRate at 0xe032c. On its non-direct maximum-selection path, 0xdf2dc–0xdf2e8 sets a limit of 768000 or unsigned maximum depending on port type. The loop at 0xdf308–0xdf320 retains the largest eligible rate. Applied to each fixed deep-buffer list from section 10.1, either limit yields 768000. For 705600 to remain native, an output must already match or be reconfigured. A 768000 mixer would still be a mismatch. The picker alone does not establish the live mixer rate.
+
+| Rate in Hz | Stereo PCM bits | Initial frames per period | Bytes per period | Two-period buffer bytes |
+|---:|---:|---:|---:|---:|
+| 705600 | 16 | 14112 | 56448 | 112896 |
+| 705600 | 32 | 14112 | 112896 | 225792 |
+| 768000 | 16 | 15360 | 61440 | 122880 |
+| 768000 | 32 | 15360 | 122880 | 245760 |
+
+All four pass the extracted masks, rate lists, ranges and alignment tests. At 768000 Hz stereo 32-bit, the period reaches the exact limit. Even four extra frames (32 bytes, still aligned) exceed it. Eight periods at that size reach the buffer maximum. These calculations cover the initial setup. The HAL can change period size later at 0x99f90.
+
+**Request path.** In audio_platform.ko, hw_params at +0x22774 divides buffer bytes by period bytes and calls q6asm_audio_client_buf_alloc_contiguous at +0x2277c. The allocator in audio_q6.ko checks the product against signed 32-bit capacity at +0x18ab0–0x18ac0 before page rounding. All four products fit. Allocation and physical stream registration at platform +0x22cb0 must succeed.
+
+On the uncompressed prepare branch, the API version query at +0x22cec selects v5 for version 2 or above and v4 otherwise. The rate and channel count load at +0x22cf8 feeds the calls at +0x22d24 and +0x22d44. In audio_q6.ko, v5 saves the rate in w26 at +0x1e958 and stores all 32 bits at +0x1e9cc before apr_send_pkt at +0x1ea20. The v4 equivalents are +0x1e70c, +0x1e764 and +0x1e7b4. The send and wait paths can fail. The platform checks for a negative return at +0x22d48.
+
+The next evidence needed is the actual selected output, final PCM parameters, DSP acknowledgement and measured clock on the matching stock build. No playback or device changes were performed. Android 14 compatibility remains blocked by section 7.6.
+
+<details>
+<summary>Reproduce the stereo frontend checks and negative controls</summary>
+
+Continue the section 11.3 Python session with audio_platform.ko and audio_q6.ko from the same vendor/lib/modules directory. Keep assertions enabled. This checks the stock files and models host constraints without loading either module.
+
+```python
+platform=read('audio_platform.ko','e8b907042264ab554fb51c33e4c3ff8c5a3133bfea4380c304fe0768943903bc')
+q6=read('audio_q6.ko','5b1c66036bccd179da87ff37e9b5291b0d46f6f1d7cfb3ce56272fda7fb3cc86')
+def fields(b,p,fmt):return struct.unpack_from('<'+fmt,b,p)
+data12=0x10cc98
+cpu=fields(platform,data12+0x1980,'Q5I')
+hw=fields(platform,0x35e40+0xbbd0,'I4xQ5I4x3Q2I')
+_,formats,mask,low,high,cmin,cmax,bufmax,pmin,pmax,nmin,nmax=hw
+known=fields(kernel,0x15f0198,'19I')
+lists=[fields(platform,data12+p,'19I') for p in (0xace0,0x1afb8)]
+assert all(fields(platform,data12+p+8,'II')==(19,0) for p in (0xacd0,0x1afa8))
+assert fields(hal,0xb1b2c-0x3000,'i')==(0,)
+count=fields(hal,0xb1218-0x3000+12,'I')[0]
+assert count==2
+def fits(r,width,frames,n):
+    size=frames*2*(width//8)
+    fmt={16:2,32:10}[width]
+    return (r in known and all(r in values for values in lists)
+            and bool(cpu[1]&mask&(1<<known.index(r)))
+            and bool(cpu[0]&formats&(1<<fmt))
+            and max(cpu[2],low)<=r<=min(cpu[3],high)
+            and max(cpu[4],cmin)<=2<=min(cpu[5],cmax)
+            and pmin<=size<=pmax and size%32==0
+            and nmin<=n<=nmax and 256<=size*n<=bufmax)
+for r,frames in [(705600,14112),(768000,15360)]:
+    assert known.index(r) in (15,16)
+    for width in (16,32):
+        assert fits(r,width,frames,count)
+        assert not fits(r,width,frames,1)
+        print(r,width,frames,frames*width//4,frames*width//4*count)
+assert fits(768000,32,15360,8)
+assert not fits(768000,32,15364,2)
+assert not fits(768000,32,15361,2)
+assert not fits(768001,32,15360,2)
+for pc,offset in [(0x1e764,68),(0x1e9cc,76)]:
+    insn=fields(q6,0x7c+pc,'I')[0]
+    assert insn==0xb9000000|((offset//4)<<10)|(31<<5)|26
+```
+
+</details>
 
 ## Data appendix
 
