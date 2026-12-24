@@ -1186,7 +1186,7 @@ The recording process occupies Binder handle zero directly in this private guest
 
 ### 16.2 Offline replay
 
-Use a fresh directory outside Git on Debian 13 x86-64 with Bash, Python 3, coreutils, findutils, dpkg-deb, xz, Linux UAPI headers, libLLVM19 and the distribution runtime libraries. The [package list](../scripts/audio-guest/packages.sha256) records SHA-256 and Debian archive paths for the additional tools and kernel. Supply the original .deb basenames in a flat cache. Package hashes were checked against signed Debian trixie indexes. Use the section 7.1 Google image extracted with system/lib, system/lib64 and system/system_ext/apex under its root. The [runtime list](../scripts/audio-guest/runtime.sha256) pins all 30 guest files including the section 17 libraries. Keep all extracted files outside the checkout.
+Use a fresh directory outside Git on Debian 13 x86-64 with Bash, Python 3, coreutils, findutils, dpkg-deb, xz, Linux UAPI headers, libLLVM19 and the distribution runtime libraries. The [package list](../scripts/audio-guest/packages.sha256) records SHA-256 and Debian archive paths for the additional tools and kernel. Supply the original .deb basenames in a flat cache. Package hashes were checked against signed Debian trixie indexes. Use the section 7.1 Google image extracted with system/lib, system/lib64 and system/system_ext/apex under its root. The [runtime list](../scripts/audio-guest/runtime.sha256) pins all 36 guest files including the section 17 and 18 libraries. Keep all extracted files outside the checkout.
 
 ```bash
 guest=/absolute/path/to/r9/scripts/audio-guest
@@ -1239,6 +1239,37 @@ The [binding builder](../scripts/audio-guest/bindings.py) verifies the section 7
 The client uses build-specific C++ ABI declarations and pins its top-level references until guest exit. This tests generated methods against a small registry and mock service. It does not establish compatibility with production hwservicemanager, VINTF, SELinux, the Android linker namespaces or the vendor HAL. The section 16 linker warning is still present. Stream close does not establish reference cleanup, queue operation or playback.
 
 **Next decision.** Keep physical testing on hold. Check the full Android 14 framework and vendor VINTF manifests and matrices, including the declared audio instance and other mandatory HALs. Resolve platform blockers before investing in audio data transfer or a production adapter.
+
+## 18. Framework and vendor VINTF compatibility
+
+**The pinned Google Android 14 framework and R9 Android 12 vendor descriptors pass in both directions.** No additional mandatory HAL mismatch surfaced. The build must include the system_ext VNDK 31 declaration. The section 17 audio mismatch remains possible even with a VINTF pass.
+
+### 18.1 Guest matrix tests
+
+The [guest probe](../scripts/audio-guest/vintf.cpp) calls the Google image's ARM64 libvintf.so. It loads both manifests and both matrices through VintfObject, checks each manifest against the opposite matrix with HalManifest::checkCompatibility, then runs VintfObject::checkCompatibility. The [staging script](../scripts/audio-guest/vintf.py) pins the XML trees by file count and SHA-256 over sorted relative paths and file hashes. The candidate used 20 vendor, 16 Google system and one Google system_ext XML files. No separate product or vendor/odm VINTF XML appeared in the inspected images. The stock comparison uses 12 stock system XML files and one stock system_ext file with the same Android 14 checker.
+
+| Profile | Input change | Device vs framework | Framework vs device | Combined return |
+|---|---|---|---|---|
+| stock | R9 Android 12 descriptors throughout | Pass | Pass | 0 |
+| gsi | Google system and bundled system_ext with R9 vendor | Pass | Pass | 0 |
+| mixed | Google system with stock system_ext XML | Pass | Pass | 0 |
+| kernel | Google candidate with stock kernel facts added | Pass | Pass | 0 |
+| no-ext | Omit system_ext XML | Pass | Fail, VNDK 31 absent | 1 |
+| missing-hal | Remove Google allocator fragment | Pass | Fail, IAllocator/ashmem absent | 1 |
+| bad-policy | Change vendor policy version to 99.0 | Fail, unsupported version | Pass | 1 |
+| bad-kernel | Limit Binder devices to binder alone | Fail, missing hwbinder and vndbinder | Pass | 1 |
+
+The last four rows are deliberate negative controls on temporary guest copies. All eight tests produced their expected results. Both system_ext variants declare VNDK 31. Only the XML was swapped in the mixed test. This gives no assurance about using stock system_ext binaries with Android 14.
+
+**Framework requirements.** The R9 manifest targets framework compatibility matrix (FCM) level 4. The Google image includes levels 4–8. All 61 HAL entries in its level 4 matrix are optional. The vendor SELinux policy version 31.0 is listed in compatibility_matrix.device.xml. This checks the version declaration only.
+
+**Vendor requirements.** The R9 device matrix requires VNDK 31, system SDK 29 and six HIDL instances. The Google framework supplies ISensorManager/default, IAllocator/ashmem, IServiceManager/default, IMapper/ashmem, ITokenManager/default and Wi-Fi IKeystore/default. The service manager's 1.2 declaration satisfies the requested 1.0 interface.
+
+### 18.2 Kernel requirements
+
+QEMU runs a Debian kernel. To check the R9 independently, the kernel profiles read the exact decompressed stock Image from section 8.4, extract the embedded IKCONFIG and place its settings and version 4.19.157 into a temporary device manifest. The library's kernel check is enabled with flag 4. RuntimeInfo is excluded so the guest cannot supply its own kernel or AVB measurements.
+
+The 4.19 branch at FCM 4 requires at least 4.19.42. A separate XML comparison matched all 227 settings from three applicable groups including the ARM64 conditions. Removing the two additional Binder device names from the synthetic manifest triggered the expected failure in libvintf. Keep the declared target level for upgrade planning. Raising the target would change the requirements. For example, the level 5 4.19 rules require CONFIG_DEBUG_FS=n while the R9 has y, and level 6 requires at least 4.19.191 for that kernel family.
 
 ## Data appendix
 
