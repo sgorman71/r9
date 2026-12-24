@@ -24,8 +24,29 @@ build() {
         -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker"$2" \
         "$src/probe.c" "$root/system/lib$2/libhidlbase.so" "$root/apex/com.android.runtime/lib$2/bionic/libc.so" -o "$root/$3"
 }
-build aarch64 64 client
-build armv7a '' server
+case ${1:-baseline} in
+baseline)
+    build aarch64 64 client
+    build armv7a '' server ;;
+bindings)
+    lib=$root/system/lib64
+    name=android.hardware.audio@6.0.so
+    python3 "$src/bindings.py" "$lib/$name" "$work/$name"
+    mv "$work/$name" "$lib/$name"
+    for role in registry factory; do
+        "${cc[@]}" --target=armv7a-linux-android34 -fPIE -pie -D"BUILD_${role^^}" \
+            -isystem /usr/include -isystem /usr/include/x86_64-linux-gnu \
+            -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker \
+            "$src/registry.c" "$root/system/lib/libhidlbase.so" "$root/apex/com.android.runtime/lib/bionic/libc.so" -o "$root/$role"
+    done
+    clang-19 --target=aarch64-linux-gnu -std=c++17 -nostdinc++ -fno-exceptions -fno-rtti \
+        -Wall -Wextra -Werror -O2 -fPIE -isystem tools/usr/lib/llvm-19/include/c++/v1 \
+        -isystem tools/usr/aarch64-linux-gnu/include -c "$src/client.cpp" -o "$work/client.o"
+    "${cc[@]}" --target=aarch64-linux-android34 -pie -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64 \
+        "$work/client.o" "$lib/$name" "$lib/libhidlbase.so" "$lib/libc++.so" \
+        "$root/apex/com.android.runtime/lib64/bionic/libc.so" -o "$root/client" ;;
+*) exit 2 ;;
+esac
 (cd "$root"; find . -print0 | cpio --null -o -H newc --quiet) > "$work/initrd"
 timeout 90 qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a57 -m 512M \
     -nodefaults -nic none -display none -monitor none -serial stdio -no-reboot \
