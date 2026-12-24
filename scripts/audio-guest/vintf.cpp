@@ -20,9 +20,11 @@ extern "C" void _start() {
     if (dm.object && fm.object && dc.object && fc.object) {
         std::string forward,reverse,error;
         // Exclude RuntimeInfo. The guest kernel is unrelated to the R9 kernel.
-        bool a=matches(dm.object,fc.object,&forward,0);
-        bool b=matches(fm.object,dc.object,&reverse,0);
-        int rc=check(obj,&error,0);
+        // Flag bit 2 enables the manifest kernel test when a version is present.
+        constexpr unsigned kernel=4;
+        bool a=matches(dm.object,fc.object,&forward,kernel);
+        bool b=matches(fm.object,dc.object,&reverse,kernel);
+        int rc=check(obj,&error,kernel);
         dprintf(1,"device vs framework %d %s\nframework vs device %d %s\ncombined %d %s\n",
                 a,forward.c_str(),b,reverse.c_str(),rc,error.c_str());
         dprintf(1,"VINTF result %d %d %d\n",a,b,rc);

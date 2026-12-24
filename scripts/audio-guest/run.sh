@@ -67,6 +67,7 @@ if [[ ${1:-} == vintf ]]; then
         no-ext) expected='1 0 1'; grep -q 'Vndk version 31' "$work/log" ;;
         missing-hal) expected='1 0 1'; grep -q 'IAllocator/ashmem' "$work/log" ;;
         bad-policy) expected='0 1 1'; grep -q 'Sepolicy version 99.0' "$work/log" ;;
+        bad-kernel) expected='0 1 1'; grep -q 'CONFIG_ANDROID_BINDER_DEVICES' "$work/log" ;;
         *) expected='1 1 0' ;;
     esac
     grep -qx "VINTF result $expected" <(tr -d '\r' < "$work/log")
