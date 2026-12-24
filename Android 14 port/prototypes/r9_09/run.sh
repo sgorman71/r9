@@ -7,6 +7,8 @@ ln -s "$p/Image" "$p/src" "$w/"
 cp -a "$p/guest" "$w/"
 cp -a "$p/extras/." "$w/guest/"
 cp model.so "$w/guest/trace.so"
+if [[ ${MODE:-full} != cvd ]];then cp client "$w/guest/client";fi
+if [[ ${MODE:-full} == isolated ]];then sed -i "s/^vendor.audio.feature.spkr_prot.enable=true/vendor.audio.feature.spkr_prot.enable=false/" "$w/guest/audio.props";fi
 cd "$w"
 echo '2930e9c2988c41cd84912fd413c3274b30f1398c6086f0104a5dcd3ebe0914b1  guest/vendor/lib/libacdbloader.so
 cfd5fb10824485e06bb1cf9d2d890741c8b57670809478be7ab3e2d0b2e60e78  guest/vendor/lib/hw/audio.primary.sdm660.so'|sha256sum -c -

@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 // Only the disposable R9-09 guest loads this adapter. Keep the real tinyalsa.
 #include <dlfcn.h>
 #include <errno.h>
@@ -84,6 +85,9 @@ int ioctl(int fd, int request, ...) {
   ssize_t n = readlink(path, target, sizeof(target) - 1);
   if (n > 0) {
     target[n] = 0;
+    extern int calibration(unsigned, const void *);
+    if (!strcmp(target, "/dev/msm_audio_cal"))
+      return calibration(request, arg);
     if (!strcmp(target, "/dev/snd/controlC0"))
       return ctl(request, arg);
   }
@@ -98,4 +102,14 @@ FILE *fopen(const char *path, const char *mode) {
     return next("/platform", mode);
   }
   return next(path, mode);
+}
+#include <pthread.h>
+int pthread_join(pthread_t t, void **out) {
+  int (*real)(pthread_t, void **) = dlsym(RTLD_NEXT, "pthread_join");
+  Dl_info d = {0};
+  void *a = __builtin_return_address(0);
+  if (dladdr(a, &d))
+    printf("MODEL join valid_id=%d caller=%s+%#x\n", !!t, d.dli_fname,
+           (unsigned)((char *)a - (char *)d.dli_fbase));
+  return real(t, out);
 }

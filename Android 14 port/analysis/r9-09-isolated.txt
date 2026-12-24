@@ -1,0 +1,25 @@
+[    1.884285][   T55] BEGIN cycle 1
+[    3.093218][   T54] MODEL allocate type=50 index=0 capacity=4096 live=26
+[    3.097178][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    3.099354][   T54] LOG 3 msm8974_platform ACDB initialized
+[    3.402676][   T55] initCheck Result=0
+[    3.451746][   T54] MODEL release type=50 index=0 live=0
+[    3.465731][   T55] device close Result=0
+[    3.719704][   T55] END cycle 1
+[    3.720024][   T55] BEGIN cycle 2
+[    4.470338][   T54] MODEL allocate type=50 index=0 capacity=4096 live=26
+[    4.477082][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    4.480944][   T54] LOG 3 msm8974_platform ACDB initialized
+[    4.586723][   T55] initCheck Result=0
+[    4.631452][   T54] MODEL release type=50 index=0 live=0
+[    4.639779][   T55] device close Result=0
+[    4.891923][   T55] END cycle 2
+[    4.892503][   T55] BEGIN cycle 3
+[    5.722369][   T54] MODEL allocate type=50 index=0 capacity=4096 live=26
+[    5.725382][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    5.727374][   T54] LOG 3 msm8974_platform ACDB initialized
+[    5.830546][   T55] initCheck Result=0
+[    5.873413][   T54] MODEL release type=50 index=0 live=0
+[    5.877895][   T55] device close Result=0
+[    6.129754][   T55] END cycle 3
+[    6.892309][    T1] finished client=0 host=15
