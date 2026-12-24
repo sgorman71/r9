@@ -92,6 +92,14 @@ A static match does not validate linker namespace access, dynamic loading, C++ o
 4. On a separately approved trial, verify mute, volume direction, gain, output selection and startup level with measurement equipment or a suitable test load before listening. Compare sample-rate switching, channel balance, routing, USB DAC, HDMI/ARC, optical/coaxial, Bluetooth and EQ against Android 12. Check bit-perfect behavior separately. Test RGB only after device and build checks are deliberately updated for the experimental image.
 5. Stop if the R9 cannot reliably return to B, has unexpected gain or output changes, or needs unsupported proprietary components for essential use. If it passes, scope a device-specific AOSP build and separate licensing review before discussing distribution.
 
+## 7. Offline follow-up tests
+
+### 7.1 Input and baseline checks
+
+Tested from repository revision `ece76c6`. Fresh downloads matched both pinned SHA-256 values. The [FiiO beta ZIP](https://fiio-test.fiio.net/R9-A12beta-20241105.zip) matched `c99afd1758cb18f042b32329d5d80162d7d1646317f37b29d9a18594b234f10a` from [the installer](../scripts/install.sh). Reconstructed system, vendor, product and system_ext each matched its OTA payload partition digest. The section 2 Google ZIP matched `e291b838f9e2786eb44c952ca25469745c8085cf91611397d7f620136b48c086`. Its ext4 system image identified itself as UQ1A.231205.015 and contained the 31.0 SELinux mapping, VNDK 31 and both bitnesses of libaudiohal@6.0.
+
+Recounted all 2,394 direct imports against the 12 component summaries and all 728 unmatched references against the 11 scenarios. Counts agreed by component and consumer build. The expanded vendor table totals 31 binaries, 294 edges and 2,764 imports with zero recorded misses. This checks the consistency of the six tables. It does not rerun the prior linker simulation or establish Binder compatibility.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
