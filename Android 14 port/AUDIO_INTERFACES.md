@@ -35,3 +35,7 @@ See [the complete openOutputStream request and callback map](OPEN_STREAM.md). Us
 ## R9-06 · Android 14 kernel transport
 
 The [platform transport table](R9_06.md#platform-implementation) records R9 IDevice 17, IStreamOut 30 and inherited IStream 16 and 26. The synthetic service and client exchanged actual embedded buffers, strong references and kernel-transferred native handles. Test diagnostic 9006 is private and has no FiiO meaning.
+
+## R9-07 · Mixed-architecture guest
+
+The original R9 IDevicesFactory 2 returned a primary device. IDevice 17 opened a stream, IStreamOut 30 returned three queue handles and IStream 16 and 26 controlled standby and close. Validate the 64-bit frameCount at AudioConfig offset 80 against UINT32_MAX before IPC. See [narrowing evidence](R9_07.md#frame-count-conversion). The ARM32 C device open callback is at offset 108 and the stream write callback at 64.

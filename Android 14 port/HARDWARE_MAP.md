@@ -30,3 +30,7 @@ No hardware measurements. The mock handle is a synthetic memory identity. No phy
 ## R9-06 · Android 14 kernel transport
 
 The QEMU guest exposes no R9 DAC, DSP, amplifier or physical routes. Its ashmem and hwbinder devices are test infrastructure. Standby results describe the synthetic sink only.
+
+## R9-07 · Mixed-architecture guest
+
+The factory loaded audio.primary.default.so from the guest vendor module path. This is the test sink. Its numeric float32 data ends before R9-specific conversion, tinyalsa and the DSP. The selected 44.1 and 96 kHz configurations do not establish clock switching.

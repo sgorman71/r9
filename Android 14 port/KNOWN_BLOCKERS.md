@@ -29,3 +29,7 @@ Selected stream serialization and PCM transfer pass offline. Real handle ownersh
 ## R9-06 · Android 14 kernel transport
 
 Real hwbinder and FMQ transfer passed between x86-64 processes. Cross-ABI execution with FiiO code, vendor namespaces, policy, real stream state transitions and same-client reconnection are outstanding. The stable service socket observed on first allocation is documented in [R9-06](R9_06.md#stress-and-lifecycle-results).
+
+## R9-07 · Mixed-architecture guest
+
+The ARM64-to-ARM32 stream path now passes through the actual factory and implementation with a synthetic HAL. An oversized frame count narrows at the legacy boundary. The test guard covers it locally. Production client integration, real primary HAL loading, hardware resources, gain safety and recovery are outstanding. Only standby was overlapped with a write. Close during active I/O is untested.

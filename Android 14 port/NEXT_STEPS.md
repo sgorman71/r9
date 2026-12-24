@@ -1,4 +1,10 @@
-# R9-07 · Mixed architecture and vendor integration
+# R9-08 · Primary HAL dependency and startup assessment
+
+1. Inventory the pinned audio.primary.sdm660.so, its transitive dependencies, dynamic module requests, mixer and card discovery, required properties, service calls and DSP endpoints. Separate missing platform dependencies from missing physical hardware.
+2. Keep the [R9-07 factory suite](R9_07.md) as a regression gate. In an isolated guest try loading the real primary module with no hardware attached and capture the first failing boundary. Document each substitute and avoid inferring physical readiness from simulated responses.
+3. Track normal hwservicemanager registration, VINTF, SELinux, production namespaces and AudioFlinger integration separately. Verify mute and gain order and recovery before any physical test. Check in each verified increment.
+
+## R9-07 plan · Factory and streams exercised, production discovery and close races still open
 
 1. Inventory the exact ARM32 service dependencies, VNDK namespace, factory and primary-device methods needed to reach the original R9 stream stub from an ARM64 Android 14 guest. Check that the guest kernel supports 32-bit processes and Binder compatibility.
 2. Reuse the [R9-06](R9_06.md) fixtures, isolating the R9 method order. Compare actual Parcel fixups and descriptors across the architecture boundary with the R9-04 and R9-05 evidence. Keep the sink synthetic and report any substitute libraries. Stop on a wire mismatch or unresolved dependency.

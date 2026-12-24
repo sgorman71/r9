@@ -25,3 +25,7 @@ The ARM64 beta proxy connects through simulated Parcel operations to the ARM32 o
 ## R9-06 · Android 14 kernel transport
 
 The [minimal guest](R9_06.md) provides a real kernel boundary and native Android platform libraries for regression tests. A local BHwBinder service owns the context object. Each returned stream owns synchronized queues and a writer thread. Continue isolating the R9 method numbering from stock proxies.
+
+## R9-07 · Mixed-architecture guest
+
+[Final guest architecture](R9_07.md#final-factory-run) pairs Android 14 ARM64 platform libraries with the beta ARM32 runtime. The guest host installs the original factory as its isolated hwbinder context object. The factory opens a separately built primary HAL test module. Actual service-manager registration and vendor namespace rules remain untested.

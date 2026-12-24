@@ -1,8 +1,10 @@
 # FiiO R9 · Android 13 and 14 feasibility
 
-**Checkpoint R9-06 · Real Android 14 hwbinder and FMQ passed with a synthetic service. Hold physical trials.**
+**Checkpoint R9-07 · ARM64 Android 14 client passed the ARM32 FiiO factory and stream tests with a synthetic primary HAL. Hold physical trials.**
 
-[Platform transport results](R9_06.md) · Two processes exchanged R9-shaped requests on an Android 14 x86-64 guest kernel. Fifty streams completed 5,000 writes with stable descriptor counts after initialization. Two additional service exits returned DEAD_OBJECT. The largest remaining transport gap is connecting the target client to the original ARM32 implementation.
+[Final mixed-architecture test](R9_07.md#final-factory-run) · The original factory opened the test HAL. The client completed 2,100 writes across 21 stream lifetimes, including a restart of the service with the same client. Two oversized fixtures exposed frame-count narrowing. The prototype now rejects unrepresentable counts. The real primary HAL, system policy and hardware paths remain open.
+
+[Platform transport results](R9_06.md) · Two processes exchanged R9-shaped requests on an Android 14 x86-64 guest kernel. Fifty streams completed 5,000 writes with stable descriptor counts after initialization. Two additional service exits returned DEAD_OBJECT.
 
 [Client, FMQ and PCM evidence](R9_05.md) · Five beta request comparisons matched. The original writer transferred 8,192 stereo frames unchanged. A staged HAL conversion preserved all tested 24-bit values. Nine transport, 16 firmware and nine host tests passed.
 

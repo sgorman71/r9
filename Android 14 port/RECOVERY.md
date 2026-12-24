@@ -21,3 +21,7 @@ All R9-05 execution used copied libraries in emulation. No partition, device set
 ## R9-06 · Android 14 kernel transport
 
 R9-06 boots a disposable Android emulator kernel and temporary RAM filesystem. No device partition or recovery configuration was touched. Do not deploy the test context manager on the R9.
+
+## R9-07 · Mixed-architecture guest
+
+The [reconnect test](R9_07.md#same-client-recovery) proves same-client recovery from a controlled guest service exit. This gives no evidence of failed-boot recovery on the R9. All ARM execution took place in QEMU with an ephemeral filesystem and no physical device access.

@@ -67,3 +67,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-06 · Android 14 kernel transport
 
 [R9-06 report](R9_06.md) · [Serial results](analysis/r9-06-stress.txt) · [Descriptor diagnosis](analysis/r9-06-descriptors.txt). Two trials passed. Each completed 25 normal stream lifetimes, 2,500 writes, 25 short returns and 25 standby/resume transitions. A further service exit per trial verified timeout, DEAD_OBJECT and client cleanup. The initial cold descriptor comparison failed. One service socket appeared during first allocation. After an explicit local allocation and destruction the client and service returned to their respective baselines on every close.
+
+## R9-07 · Mixed-architecture guest
+
+[Final factory log](analysis/r9-07-factory.txt) · [Build evidence](analysis/r9-07-build.txt) · [Reproduction](R9_07.md#reproduce). The same client survived a controlled host exit. The final run accepted 4,498,200 bytes in 2,100 writes, including 21 partial returns followed by suffix retries. The interrupted write is excluded. All 21 lifetimes included standby, resumed writes, close and duplicate-close rejection. Two out-of-range frame counts narrowed to 16 and were separately retested at 512. Clean rebuild and repeated guest runs passed. The factory test supersedes the direct Device bootstrap for regression testing.

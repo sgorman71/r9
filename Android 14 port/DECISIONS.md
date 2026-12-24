@@ -25,3 +25,7 @@ Keep the original writer and HAL as reuse candidates. Use the independent client
 ## R9-06 · Android 14 kernel transport
 
 Retain the Android 14 transport and FiiO driver reuse plan. The x86-64 guest demonstrates real Binder and queue mechanics with an instrumented endpoint. Defer production compatibility conclusions until the ARM64 client and original ARM32 code run together.
+
+## R9-07 · Mixed-architecture guest
+
+Continue evaluating the original FiiO HIDL implementation and writer. Retain the R9-specific client order and frame-count guard. The pinned C++ constructor bootstrap is test-only. Focus the next dependency check on the actual primary module. Continue checking in each verified milestone.
