@@ -75,21 +75,40 @@ class Android34:
         v.reg_write(UC_ARM64_REG_X0, 0)
         v.reg_write(UC_ARM64_REG_PC, v.reg_read(UC_ARM64_REG_LR))
 
-    def open(self, rate=44100, bus="", submix="", tracks=(), flags=0, **kwargs):
+    def open(
+        self,
+        rate=44100,
+        bus="",
+        submix="",
+        tracks=(),
+        flags=0,
+        *,
+        handle=1,
+        device=2,
+        address=bytes(8),
+        config=None,
+        **kwargs
+    ):
         v = self.vm
+        if getattr(self, "queues", None):
+            raise ValueError("use a new client for another prepared stream")
         self.stream = 0
         self.order = (
             "token handle device bus submix config flags metadata tracks".split()
         )
         v.mem_write(REQ, bytes(160))
-        v.mem_write(REQ, struct.pack("<iiI", 1, flags, 2))
+        v.mem_write(REQ, struct.pack("<iiI8s", handle, flags, device, address))
         for pos, ptr, text in [(24, BUS, bus), (40, SUB, submix)]:
             data = text.encode()
             if len(data) > 4095 or b"\0" in data:
                 raise ValueError("address")
             v.mem_write(ptr, data + b"\0")
             v.mem_write(REQ + pos, struct.pack("<QI", ptr, len(data)))
-        v.mem_write(REQ + 56, struct.pack("<III", rate, 3, 5))
+        if config is not None and len(config) != 88:
+            raise ValueError("config")
+        v.mem_write(
+            REQ + 56, config if config is not None else struct.pack("<III", rate, 3, 5)
+        )
         if len(tracks) > 4096:
             raise ValueError("track count")
         for i, t in enumerate(tracks):

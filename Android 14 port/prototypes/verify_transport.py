@@ -17,6 +17,39 @@ class Transport(unittest.TestCase):
         prepare(a, size, 8)
         return Writer(a)
 
+    def test_beta_parity(self):
+        from verify_open import FIX, STRINGS
+        from open_stream import Open, Address
+        from fiio_client import Client
+
+        for msg in (
+            Open(),
+            FIX,
+            STRINGS,
+            Open(device=Address(bus="bus")),
+            Open(device=Address(submix="0"), tracks=((1, 2, 1.0),)),
+        ):
+            a = Android34()
+            d = msg.device
+            self.assertEqual(
+                a.open(
+                    handle=msg.handle,
+                    device=d.device,
+                    address=d.union,
+                    bus=d.bus,
+                    submix=d.submix,
+                    tracks=msg.tracks,
+                    flags=msg.flags,
+                    config=msg.config.pack(),
+                ),
+                0,
+            )
+            beta = Client(msg)
+            self.assertEqual(beta.checked_open(), (0, True, msg.config))
+            self.assertEqual(a.ops, beta.ops)
+            self.assertEqual(a.device.calls, beta.server.calls)
+            self.assertEqual(a.device.reply, beta.server.reply)
+
     def test_prepare(self):
         a = self.opened()
         self.assertIsNone(prepare(a, 64, 0))

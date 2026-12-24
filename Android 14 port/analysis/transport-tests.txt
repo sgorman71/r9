@@ -1,4 +1,5 @@
 test_backpressure (__main__.Transport.test_backpressure) ... ok
+test_beta_parity (__main__.Transport.test_beta_parity) ... ok
 test_descriptors (__main__.Transport.test_descriptors) ... ok
 test_pcm (__main__.Transport.test_pcm) ... ok
 test_prepare (__main__.Transport.test_prepare) ... ok
@@ -8,7 +9,7 @@ test_short_and_failed_write (__main__.Transport.test_short_and_failed_write) ...
 test_wrong_reply (__main__.Transport.test_wrong_reply) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 0.675s
+Ran 9 tests in 0.999s
 
 OK
 44100 Hz 4096 stereo frames verified

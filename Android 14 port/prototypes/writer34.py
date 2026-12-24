@@ -13,9 +13,8 @@ THREAD, STOPFLAG, STREAM, BUFFER = 0x100000, 0x101000, 0x102000, 0x110000
 PCM, REPORT = 0x160000, 0x180000
 
 
-class Writer:
-    def __init__(self, client):
-        self.client = client
+class Implementation:
+    def __init__(self):
         self.vm = v = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_ARM)
         v.ctl_set_cpu_model(UC_CPU_ARM_MAX)
         v.mem_map(0, 0x200000)
@@ -30,6 +29,13 @@ class Writer:
         self.r, self.w = v.reg_read, v.reg_write
         self.w(UC_ARM_REG_C1_C0_2, 0xF00000)
         self.w(UC_ARM_REG_FPEXC, 0x40000000)
+
+
+class Writer(Implementation):
+    def __init__(self, client):
+        self.client = client
+        super().__init__()
+        v = self.vm
         self.pages = []
         self.captured = []
         self.write_result = None
