@@ -1,0 +1,15 @@
+test_backpressure (__main__.Transport.test_backpressure) ... ok
+test_descriptors (__main__.Transport.test_descriptors) ... ok
+test_pcm (__main__.Transport.test_pcm) ... ok
+test_prepare (__main__.Transport.test_prepare) ... ok
+test_prepare_errors (__main__.Transport.test_prepare_errors) ... ok
+test_queries (__main__.Transport.test_queries) ... ok
+test_short_and_failed_write (__main__.Transport.test_short_and_failed_write) ... ok
+test_wrong_reply (__main__.Transport.test_wrong_reply) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.675s
+
+OK
+44100 Hz 4096 stereo frames verified
+96000 Hz 4096 stereo frames verified
