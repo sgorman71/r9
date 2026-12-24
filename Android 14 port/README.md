@@ -375,6 +375,16 @@ Both matching boot device trees specify fiio,re110_sw_decoder with gpio_down_key
 
 The driver sends EV_KEY press, sync, release and sync. Generic.kl and gpio-keys.kl agree on both codes. This establishes a key-based path. Actual device binding, clockwise direction and events per detent need observation. Neither code is a mute command.
 
+### 8.2 Android policy and volume index
+
+Decoded the stock services.jar switch tables and invoke instructions. These are possible paths through the firmware. Screen state, foreground app, media session and selected route determine which runs.
+
+- PhoneWindowManager (classes2.dex) can dispatch directly via IAudioService.handleVolumeKey at 0x1dab04. The display-off helper instead calls adjustSuggestedStreamVolume at 0x1dabc8 or 0x1dabf4. The queueing path also has MediaSessionLegacyHelper calls at 0x1d8f94 and 0x1d8fda. Remote sessions can handle volume separately.
+- AudioService (classes.dex) switches at 0x3bf0cc. Android key 24 selects +1 at 0x3bf192 and 25 selects −1 at 0x3bf164. Key 164 takes a separate mute branch. These are directions, not DAC steps. The suggested stream path can consult getActiveStreamType at 0x3bd7f2 and calls adjustStreamVolume at 0x3bd890.
+- The local adjustment path includes rescaleStep at 0x3bd094 and adjustIndex at 0x3bd2b0. VolumeStreamState.setIndex calls getValidIndex and stores the device-specific index at 0x3b5a6a. AudioHandler calls setDeviceVolume at 0x3b20d8, which calls applyDeviceVolume_syncVSS at 0x3c242e.
+- On the ordinary local branch at 0x3b620a the applied index is integer division of (stored index + 5) by 10. The muted branch at 0x3b6190 uses zero if mIsMuted or mIsMutedInternally is true. Absolute-volume and full-volume routes have separate branches. The stored index and applied value can differ.
+- At 0x3b6826–0x3b6856 only stream 3 reaches the DAC setter, with device mask d satisfying (d & 2), (d & 4), d = 0 or d = 8. The method then calls the standard stream setter. This proves neither that every turn changes the DAC nor that an applied zero guarantees analog silence.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
