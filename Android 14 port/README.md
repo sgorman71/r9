@@ -400,6 +400,47 @@ Static trace for the verified Android 12 files. Addresses are ELF virtual addres
 
 The stock AudioSystem path sets its return value to zero at 0x65b68 after dispatch. A successful Java call cannot confirm that the mixer changed. The two vendor files above have SHA-256 values `ae93a74175603e31aa1e44452ec5943ac159f25605476e1ffe4cfee3d9156e73` and `cfd5fb10824485e06bb1cf9d2d890741c8b57670809478be7ab3e2d0b2e60e78` respectively.
 
+### 8.4 DAC control and gain tables
+
+Kernel relocation entries at 0x1cff048–0x1cff0a8 link the DAC Playback Volume name at 0x1a55728 to the first es9038pro_dual_snd_controls entry and its put callback at 0xe046ec. That callback stores the mixer value at state offset 600 and calls es9038pro_dual_update_volume at 0xe04730. The gain control stores its selector at offset 632 and requests table selection at 0xe0487c. Hardware parameter setup also requests selection at 0xe053c4.
+
+The initial MAX_STREAM_VOLUME array in services.jar classes.dex (payload 0x3bbecc) gives music stream 3 a maximum of 120. Audio policy and persist.config.media_vol_steps can override it. The live maximum is unknown. All five stock tables contain 121 strictly decreasing values. In a host model of the ordinary local path, 1,201 stored values per table mapped to all 121 indices without reversing direction. These are **raw codes**, with no measured dB or loudness interpretation.
+
+| Gain selector and table suffix | Index 0 | 30 | 60 | 90 | 120 |
+|---|---:|---:|---:|---:|---:|
+| 0 · l | 255 | 129 | 88 | 58 | 28 |
+| 1 · m | 255 | 117 | 76 | 46 | 16 |
+| 2 · h | 255 | 97 | 64 | 34 | 4 |
+| 3 · sh | 255 | 100 | 70 | 40 | 10 |
+| 4 · uh | 255 | 94 | 64 | 34 | 4 |
+
+The driver applies a separate gain offset (all five offsets are zero in this image), caps at the first table value and can adjust channel balance around 20. Gain selectors 3 and 4 also affect GPIO control. Equal raw codes across gains do not establish equal output levels. Section 8.5 covers the output-mode exception.
+
+<details>
+<summary>Repeat the offline table check with Python 3 and the decompressed stock file named kernel</summary>
+
+```python
+from hashlib import sha256
+from pathlib import Path
+from struct import unpack_from
+
+image = Path("kernel").read_bytes()
+assert sha256(image).hexdigest() == "100109d9749238d43ffdffbaaa6a5d1c7fe646c8fb24a22d749a295ce6920920"
+targets = [0xe03470 + 4 * x for x in image[0x15fdb28:0x15fdb2d]]
+assert targets == [0xe03470, 0xe0352c, 0xe03538, 0xe03544, 0xe03550]
+assert unpack_from("<5i", image, 0x15fe4b0) == (0,) * 5
+for gain, start in enumerate((0x15fdb3c, 0x15fdd20, 0x15fdf04, 0x15fe0e8, 0x15fe2cc)):
+    table = unpack_from("<121i", image, start)
+    assert table[0] == 255 and table[-1] >= 0
+    assert all(a > b for a, b in zip(table, table[1:]))
+    curve = [table[(i + 5) // 10] for i in range(1201)]
+    assert len(set(curve)) == 121
+    assert all(a >= b for a, b in zip(curve, curve[1:]))
+    print(gain, table[::30])
+```
+
+</details>
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
