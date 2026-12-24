@@ -208,6 +208,17 @@ void _start(void) {
             destroy(&request);
             continue;
         }
+        if (endpoint==DEVICE && code==2) {
+            // Record the collision without interpreting a float as a DAC index.
+            CHECK(!strcmp(iface,"android.hardware.audio@6.0::IDevice"));
+            float value;
+            CHECK(!get_float(&request,&value) && value==0.375f && !available(&request));
+            CHECK(!put_int(&reply,3));
+            dprintf(1,"Control: volume reached R9 setMasterVolumeDac ID 2\n");
+            send_parcel(BC_REPLY,0,&reply);
+            destroy(&request);
+            continue;
+        }
         CHECK(!put_int(&reply,0)); // audio Result::OK
         if (endpoint==FACTORY_NODE) {
             CHECK(!strcmp(iface,FACTORY) && (code==1 || code==2));

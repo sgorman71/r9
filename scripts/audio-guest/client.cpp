@@ -73,14 +73,23 @@ static void devices(const Ref &remote) {
     Proxy f{};
     factory(&f,remote);
     int callbacks=0;
+    bool mismatch=false;
     auto first=open_device(&f,str("primary"),[&](int result,const Ref &dev) {
         CHECK(!result && dev.ptr);
         auto set=volume(dev.ptr,0.375f);
-        CHECK(!set.exception && !set.value);
-        stream(dev.ptr,false);
+        CHECK(!set.exception);
+        mismatch=set.value==3;
+        if (!mismatch) {
+            CHECK(!set.value);
+            stream(dev.ptr,false);
+        }
         ++callbacks;
     });
     CHECK(!first.exception && callbacks==1);
+    if (mismatch) {
+        dprintf(1,"Untranslated volume rejected by mock\n");
+        return;
+    }
     auto second=open_primary(&f,[&](int result,const Ref &dev) {
         CHECK(!result && dev.ptr);
         auto set=mute(dev.ptr,true);

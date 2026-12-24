@@ -28,11 +28,13 @@ case ${1:-baseline} in
 baseline)
     build aarch64 64 client
     build armv7a '' server ;;
-bindings)
+bindings|control)
     lib=$root/system/lib64
     name=android.hardware.audio@6.0.so
-    python3 "$src/bindings.py" "$lib/$name" "$work/$name"
-    mv "$work/$name" "$lib/$name"
+    if [[ $1 == bindings ]]; then
+        python3 "$src/bindings.py" "$lib/$name" "$work/$name"
+        mv "$work/$name" "$lib/$name"
+    fi
     for role in registry factory; do
         "${cc[@]}" --target=armv7a-linux-android34 -fPIE -pie -D"BUILD_${role^^}" \
             -isystem /usr/include -isystem /usr/include/x86_64-linux-gnu \
@@ -52,3 +54,10 @@ timeout 90 qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a57 -m 512M \
     -nodefaults -nic none -display none -monitor none -serial stdio -no-reboot \
     -kernel "$kernel" -initrd "$work/initrd" -append 'console=ttyAMA0 quiet panic=-1' | tee "$work/log"
 grep -qx 'R9 GUEST PASS' <(tr -d '\r' < "$work/log")
+
+case ${1:-baseline} in
+bindings) grep -q 'Generated openDevice and openPrimaryDevice PASS' "$work/log" ;;
+control)
+    grep -q 'Control: volume reached R9 setMasterVolumeDac ID 2' "$work/log"
+    grep -q 'Untranslated volume rejected by mock' "$work/log" ;;
+esac
