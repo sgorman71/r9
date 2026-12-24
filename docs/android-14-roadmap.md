@@ -1,0 +1,51 @@
+# FiiO R9 Android 14 development plan
+
+**Resume at M1.** Build a component inventory from the verified Android 12 beta. Use it to start the M2 policy and service checks while preparing the M3 build host. The first ROM deliverable is a reproducible, offline-only system image. No R9 Android 14 ROM has been built or booted. Physical testing remains on hold.
+
+[Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
+
+## Handover
+
+Start from the research checkpoint [1114be5](https://github.com/sgorman71/r9/commit/1114be5). Preserve the working Android 12 beta `eng.FiiO.20241105.121144` and its separate [RGB build](../kernel/android-12/README.md). The port targets ARM64 AOSP with 32-bit vendor support, the existing R9 vendor stack and the 4.19.157 kernel family. Keep stock and RGB kernel results separate. The Google UQ1A.231205.015 GSI is the comparison fixture. Choose and pin the source revision independently in M3.
+
+| Question settled offline | Evidence | Remaining limit |
+|---|---|---|
+| Why does generic audio fail? | [Device dispatch](../Android%2014%20port/README.md#72-audio-hidl-60-transaction-comparison-failed) agrees on only 1 of 41 standard IDs. | A matching HIDL version alone cannot establish compatibility. |
+| Can the IDs be translated? | [Scoped shim](../Android%2014%20port/README.md#152-test-a-scoped-transaction-shim) maps 41/41 and avoids eight FiiO extensions. | The private test binding is tied to one image. Keep the system Binder libraries intact. |
+| Does the translation survive IPC? | [Guest tests](../Android%2014%20port/README.md#16-isolated-android-14-binder-guest) exercised real Binder, typed controls and service restart. [Generated clients](../Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) discovered a mock factory, queried and closed both streams. | Production service discovery, FiiO HAL, audio queues and playback remain open. |
+| Do the declared interfaces fit? | [VINTF](../Android%2014%20port/README.md#181-guest-matrix-tests) passed both ways with system_ext. [Kernel checks](../Android%2014%20port/README.md#182-kernel-requirements) matched all 227 applicable settings. | Keep FCM 4 and the VNDK 31 declaration. These checks do not compile SELinux policy or validate boot. |
+
+The [guest replay](../Android%2014%20port/README.md#162-offline-replay), [binding controls](../Android%2014%20port/README.md#173-replay-and-limitations) and [VINTF profiles](../Android%2014%20port/README.md#184-replay-and-next-test) are regression tests. Rerun them when changing inputs or integration code. Defer more DSP and FPGA tracing until a specific playback failure needs it.
+
+## M1 — Catalog the existing system
+
+- [ ] Record the [pinned inputs](../Android%2014%20port/README.md#71-input-and-baseline-checks), partition origins and hashes in a machine-readable manifest. Add an offline extractor and verifier under `scripts/`. Reject unknown inputs and keep archives, binaries, keys and local outputs out of Git.
+- [ ] Generate a sorted component inventory. Include partition, path, SHA-256, architecture, dependencies, provider, init service and trigger, VINTF instance, SELinux label, proposed action, test status and evidence. Mark unknown fields explicitly. Classify components as retain, rebuild, replace, omit or investigate.
+- [ ] Start with [FiiO system integrations](../Android%2014%20port/README.md#3-what-a-generic-system-image-would-change), especially `init.fiio.common.rc`, `fiio_init`, USB mode scripts, audio controls and privileged apps. Reuse the [dependency tables](../Android%2014%20port/README.md#data-appendix). Include graphics, storage, power, connectivity and firmware.
+- [ ] Recreate the inventory twice from verified inputs and compare outputs. Track every missing provider with its affected feature and next test. A clean checkout must be sufficient apart from documented tools and separately supplied inputs.
+
+## M2 — Resolve platform blockers
+
+- [ ] Compile the combined Android 14 platform and R9 vendor SELinux policy. Record exact compiler inputs, mappings, service labels, conflicts and results. Preserve enforcement and neverallow checks in the candidate.
+- [ ] Validate init triggers, executable paths, linker namespaces and ABI-specific dependencies. Test missing-service behavior for [QCC, Sigma Miracast and Quectel](../Android%2014%20port/README.md#183-other-services-and-feature-risks). Distinguish optional feature loss from a boot dependency.
+- [ ] Check graphics startup, storage mounts, file-based encryption, key services and data migration. Record a disposition for every critical failure before promotion to an integrated build.
+
+## M3 — Make the build reproducible
+
+- [ ] Pin AOSP projects, toolchain, host packages and build commands. Record actual host capacity. Budget at least 400 GB of disk and aim for 64 GB RAM initially, then measure a clean build.
+- [ ] Define the product, board, overlays, init and policy under `device/fiio/r9/` in the build tree. Generate vendor makefiles and a proprietary file list under `vendor/fiio/r9/` from M1. Track source manifests and patches in Git.
+- [ ] Build an unmodified reference target and verify that a second clean workspace can resolve the same revisions. Document what is missing from the [available R9 sources](../Android%2014%20port/README.md#4-sources-and-alternatives).
+
+## M4–M8 — Delivery gates
+
+| Milestone | Evidence needed to finish |
+|---|---|
+| M4 · First offline ROM | Build an ext4 system image with the scoped audio integration. Record hashes, build logs, AVB metadata and expanded sizes for every partition in the dynamic group. Verify against the [R9 limits](../Android%2014%20port/README.md#1-platform-checks). Repeat the build and explain any differences. |
+| M5 · Integrated guest | Boot a full Android framework where emulation permits. Verify service discovery, graphics, app startup, audio callbacks, queues, cleanup and failure handling. List hardware-only gaps and persistent crashes. |
+| M6 · Recovery review | Verify stock artifacts, image trust and rollback constraints. Document a recovery path independent of Android and ADB. Record a go/no-go decision against the [trial prerequisites](../Android%2014%20port/README.md#6-trial-prerequisites). Treat post-migration slot fallback as unverified. |
+| M7 · Approved hardware trials | Requires separate explicit authorization. Establish boot, display, touch, storage, networking and a safe return path first. Obtain separate approval for controlled audio tests with output safety checks. |
+| M8 · Feature validation | Compare gain, routing, native rates, USB DAC, digital outputs, controls, RGB, FiiO apps, thermals and stability against the Android 12 baseline. Review licensing and privacy before any distribution. |
+
+## Keep the handover current
+
+For each verified step, commit the source or test, record the exact inputs, result, limitations and next action, and update the [backlog](../backlog.md). Link the evidence from the relevant milestone. Keep host, guest and physical results distinct. Push each checkpoint to GitHub so work can resume without the prior chat.
