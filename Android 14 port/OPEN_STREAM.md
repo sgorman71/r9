@@ -17,3 +17,7 @@ The beta routes IDevice transaction 17 to BnHwDevice::_hidl_openOutputStream at 
 | SourceMetadata | 16-byte vector header, child at parent offset 0. Each 12-byte playback track contains int32 usage, int32 content type and float gain. Gain is a track property distinct from the amplifier gain selector. |
 
 String and vector headers have an eight-byte pointer slot, uint32 count at 8 and ownership byte at 12. Layout follows [AOSP audio common 6.0 types](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/android14-release/audio/common/6.0/types.hal) and the R9 binaries. ARM64 writes strings at 0x308c and 0x30b4 and computes the track byte count at 0x317c. ARM32 readers at 0x2a22 and 0x2a84 match. Individual scalar semantics derive from AOSP. The stub passes config bytes through without interpreting their contents.
+
+## Native service checkpoint
+
+The [ARM32 harness](prototypes/fiio_stub.py) enters the unmodified onTransact at 0x3941c, follows case 17 to the generated stub, runs both common embedded readers and invokes the original callback through the closure built by the stub. The service implementation, Parcel primitives, status support, logger, allocator, object lifetime and Binder transport are simulated. No audio endpoint is opened. Smoke tests reached completion for empty and populated metadata. A missing callback reached the firmware assertion. A second callback reached its assertion after one completion.
