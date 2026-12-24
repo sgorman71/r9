@@ -43,3 +43,7 @@ The original R9 IDevicesFactory 2 returned a primary device. IDevice 17 opened a
 ## R9-08 · Original primary HAL
 
 IDevicesFactory transaction 2 returned transport success with NOT_INITIALIZED and no device in the unmodeled guest. A modeled identity with the ACDB loader active yielded DEAD_OBJECT. Only the loader-omission comparison returned a device and accepted IDevice transaction 1. See the [comparison](analysis/r9-08-matrix.txt).
+
+## [R9-09](R9_09.md)
+
+Transaction 17 and prepareForWriting delivered float32 stereo to the beta writer. At WRITEI_FRAMES each tested frame contained four S16_LE words in L low, L high, R low, R high order. Each signed 32-bit sample matched the original signed 24-bit integer multiplied by 256. A successful FMQ response alone also occurred with no PCM endpoint.

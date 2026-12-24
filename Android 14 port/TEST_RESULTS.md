@@ -75,3 +75,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-08 · Original primary HAL
 
 [R9-08 evidence](R9_08.md) · The original HAL and 26 required dependencies resolved. Five guest cases distinguished missing ALSA controls, unsupported identity, ACDB failure and a limited initCheck success with the loader omitted. The modeled identity with the loader present caused a guest host SIGSEGV after calibration failure. The earlier [R9-07 regression](analysis/r9-08-regression.txt) still passed. No primary-HAL PCM write was attempted.
+
+## [R9-09](R9_09.md)
+
+Three device cycles per scenario. With either speaker setting, 9,216 test samples matched per run at 44.1 and 96 kHz. Missing PCM still returned nine successful FMQ acknowledgments. Startup checksum 7be5d4a6 repeated. See the regression matrix for expected failures.

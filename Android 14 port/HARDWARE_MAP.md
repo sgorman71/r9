@@ -38,3 +38,7 @@ The factory loaded audio.primary.default.so from the guest vendor module path. T
 ## R9-08 · Original primary HAL
 
 [Observed startup requirements](R9_08.md#simulation-priorities) include a recognized ALSA card, mixer discovery and CVD Version. The Tavil model is provisional. The 430 missing route control names belong to one modeled XML choice. Qualcomm device paths from [ELF strings](analysis/r9-08-endpoints.tsv) remain candidates until actually observed.
+
+## [R9-09](R9_09.md)
+
+Provisional guest card 0 is sdm660-tavil-snd-card on MTP with CVD 2.1. The observed guest playback path requested pcmC0D13p and PRIM_MI2S_RX SampleRate, Format and Channels. Speaker calibration attempted pcmC0D37c and pcmC0D0p. Real card numbers, identity, mixer types and routes remain unknown.

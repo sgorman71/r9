@@ -37,3 +37,7 @@ The ARM64-to-ARM32 stream path now passes through the actual factory and impleme
 ## R9-08 · Original primary HAL
 
 No clean primary-device initialization and release with the original calibration loader. With a modeled card, CVD Version was missing and ACDB failed before the server crashed. Without the loader, initCheck returned OK but release logged an invalid pthread_join. Confirm the physical card profile and reproduce with the correct controls. No defect on a physical R9 is established.
+
+## [R9-09](R9_09.md)
+
+Guest initialization now succeeds with the modeled card. Repeated PCM reopening adds 7,680 zero frames before each 512-frame packet. The speaker extension joins a zero thread ID with beta defaults. Speaker feedback, DSP, clocking and physical routing remain unverified.

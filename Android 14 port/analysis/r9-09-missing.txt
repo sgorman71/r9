@@ -1,0 +1,70 @@
+[    2.041356][   T55] BEGIN cycle 1
+[    3.424956][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    3.726610][   T55] openPrimaryDevice Result=0 device=1
+[    3.731381][   T55] initCheck Result=0
+[    3.757108][   T55] open stream result=0
+[    3.910643][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    3.911200][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    3.911720][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    3.929117][   T57] ALSA /dev/snd/pcmC0D13p fd=-1
+[    4.004009][   T57] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    4.068553][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    4.069334][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    4.069823][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    4.083088][   T57] ALSA /dev/snd/pcmC0D13p fd=-1
+[    4.155523][   T57] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    4.222781][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    4.223548][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    4.224507][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    4.235711][   T57] ALSA /dev/snd/pcmC0D13p fd=-1
+[    4.315591][   T55] PASS FMQ epoch=1 rate=44100
+[    4.402085][   T54] MODEL release type=50 index=0 live=0
+[    4.418336][   T55] device close Result=0
+[    4.670185][   T55] END cycle 1
+[    4.670571][   T55] BEGIN cycle 2
+[    5.670612][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    5.828933][   T55] openPrimaryDevice Result=0 device=1
+[    5.831709][   T55] initCheck Result=0
+[    5.869083][   T55] open stream result=0
+[    6.013763][   T59] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    6.014715][   T59] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.015197][   T59] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.024877][   T59] ALSA /dev/snd/pcmC0D13p fd=-1
+[    6.090801][   T59] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    6.162737][   T59] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    6.163575][   T59] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.164671][   T59] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.178384][   T59] ALSA /dev/snd/pcmC0D13p fd=-1
+[    6.245321][   T59] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    6.323877][   T59] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    6.324693][   T59] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.325300][   T59] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.334639][   T59] ALSA /dev/snd/pcmC0D13p fd=-1
+[    6.405429][   T55] PASS FMQ epoch=2 rate=96000
+[    6.464714][   T54] MODEL release type=50 index=0 live=0
+[    6.472800][   T55] device close Result=0
+[    6.724684][   T55] END cycle 2
+[    6.725049][   T55] BEGIN cycle 3
+[    7.660332][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    7.790900][   T55] openPrimaryDevice Result=0 device=1
+[    7.793519][   T55] initCheck Result=0
+[    7.800065][   T55] open stream result=0
+[    7.899726][   T61] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    7.901080][   T61] MODEL mixer PRIM_MI2S_RX Format first=0
+[    7.901941][   T61] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    7.915602][   T61] ALSA /dev/snd/pcmC0D13p fd=-1
+[    7.988556][   T61] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    8.123631][   T61] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    8.124932][   T61] MODEL mixer PRIM_MI2S_RX Format first=0
+[    8.125914][   T61] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    8.142763][   T61] ALSA /dev/snd/pcmC0D13p fd=-1
+[    8.218014][   T61] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    8.297219][   T61] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    8.298256][   T61] MODEL mixer PRIM_MI2S_RX Format first=0
+[    8.299192][   T61] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    8.313445][   T61] ALSA /dev/snd/pcmC0D13p fd=-1
+[    8.391041][   T55] PASS FMQ epoch=3 rate=44100
+[    8.444345][   T54] MODEL release type=50 index=0 live=0
+[    8.451406][   T55] device close Result=0
+[    8.705507][   T55] END cycle 3
+[    9.442591][    T1] finished client=0 host=15

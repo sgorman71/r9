@@ -1,5 +1,9 @@
 # FiiO R9 · Android 13 and 14 feasibility
 
+**R9-09 · The original beta HAL and ACDB loader now initialize in QEMU. The Android 14 client delivered exact 24-bit test vectors through the original writer and primary HAL to a simulated ALSA endpoint.**
+
+[Results and limitations](R9_09.md) · Continue offline. Repeated PCM opens and zero padding interrupt the payloads. Speaker teardown, physical identity, system integration and the signal downstream of ALSA remain unresolved. Earlier checkpoints below are historical.
+
 **Checkpoint R9-08 · Original primary HAL loads. Reliable initialization remains blocked in the guest. Hold physical trials.**
 
 [Startup report](R9_08.md) · The beta HAL resolved its required dependencies and entered platform initialization. Missing ALSA card identity and calibration controls are now the priority. Under a modeled identity the host crashed after ACDB failure. Omitting the loader only in a comparison guest produced initCheck OK with teardown warnings. No physical playback or stream transfer through the real HAL was tested.

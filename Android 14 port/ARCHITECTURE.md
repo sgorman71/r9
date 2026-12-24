@@ -33,3 +33,7 @@ The [minimal guest](R9_06.md) provides a real kernel boundary and native Android
 ## R9-08 · Original primary HAL
 
 The [real module guest](R9_08.md) retains the R9-07 ARM64 client and ARM32 factory architecture with a startup-only client. The factory resolves the pinned primary module. The only modeled card uses QEMU USB with a name adapter. Real vendor namespaces, policy and the DSP remain outside this test.
+
+## [R9-09](R9_09.md)
+
+ARM64 API 34 client → hwbinder and FMQ → ARM32 beta HIDL service → original primary HAL and tinyalsa → simulated ALSA ioctls. Original ACDB files and loader use memory-backed guest allocations. A private binder context and absent power service limit conclusions about platform integration.

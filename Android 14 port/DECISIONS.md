@@ -33,3 +33,7 @@ Continue evaluating the original FiiO HIDL implementation and writer. Retain the
 ## R9-08 · Original primary HAL
 
 Retain the original HAL as the test target. Separate module loading, factory initialization and playback. Preserve calibration support and investigate missing control behavior. Keep the loader-omission case solely as a comparison. Do not infer the real R9 card identity from a candidate string.
+
+## [R9-09](R9_09.md)
+
+Continue testing reuse of the original ARM32 HAL. Require sink-side sample checks, allocation balance and a negative control. Track continuity separately. Leave the beta speaker settings unchanged on hardware. Keep incremental GitHub checkpoints on r9-hidl-offline.

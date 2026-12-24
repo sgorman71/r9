@@ -1,0 +1,5 @@
+isolated matched no verified samples reopen warnings 0 invalid joins 0
+full matched no verified samples reopen warnings 0 invalid joins 3
+stream matched 9216 exact samples reopen warnings 6 invalid joins 0
+stockstream matched 9216 exact samples reopen warnings 6 invalid joins 3
+missing matched no verified samples reopen warnings 6 invalid joins 0

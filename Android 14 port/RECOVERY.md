@@ -29,3 +29,7 @@ The [reconnect test](R9_07.md#same-client-recovery) proves same-client recovery 
 ## R9-08 · Original primary HAL
 
 All R9-08 module loading, calibration experiments and host failures occurred in disposable guests. Only one temporary comparison image omitted the loader. Never transfer that change to the R9. Hardware recovery and safe gain validation remain outstanding.
+
+## [R9-09](R9_09.md)
+
+All R9-09 changes were confined to disposable guests and host files. No physical R9 was used. Never install the adapter, artificial nodes or guest property overrides on hardware. The optional collector only reads device state.

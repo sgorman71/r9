@@ -1,3 +1,10 @@
+# R9-10 · Investigate playback continuity offline
+
+1. Trace the channel field at offset 0x78 used by the HAL at 0x4584c. Compare the low-latency speaker fixture with supported primary and headphone configurations. Record both logical channels and PCM channels. Preserve the [R9-09 regression matrix](R9_09.md#controls-and-regression-tests).
+2. Require multiple contiguous writes without unsolicited reopening or repeated priming. Implement PCM timing, explicit standby and restart checks, and a missing-endpoint control. Keep numeric comparison at the ALSA boundary.
+3. Investigate speaker thread lifetime and feedback devices 37c and 0p separately. Keep the beta defaults as a reference and record unresolved errors.
+4. Defer physical tests. When ready, compare a read-only capture with the model before trusting routing or gain. Keep checkpoint commits on GitHub as work progresses.
+
 # R9-09 · Model the observed sound card and calibration interface
 
 1. Establish the actual R9 card name, codec, selected platform XML and mixer metadata from read-only evidence. Keep the Tavil identity explicitly provisional. Avoid writing mixer, DAC or gain settings.

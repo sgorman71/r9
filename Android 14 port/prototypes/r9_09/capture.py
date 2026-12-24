@@ -34,6 +34,9 @@ def capture(root, serial=None):
         # A single quoted selector is a read. Never append a value.
         for slug, name in [
             ("cvd", "CVD Version"),
+            ("mi2s-rate", "PRIM_MI2S_RX SampleRate"),
+            ("mi2s-format", "PRIM_MI2S_RX Format"),
+            ("mi2s-channels", "PRIM_MI2S_RX Channels"),
             ("dai", "Backend DAI Name Table"),
             ("app", "App Type Config"),
             ("weight", "AudStr 0 ChMixer Weight Ch 1"),
