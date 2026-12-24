@@ -580,6 +580,25 @@ The five unmatched inputs are 8000, 16000, 32000, 1411200 and 1536000 Hz. The se
 
 **Reporting limitation.** The path after 0xe053b0 continues to the reporting helper at 0xe053d8 without checking the FPGA return value there. The helper at 0xe05c18 formats SAMPLE_RATE from stored state and FORMAT from a flag, and sends a uevent. This is a software report. Independent clock and sample measurements would be needed to confirm bypass. No image was booted, no audio was played and no device settings were changed.
 
+## 10. Native-rate playback decisions
+
+### 10.1 Policy and offload eligibility
+
+Stock Android 12 ARM64 libaudiopolicymanagerdefault.so (SHA-256 f13a0e2add3711e1c2d612d2d8c982392b64ae8b96d6002478c53ba33c5506be) builds its non-SKU directory list at 0x99590–0x99680 in the order /odm/etc, /vendor/etc/audio, /vendor/etc, /system/etc. The SKU branch also places /vendor/etc/audio before /vendor/etc. No earlier matching ODM or SKU policy was found in the extracted vendor tree. Treat the first vendor file as the expected configuration pending a live policy dump.
+
+Parsed both audio_policy_configuration.xml files with Python ElementTree, selecting primary module source mix ports and counting only active profile children.
+
+| Port | /vendor/etc/audio | /vendor/etc fallback |
+|---|---|---|
+| primary output and raw | 16-bit PCM, 44.1/48 through 176.4/192 kHz | 16-bit PCM, 48 kHz |
+| deep_buffer | 16, 8_24, 32 and float PCM, both families through 705.6/768 kHz | packed 24-bit PCM, 44.1/48 kHz |
+| direct_pcm | Only DSD_16_BIT and DSD_32_BIT | Absent |
+| compressed_offload | Zero explicit profiles | MP3, AAC LC, HE v1 and HE v2 |
+
+The first XML routes deep_buffer, direct_pcm and compressed_offload to Wired Headphones, Wired Headset and Speaker. Its ordinary direct PCM and compressed codec lists are comments. An empty profile list leaves runtime capabilities unresolved. Neither the port name nor the commented FLAC profile proves hardware decoding.
+
+**Offload decision.** Stock getOffloadSupport checks audio.offload.disable, stream type 3 (music) and video permission at 0x83158–0x831ac. Both system and vendor build.prop set audio.offload.video=true and audio.offload.min.duration.secs=30. At 0x83210–0x8323c the nonnegative property is multiplied by 1,000,000 and compared with signed duration in microseconds. With those defaults, unknown duration −1 and 29,999,999 fail, while 30,000,000 passes this gate. Enabled non-offloadable effects can still veto at 0x8329c. Internal format checks at 0x832c4 and profile lookup with flag 0x10 at 0x83340 must also succeed. Even a positive support result leaves actual stream selection and the decoded rate unverified.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
