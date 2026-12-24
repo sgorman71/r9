@@ -1,0 +1,33 @@
+[    0.944911][    T1] R9-07 guest
+[    0.945610][    T1] 
+[    0.952408][    T1] /dev/ashmem 125
+[    1.233706][   T54] R9 ARM32 host pid=54 bits=32 open=108 write=64
+[    1.240704][   T54] Device ready
+[    1.241298][   T54] 
+[    1.242712][   T54] BnHwDevice ready
+[    1.242793][   T54] 
+[    1.385386][   T55] API 34 ARM64 client pid=55 bits=64
+[    1.427275][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.428295][   T54] metadata 0
+[    1.440702][   T55] open OK
+[    1.441619][   T55] 
+[    1.485685][   T55] prepare server=54 worker=56
+[    1.490098][   T56] write tid=56 size=4096
+[    1.495908][   T54] sink standby
+[    1.496009][   T54] 
+[    1.502267][   T54] sink close samples=10150
+[    1.504116][   T56] writer (56) used greatest stack depth: 13392 bytes left
+[    1.505479][   T55] PASS rate=44100 bytes=40600
+[    1.518085][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    1.518442][   T54] metadata 0
+[    1.519837][   T55] open OK
+[    1.519966][   T55] 
+[    1.542698][   T57] write tid=57 size=4096
+[    1.546195][   T54] sink standby
+[    1.546293][   T54] 
+[    1.549711][   T54] sink close samples=10150
+[    1.550395][   T57] writer (57) used greatest stack depth: 13152 bytes left
+[    1.551546][   T55] PASS rate=96000 bytes=40600
+[    1.563261][   T55] client (55) used greatest stack depth: 12576 bytes left
+[    1.571810][    T1] trial=1 client status=0 service status=15
+[    1.574651][    T1] reboot: Power down
