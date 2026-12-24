@@ -1,0 +1,55 @@
+stream
+[    3.026331][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    3.337726][   T57] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    3.436583][   T57] PCM params channels=4 rate=44100 formatMask=4 period=1920 count=2
+[    3.465059][   T57] PCM prefix frames=7680 nonzero=0
+[    3.471030][   T57] PCM verify packet=1 rate=44100 samples=1024 mismatches=0
+[    3.479124][   T57] PCM verify packet=2 rate=44100 samples=1024 mismatches=0
+[    3.486153][   T57] PCM verify packet=3 rate=44100 samples=1024 mismatches=0
+[    3.501735][   T55] PASS FMQ epoch=1 rate=44100
+[    4.760523][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    4.968303][   T61] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    5.070919][   T61] PCM params channels=4 rate=96000 formatMask=4 period=1920 count=2
+[    5.100083][   T61] PCM prefix frames=7680 nonzero=0
+[    5.102970][   T61] PCM verify packet=4 rate=96000 samples=1024 mismatches=0
+[    5.112963][   T61] PCM verify packet=5 rate=96000 samples=1024 mismatches=0
+[    5.121603][   T61] PCM verify packet=6 rate=96000 samples=1024 mismatches=0
+[    5.138997][   T55] PASS FMQ epoch=2 rate=96000
+[    6.210607][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    6.358782][   T65] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    6.431586][   T65] PCM params channels=4 rate=44100 formatMask=4 period=1920 count=2
+[    6.453070][   T65] PCM prefix frames=7680 nonzero=0
+[    6.455283][   T65] PCM verify packet=7 rate=44100 samples=1024 mismatches=0
+[    6.464629][   T65] PCM verify packet=8 rate=44100 samples=1024 mismatches=0
+[    6.473026][   T65] PCM verify packet=9 rate=44100 samples=1024 mismatches=0
+[    6.486832][   T55] PASS FMQ epoch=3 rate=44100
+[    7.531845][    T1] finished client=0 host=15
+stockstream
+[    3.004043][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    3.322473][   T58] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    3.441885][   T58] PCM params channels=4 rate=44100 formatMask=4 period=1920 count=2
+[    3.468791][   T58] PCM prefix frames=7680 nonzero=0
+[    3.472819][   T58] PCM verify packet=1 rate=44100 samples=1024 mismatches=0
+[    3.484949][   T58] PCM verify packet=2 rate=44100 samples=1024 mismatches=0
+[    3.490374][   T58] PCM verify packet=3 rate=44100 samples=1024 mismatches=0
+[    3.505660][   T55] PASS FMQ epoch=1 rate=44100
+[    3.521484][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    5.430400][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    5.582974][   T63] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    5.730476][   T63] PCM params channels=4 rate=96000 formatMask=4 period=1920 count=2
+[    5.765858][   T63] PCM prefix frames=7680 nonzero=0
+[    5.767003][   T63] PCM verify packet=4 rate=96000 samples=1024 mismatches=0
+[    5.774051][   T63] PCM verify packet=5 rate=96000 samples=1024 mismatches=0
+[    5.779499][   T63] PCM verify packet=6 rate=96000 samples=1024 mismatches=0
+[    5.788002][   T55] PASS FMQ epoch=2 rate=96000
+[    5.792471][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    7.485304][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=48be00ea
+[    7.671005][   T68] LOG 3 fiio_audio_hw update_device_sound_card: local sound card id: 0, sdm660 card id: 0, usb card counter: 0
+[    7.776918][   T68] PCM params channels=4 rate=44100 formatMask=4 period=1920 count=2
+[    7.797867][   T68] PCM prefix frames=7680 nonzero=0
+[    7.798835][   T68] PCM verify packet=7 rate=44100 samples=1024 mismatches=0
+[    7.805099][   T68] PCM verify packet=8 rate=44100 samples=1024 mismatches=0
+[    7.810142][   T68] PCM verify packet=9 rate=44100 samples=1024 mismatches=0
+[    7.819396][   T55] PASS FMQ epoch=3 rate=44100
+[    7.826214][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    9.663349][    T1] finished client=0 host=15
