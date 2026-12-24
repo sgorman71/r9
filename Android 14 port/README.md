@@ -676,6 +676,21 @@ Replayed the section 9.4 PCM comparisons for ten high-rate table entries with fl
 
 This tests the FPGA command argument. Transport clock doubling alone does not demonstrate sample conversion. A read of /sys/module/es9038pro_dual/parameters/soc_i2s_use_one_line on the matching stock system would distinguish the live cases.
 
+### 11.2 Dynamic profile discovery
+
+An empty mix port starts a capability probe. It gives no guarantee of a playable format.
+
+1. The section 10.1 manager references mixPort and mixPorts at 0xe1a20 and 0xe1a3c. After parsing profiles it compares the vector bounds at 0xe1d80. An empty vector leads to createFullDynamic(0) and add at 0xe1dac and 0xe1db8. This applies to compressed_offload and hifi_playback in the expected XML.
+2. openOutputWithProfileAndDevice calls updateAudioProfiles at 0x43b24. Dynamic formats are checked at 0x5be2c and added at 0x5c11c. Per-format rate and channel checks at 0x5c300 and 0x5c570 lead to parameter queries and profile insertion at 0x5c88c. The validity check at 0x43b58 uses getFirstValidProfile at 0x5ca30. Failure closes the output at 0x43d74. Dynamic success closes, picks and reopens at 0x43bc8, 0x43c3c and 0x43c7c. Reopen failure skips addOutput.
+3. Stock primary HAL output setup installs the handler at 0x43fac via 0x3f820–0x3f830. It checks sup_channels, sup_formats and sup_sampling_rates at 0x44060, 0x44518 and 0x446d8. It reads per-stream lists, so the following tables bound what this handler can return. A stream may return fewer entries or none.
+
+| Response table | Encodable values |
+|---|---|
+| Formats at VA 0xae588 | PCM 16, packed 24, PCM 32, AC3, E-AC3, E-AC3 JOC, Dolby TrueHD, DTS, DTS HD, IEC61937 |
+| Rates at VA 0xae5d8 | 32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000 Hz |
+
+The comparison chains at 0x44558–0x44680 and 0x44750–0x44880 skip unknown values. This response path cannot advertise FLAC, ALAC, MP3, AAC, 705600 or 768000. A player can decode to PCM before Android output selection. Fixed XML profiles and dedicated DSD paths require separate checks.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
