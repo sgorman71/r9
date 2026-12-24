@@ -246,13 +246,25 @@ int exercise(sp<IBinder> remote, unsigned epoch) {
   printf("PASS stream=%u rate=%u bytes=%u\n", epoch, rate, pos * 4);
   return pid;
 }
+sp<IBinder> primary(sp<IBinder> factory) {
+  CHECK7(factory && factory->remoteBinder());
+  Parcel p, r;
+  OK7(p.writeInterfaceToken("android.hardware.audio@6.0::IDevicesFactory"));
+  int rc = call(factory, 2, p, r);
+  printf("factory openPrimaryDevice result=%d\n", rc);
+  OK7(rc);
+  sp<IBinder> d;
+  OK7(r.readStrongBinder(&d));
+  CHECK7(d && d->remoteBinder());
+  return d;
+}
 int main() {
   if (access("/r9-07-guest", F_OK))
     return 64;
   setbuf(stdout, nullptr);
   printf("API 34 ARM64 client pid=%d bits=%zu\n", getpid(), 8 * sizeof(void *));
   auto ps = ProcessState::self();
-  auto remote = ps->getContextObject(nullptr);
+  auto remote = primary(ps->getContextObject(nullptr));
   CHECK7(remote && remote->remoteBinder());
   for (unsigned i = 0; i < 5; i++) {
     auto f = cases[i];
@@ -308,7 +320,7 @@ int main() {
   }
   remote.clear();
   IPCThreadState::self()->flushCommands();
-  auto fresh = ps->getContextObject(nullptr);
+  auto fresh = primary(ps->getContextObject(nullptr));
   CHECK7(fresh && fresh->remoteBinder());
   int next = exercise(fresh, cycles + 1);
   CHECK7(next != server && descriptors() == clientBase);

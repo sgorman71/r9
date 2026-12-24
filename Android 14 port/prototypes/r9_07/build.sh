@@ -15,3 +15,6 @@ build(){
 }
 build 31 armv7a-linux-androideabi31 server lib -l:android.hardware.audio@6.0-impl.so -l:android.hardware.audio@6.0.so
 build 34 aarch64-linux-android34 client lib64
+build 31 armv7a-linux-androideabi31 sink lib -shared -fPIC
+mkdir -p guest/vendor/lib/hw
+mv guest/sink guest/vendor/lib/hw/audio.primary.default.so

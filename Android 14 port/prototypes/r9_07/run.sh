@@ -11,3 +11,6 @@ grep -q 'PASS 2000 writes' log
 grep -q 'PASS bounded timeout and stale Binder rejected' log
 grep -q 'PASS reconnect client=' log
 grep -q 'surviving client pid=.* status=0 replacement status=15' log
+test "$(grep -c 'factory openPrimaryDevice result=0' log)" = 2
+test "$(grep -c 'synthetic primary module opened' log)" = 2
+test "$(grep -c 'frameCount probe requested=4294967312 reply=16' log)" = 2

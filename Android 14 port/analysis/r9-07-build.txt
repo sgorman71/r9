@@ -1,0 +1,44 @@
+[    0.000000][    T0] Linux version 6.1.23-android14-4-00257-g7e35917775b8-ab9964412 (build-user@build-host) (Android (9796371, based on r487747) clang version 17.0.0 (https://android.googlesource.com/toolchain/llvm-project d9f89f4d16663d5012e5c09495f3b30ece3d2362), LLD 17.0.0) #1 SMP PREEMPT Mon Apr 17 20:50:58 UTC 2023
+[    0.166581][    T1] CPU features: detected: 32-bit EL0 Support
+ro.system.build.fingerprint=Android/sdk_phone64_arm64/emu64a:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+72bf4b196dc13f1912f2763116cedd6e46b3e0b0e6388897a94dd0ba20a9c69b  Image
+6f833912c0a1828e7cad5d9e9293560d90343a57dfff58b8a1e16f18470715e3  guest/client
+98b3fcc71f1f653bc28156427498b3c621bbce5d2c0a1af4eb378bd6870bfcba  guest/server
+2f5e47463256f0b0ed017141c293224147b7f30c70b7bb82c1eeffba01755546  guest/init
+ffd6af09d964f0911365ebc0e5c8ab6a980886e62ca1df91d1a1f67684ac88dd  guest/system/bin/linker64
+c3d3f3a16ef8f3ca12031b4fcdac88a34ad1629336c75d0140ea19b4fb02d2f1  guest/vendor/lib/hw/audio.primary.default.so
+guest/server: ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /system/bin/linker, for Android 31, built by NDK r26d (11579264), not stripped
+ 0x00000001 (NEEDED)                     Shared library: [android.hardware.audio@6.0-impl.so]
+ 0x00000001 (NEEDED)                     Shared library: [android.hardware.audio@6.0.so]
+ 0x00000001 (NEEDED)                     Shared library: [libhidlbase.so]
+ 0x00000001 (NEEDED)                     Shared library: [libfmq.so]
+ 0x00000001 (NEEDED)                     Shared library: [libutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbase.so]
+ 0x00000001 (NEEDED)                     Shared library: [libc++.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so]
+guest/client: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /system/bin/linker64, for Android 34, built by NDK r26d (11579264), not stripped
+ 0x0000000000000001 (NEEDED)             Shared library: [libhidlbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libfmq.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+guest/vendor/lib/hw/audio.primary.default.so: ELF 32-bit LSB shared object, ARM, EABI5 version 1 (SYSV), dynamically linked, for Android 31, built by NDK r26d (11579264), not stripped
+ 0x00000001 (NEEDED)                     Shared library: [libhidlbase.so]
+ 0x00000001 (NEEDED)                     Shared library: [libfmq.so]
+ 0x00000001 (NEEDED)                     Shared library: [libutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbase.so]
+ 0x00000001 (NEEDED)                     Shared library: [libc++.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so]
