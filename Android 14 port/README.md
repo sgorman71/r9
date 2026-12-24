@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Next check request and reply layouts, effects and callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
+- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Section 7.6 confirms incompatible requests and replies. Next check effects and callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -294,6 +294,25 @@ Repeated the section 7.2 comparison for four more interfaces. The GSI and stock 
 **Signature control.** Compared demangled BpHw proxy `_hidl_` method signatures across all six interfaces separately for ARM32 and ARM64 using nm -DC. Within each architecture all 109 stock proxy signatures (2 + 33 + 16 + 26 + 9 + 23) matched vendor. All 101 GSI signatures (2 + 25 + 16 + 26 + 9 + 23) were present in vendor. The eight additional FiiO signatures are IDevice methods 2–7 and 14–15. This explains how shared signatures can coexist with incorrect dispatch numbers. The comparison does not verify parcel contents, callback implementations, shared memory layouts or playback.
 
 **Restart point.** Recheck the three library hashes in section 7.2 before reusing addresses. Compare request and reply serialization for volume, mute and stream opening offline. Check the effects and callback interfaces separately. Retain the section 6 stop conditions. No device session, DSU install, slot change or listening test occurred.
+
+### 7.6 Volume, mute and stream parcels
+
+**Failed at the device boundary.** Rechecked the three hashes in section 7.2. Traced the Android 14 ARM64 proxy writes and reply reads against the R9 ARM32 handlers selected by the same numeric ID. Followed generated callback functions for replies. The table omits the common interface token, transport status and 32-bit result. “None” means no additional field. These are static observations of the normal paths. A mismatched request might fail before producing a reply.
+
+| ID | GSI method | GSI request → expected extra reply | Vendor handler | Vendor reads → extra reply |
+|---:|---|---|---|---|
+| 2 | setMasterVolume | float → none | setMasterVolumeDac | uint32 → none |
+| 3 | getMasterVolume | none → float | setCodecParam | four uint32 → none |
+| 6 | setMasterMute | bool → none | setEqAudioEffect | two uint32 → none |
+| 7 | getMasterMute | none → bool | setEqMasterGain | float → none |
+| 9 | openOutputStream | output request → stream and config | getMasterVolume | none → float |
+| 10 | openInputStream | input request → stream and config | setMicMute | bool → none |
+
+A four-byte float and a four-byte DAC index have different meanings. The setter result shape alone cannot demonstrate a correct volume change. The stream request at ID 9 cannot obtain a stream handle from the volume getter.
+
+**Control by method name.** Vendor IDs 8, 9, 12 and 13 have the expected float and bool master volume and mute shapes. Vendor IDs 17 and 18 match the GSI stream methods on the following outer fields in order. Both requests carry an int32 handle, 48-byte DeviceAddress, 88-byte AudioConfig, int32 flags and 16-byte metadata header (source for output, sink for input). Both successful replies carry a result, stream Binder reference and 88-byte AudioConfig. Embedded metadata contents, error paths and runtime behavior remain unverified.
+
+**Audit locations.** In the section 7.2 binaries, inspect the Parcel calls in BpHwDevice and BnHwDevice and follow the callback function objects. GSI getter reply readers start at 0x5f7ec and 0x5f93c, vendor writers at 0x3ecdc and 0x3eed4. GSI output and input reply readers start at 0x5fbe4 and 0x5ff84, vendor writers at 0x3f1c8 and 0x3f320. The respective 88-byte reply buffer calls are at 0x5fd4c, 0x600ec, 0x3f27e and 0x3f3d6.
 
 ## Data appendix
 
