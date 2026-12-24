@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. Next trace the resampling and offload decisions and check whether the stock mixer library accepts the higher rate indices. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. Next trace dynamic profile discovery and the live-state inputs to the one-line I2S flag in the stock files. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -608,6 +608,56 @@ The first XML routes deep_buffer, direct_pcm and compressed_offload to Wired Hea
 **Higher indices.** In vendor/lib/libtinyalsa.so (SHA-256 6c0fbd53d970f9f1130e2fea038e5a08b7a1ac98c412dbd41dbcb1bf8e629707), mixer_ctl_set_value compares the element slot (HAL passes zero) with count at 0x3750. For enum type 3 the jump table at 0x3794 selects 0x3798. It stores the supplied value unchanged at +72 and submits the write at 0x37de. There is no seven-label limit on that value here.
 
 The kernel compat path calls snd_ctl_elem_write at 0xdafec8. Its callback at 0xdb1698 resolves for this control via module relocation +0x1ca0 to +0x460. After successful interface selection the setter loads +72 and stores the mapped rate at +0x498. The unsigned bound at +0x3ed4 accepts indices 0–14 and defaults larger values to 48000. Thus 7–14 have a numeric path despite missing labels. Successful I/O and clock lock remain unmeasured.
+
+### 10.3 Native-rate candidates
+
+The strongest ordinary local PCM candidate is a fresh track played at normal speed with source, decoder, track and mixer all at the same rate. Assume no prior conversion, a compatible format and route, successful reconfiguration, no other rate override, an accepted PCM width and no one-line clock doubling. Under those conditions these rates survive the modeled configuration steps.
+
+| Expected policy path | Candidate rates in kHz |
+|---|---|
+| Primary or raw, ordinary helper | 44.1, 48, 88.2, 96, 176.4, 192 |
+| Deep buffer, ordinary helper | Same six plus 352.8 and 384 |
+| Deep buffer, EQ helper | First six only |
+| Deep buffer, P2D helper | Only 176.4 remains numerically equal. P2D changes representation, so exclude it from PCM bypass |
+| Deep buffer, fields already matching and conversion skipped | All eight plus 705.6 and 768 if those rates were already established |
+
+For example, 44.1 kHz decoded into a 48 kHz mixer fails the test even if the DAC later reports 44.1. For offload, require a granted compatible profile, matching codec rate, unchanged DSP output and matching backend rate. The offline data cannot establish the DSP output. If the one-line flag is set, the FPGA argument doubles and needs a separate transport interpretation. No row proves bit-perfect samples, a measured clock or Android 14 compatibility.
+
+<details>
+<summary>Reproduce the policy and rate intersections</summary>
+
+Run after section 9.3 in the same Python session with both vendor XML files extracted. The clock set comes from section 9.4. The last path tests an identity mapping, without assuming it is reachable for every rate. The duration and ID checks model the branch boundaries.
+
+```python
+import xml.etree.ElementTree as ET
+def ports(folder, digest):
+    xml=read('vendor/etc/'+folder+'audio_policy_configuration.xml',digest)
+    module=ET.fromstring(xml).find('.//module[@name="primary"]')
+    return {p.get('name'):p.findall('profile')
+            for p in module.findall('./mixPorts/mixPort[@role="source"]')}
+first=ports('audio/','254c11f695b0449b40c9d0d6b02957e94a680dc3c37e6a0d6b7e32e88aff6f48')
+fallback=ports('','999533fe9a53df8b61905b3dfcf5f167ea8ec72769770ee8a538c7a61fa0d339')
+assert not first['compressed_offload'] and len(fallback['compressed_offload'])==4
+assert [p.get('format') for p in first['direct_pcm']]==[
+    'AUDIO_FORMAT_DSD_16_BIT','AUDIO_FORMAT_DSD_32_BIT']
+assert [us>=30*1000000 for us in (-1,29999999,30000000)]==[False,False,True]
+assert [i for i in range(16) if ((i-3)&0xffffffff)<9]==list(range(3,12))
+clock={base<<n for base in (44100,48000) for n in range(5)}
+def candidates(profile, target):
+    offered=set(map(int,profile.get('samplingRates').split(',')))
+    return {r for r in offered if r==target(r)==rates[index(target(r))] and r in clock}
+paths=[convert,lambda r:convert(r,0,1),lambda r:convert(r,1),lambda r:r]
+assert len(first['deep_buffer'])==4
+for profile in first['deep_buffer']:
+    results=[candidates(profile,path) for path in paths]
+    assert results==[set(rates[3:11]),set(rates[3:9]),{176400},clock]
+for name in ('primary output','raw'):
+    assert candidates(first[name][0],convert)==set(rates[3:9])
+    assert candidates(fallback[name][0],convert)=={48000}
+assert candidates(fallback['deep_buffer'][0],convert)=={44100,48000}
+```
+
+</details>
 
 ## Data appendix
 
