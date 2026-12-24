@@ -1,0 +1,213 @@
+[    0.943688][    T1] R9-07 guest
+[    0.944163][    T1] 
+[    0.952307][    T1] /dev/ashmem 125
+[    1.206963][   T54] R9 ARM32 host pid=54 bits=32 open=108 write=64
+[    1.213367][   T54] Device ready
+[    1.213617][   T54] 
+[    1.215111][   T54] BnHwDevice ready
+[    1.215189][   T54] 
+[    1.383459][   T55] API 34 ARM64 client pid=55 bits=64
+[    1.417377][   T54] handle=1 flags=0 address= frames=0
+[    1.417964][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.418871][   T54] metadata 0
+[    1.431404][   T54] sink close samples=0
+[    1.436428][   T54] handle=-23 flags=9 address=card=3;device=5 frames=16
+[    1.437710][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16384
+[    1.438330][   T54] metadata 2
+[    1.440023][   T55] frameCount probe requested=4294967312 reply=16
+[    1.441557][   T54] sink close samples=0
+[    1.443425][   T54] handle=-23 flags=9 address=card=3;device=5 frames=512
+[    1.443685][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16384
+[    1.443937][   T54] metadata 2
+[    1.445578][   T54] sink close samples=0
+[    1.447472][   T54] handle=-23 flags=9 address=β-test frames=16
+[    1.448224][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16777216
+[    1.448507][   T54] metadata 2
+[    1.449735][   T55] frameCount probe requested=4294967312 reply=16
+[    1.450766][   T54] sink close samples=0
+[    1.452450][   T54] handle=-23 flags=9 address=β-test frames=512
+[    1.453010][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16777216
+[    1.453317][   T54] metadata 2
+[    1.454933][   T54] sink close samples=0
+[    1.456826][   T54] handle=1 flags=0 address=bus frames=0
+[    1.457064][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.457343][   T54] metadata 0
+[    1.459636][   T54] sink close samples=0
+[    1.462925][   T54] handle=1 flags=0 address= frames=0
+[    1.463306][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.463580][   T54] metadata 1
+[    1.465941][   T54] sink close samples=0
+[    1.467276][   T55] PASS five fixtures and two overflow probes
+[    1.467632][   T55] 
+[    1.469782][   T54] handle=707 flags=0 address= frames=0
+[    1.470262][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.471651][   T55] PASS sink EINVAL, null stream
+[    1.471735][   T55] 
+[    1.479253][   T54] handle=1001 flags=0 address= frames=0
+[    1.479590][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.479830][   T54] metadata 0
+[    1.518774][   T55] prepare server=54 worker=56
+[    1.527837][   T56] write tid=56 size=4096
+[    1.555239][   T54] sink standby
+[    1.555351][   T54] 
+[    1.556036][   T56] PASS standby during write
+[    1.556132][   T56] 
+[    1.580040][   T56] writer (56) used greatest stack depth: 13152 bytes left
+[    1.580952][   T54] sink close samples=53550
+[    1.583429][   T55] PASS stream=1 rate=44100 bytes=214200
+[    1.646657][   T54] handle=1002 flags=0 address= frames=0
+[    1.646970][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    1.647261][   T54] metadata 0
+[    1.664518][   T57] write tid=57 size=4096
+[    1.692819][   T54] sink standby
+[    1.692968][   T54] 
+[    1.717250][   T54] sink close samples=53550
+[    1.719750][   T55] PASS stream=2 rate=96000 bytes=214200
+[    1.728477][   T54] handle=1003 flags=0 address= frames=0
+[    1.729317][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.729571][   T54] metadata 0
+[    1.746014][   T58] write tid=58 size=4096
+[    1.769481][   T54] sink standby
+[    1.769630][   T54] 
+[    1.791681][   T54] sink close samples=53550
+[    1.794610][   T55] PASS stream=3 rate=44100 bytes=214200
+[    1.803208][   T54] handle=1004 flags=0 address= frames=0
+[    1.803518][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    1.803757][   T54] metadata 0
+[    1.819206][   T59] write tid=59 size=4096
+[    1.841164][   T54] sink standby
+[    1.841338][   T54] 
+[    1.868162][   T54] sink close samples=53550
+[    1.870657][   T55] PASS stream=4 rate=96000 bytes=214200
+[    1.879298][   T54] handle=1005 flags=0 address= frames=0
+[    1.879602][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.879843][   T54] metadata 0
+[    1.894329][   T60] write tid=60 size=4096
+[    1.918886][   T54] sink standby
+[    1.919023][   T54] 
+[    1.941188][   T54] sink close samples=53550
+[    1.943813][   T55] PASS stream=5 rate=44100 bytes=214200
+[    1.952416][   T54] handle=1006 flags=0 address= frames=0
+[    1.953099][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    1.953406][   T54] metadata 0
+[    1.967563][   T61] write tid=61 size=4096
+[    1.991064][   T54] sink standby
+[    1.991216][   T54] 
+[    2.013384][   T54] sink close samples=53550
+[    2.015915][   T55] PASS stream=6 rate=96000 bytes=214200
+[    2.024289][   T54] handle=1007 flags=0 address= frames=0
+[    2.025018][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.025326][   T54] metadata 0
+[    2.039582][   T62] write tid=62 size=4096
+[    2.062337][   T54] sink standby
+[    2.062464][   T54] 
+[    2.082558][   T54] sink close samples=53550
+[    2.086494][   T55] PASS stream=7 rate=44100 bytes=214200
+[    2.094985][   T54] handle=1008 flags=0 address= frames=0
+[    2.095351][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.095600][   T54] metadata 0
+[    2.111429][   T63] write tid=63 size=4096
+[    2.130006][   T54] sink standby
+[    2.130145][   T54] 
+[    2.154141][   T54] sink close samples=53550
+[    2.157364][   T55] PASS stream=8 rate=96000 bytes=214200
+[    2.166468][   T54] handle=1009 flags=0 address= frames=0
+[    2.166788][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.167032][   T54] metadata 0
+[    2.183408][   T64] write tid=64 size=4096
+[    2.208410][   T54] sink standby
+[    2.208875][   T54] 
+[    2.231526][   T54] sink close samples=53550
+[    2.234727][   T55] PASS stream=9 rate=44100 bytes=214200
+[    2.243481][   T54] handle=1010 flags=0 address= frames=0
+[    2.243794][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.244035][   T54] metadata 0
+[    2.259014][   T65] write tid=65 size=4096
+[    2.283990][   T54] sink standby
+[    2.284158][   T54] 
+[    2.307021][   T54] sink close samples=53550
+[    2.309600][   T55] PASS stream=10 rate=96000 bytes=214200
+[    2.318673][   T54] handle=1011 flags=0 address= frames=0
+[    2.318991][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.319408][   T54] metadata 0
+[    2.333686][   T66] write tid=66 size=4096
+[    2.356357][   T54] sink standby
+[    2.356500][   T54] 
+[    2.379778][   T54] sink close samples=53550
+[    2.382544][   T55] PASS stream=11 rate=44100 bytes=214200
+[    2.393223][   T54] handle=1012 flags=0 address= frames=0
+[    2.393540][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.393787][   T54] metadata 0
+[    2.407850][   T67] write tid=67 size=4096
+[    2.428271][   T54] sink standby
+[    2.428379][   T54] 
+[    2.453292][   T54] sink close samples=53550
+[    2.455931][   T55] PASS stream=12 rate=96000 bytes=214200
+[    2.465280][   T54] handle=1013 flags=0 address= frames=0
+[    2.465589][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.465878][   T54] metadata 0
+[    2.480423][   T68] write tid=68 size=4096
+[    2.506715][   T54] sink standby
+[    2.506832][   T54] 
+[    2.530544][   T54] sink close samples=53550
+[    2.533770][   T55] PASS stream=13 rate=44100 bytes=214200
+[    2.542955][   T54] handle=1014 flags=0 address= frames=0
+[    2.543310][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.543561][   T54] metadata 0
+[    2.558148][   T69] write tid=69 size=4096
+[    2.580349][   T54] sink standby
+[    2.580854][   T54] 
+[    2.606184][   T54] sink close samples=53550
+[    2.609208][   T55] PASS stream=14 rate=96000 bytes=214200
+[    2.618002][   T54] handle=1015 flags=0 address= frames=0
+[    2.618345][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.618593][   T54] metadata 0
+[    2.659499][   T70] write tid=70 size=4096
+[    2.697682][   T54] sink standby
+[    2.697904][   T54] 
+[    2.723387][   T54] sink close samples=53550
+[    2.725944][   T55] PASS stream=15 rate=44100 bytes=214200
+[    2.736556][   T54] handle=1016 flags=0 address= frames=0
+[    2.737448][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.737715][   T54] metadata 0
+[    2.752378][   T71] write tid=71 size=4096
+[    2.778943][   T54] sink standby
+[    2.779054][   T54] 
+[    2.803885][   T54] sink close samples=53550
+[    2.806939][   T55] PASS stream=16 rate=96000 bytes=214200
+[    2.815566][   T54] handle=1017 flags=0 address= frames=0
+[    2.815871][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.816146][   T54] metadata 0
+[    2.831165][   T72] write tid=72 size=4096
+[    2.857450][   T54] sink standby
+[    2.857588][   T54] 
+[    2.881779][   T54] sink close samples=53550
+[    2.883944][   T55] PASS stream=17 rate=44100 bytes=214200
+[    2.893061][   T54] handle=1018 flags=0 address= frames=0
+[    2.893394][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    2.893629][   T54] metadata 0
+[    2.907821][   T73] write tid=73 size=4096
+[    2.930798][   T54] sink standby
+[    2.930925][   T54] 
+[    2.953796][   T54] sink close samples=53550
+[    2.956373][   T55] PASS stream=18 rate=96000 bytes=214200
+[    2.965172][   T54] handle=1019 flags=0 address= frames=0
+[    2.965478][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    2.965712][   T54] metadata 0
+[    2.979355][   T74] write tid=74 size=4096
+[    3.003051][   T54] sink standby
+[    3.003204][   T54] 
+[    3.031846][   T54] sink close samples=53550
+[    3.034135][   T55] PASS stream=19 rate=44100 bytes=214200
+[    3.042738][   T54] handle=1020 flags=0 address= frames=0
+[    3.043034][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    3.043316][   T54] metadata 0
+[    3.057827][   T75] write tid=75 size=4096
+[    3.079518][   T54] sink standby
+[    3.079640][   T54] 
+[    3.102981][   T54] sink close samples=53550
+[    3.105988][   T55] PASS stream=20 rate=96000 bytes=214200
+[    3.113623][   T55] PASS 2000 writes fds client=4 server=5
+[    3.123049][   T55] client (55) used greatest stack depth: 12432 bytes left
+[    3.133571][    T1] trial=1 client status=0 service status=15
+[    3.135588][    T1] reboot: Power down

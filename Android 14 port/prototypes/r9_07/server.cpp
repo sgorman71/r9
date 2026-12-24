@@ -16,8 +16,28 @@ extern "C" void binderCtor(void *, const void *) asm(
     "_ZN7android8hardware5audio4V6_010BnHwDeviceC1ERKNS_2spINS2_7IDeviceEEE");
 static audio_hw_device dev{};
 static audio_stream_out sink{};
-static unsigned epoch, pos;
+static unsigned epoch;
+static std::atomic<unsigned> pos, calls;
+static std::atomic<bool> standby;
+static_assert(sizeof(audio_config::frame_count) == 4);
+static_assert(offsetof(audio_hw_device, open_output_stream) == 108);
+static_assert(offsetof(audio_stream_out, write) == 64);
 static ssize_t writePCM(audio_stream_out *, const void *b, size_t n) {
+  if (epoch == 708)
+    _exit(42);
+  unsigned j = calls++;
+  if (epoch == 1 && j == 49) {
+    close(open("/writing", O_CREAT | O_WRONLY, 0600));
+    for (int k = 0; k < 3000 && !standby; k++)
+      usleep(1000);
+    if (!standby)
+      _exit(22);
+    puts("PASS standby during write");
+  }
+  if (j == 50 && !standby)
+    _exit(23);
+  if (!n || n % 8 || n > 4096)
+    _exit(24);
   if (!pos)
     printf("write tid=%d size=%zu\n", gettid(), n);
   for (unsigned i = 0; i < n / 4; i++) {
@@ -29,6 +49,8 @@ static ssize_t writePCM(audio_stream_out *, const void *b, size_t n) {
       _exit(10);
     }
   }
+  if (j == 17)
+    n /= 2;
   pos += n / 4;
   return n;
 }
@@ -42,19 +64,29 @@ int main() {
   dev.open_output_stream = [](audio_hw_device *, audio_io_handle_t h,
                               audio_devices_t d, audio_output_flags_t flags,
                               audio_config *c, audio_stream_out **out,
-                              const char *) {
+                              const char *addr) {
+    printf("handle=%d flags=%u address=%s frames=%u\n", h, flags, addr,
+           c->frame_count);
     printf("sink open caller=%d rate=%u mask=%u format=%u device=%u\n",
            IPCThreadState::self()->getCallingPid(), c->sample_rate,
            c->channel_mask, c->format, d);
-    epoch++;
+    if (h == 707)
+      return -EINVAL;
+    epoch = h >= 1001 ? unsigned(h - 1000) : unsigned(h);
+    calls = 0;
+    standby = false;
     pos = 0;
     *out = &sink;
     return 0;
   };
   dev.close_output_stream = [](audio_hw_device *, audio_stream_out *) {
-    printf("sink close samples=%u\n", pos);
+    if (epoch >= 1 && epoch <= 21 && calls &&
+        (calls != 100 || pos != 53550 || !standby))
+      _exit(25);
+    printf("sink close samples=%u\n", pos.load());
   };
   sink.common.standby = [](audio_stream *) {
+    standby = true;
     puts("sink standby");
     return 0;
   };

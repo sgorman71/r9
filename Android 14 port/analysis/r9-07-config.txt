@@ -1,0 +1,53 @@
+[    0.952698][    T1] R9-07 guest
+[    0.953248][    T1] 
+[    0.960010][    T1] /dev/ashmem 125
+[    1.173269][   T54] R9 ARM32 host pid=54 bits=32 open=108 write=64
+[    1.178711][   T54] Device ready
+[    1.178995][   T54] 
+[    1.180814][   T54] BnHwDevice ready
+[    1.180936][   T54] 
+[    1.343262][   T55] API 34 ARM64 client pid=55 bits=64
+[    1.377541][   T54] handle=1 flags=0 address= frames=0
+[    1.380510][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.382148][   T54] metadata 0
+[    1.391926][   T55] open rc=0
+[    1.396209][   T54] sink close samples=0
+[    1.401141][   T54] handle=-23 flags=9 address=card=3;device=5 frames=16
+[    1.401826][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16384
+[    1.402213][   T54] metadata 2
+[    1.403525][   T55] open rc=0
+[    1.403981][   T55] config diff 84 1 0
+[    1.404755][   T54] sink close samples=0
+[    1.407502][   T54] handle=-23 flags=9 address=β-test frames=16
+[    1.408228][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=16777216
+[    1.408519][   T54] metadata 2
+[    1.409442][   T55] open rc=0
+[    1.409851][   T55] config diff 84 1 0
+[    1.413724][   T54] sink close samples=0
+[    1.417069][   T54] handle=1 flags=0 address=bus frames=0
+[    1.417424][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.417744][   T54] metadata 0
+[    1.418882][   T55] open rc=0
+[    1.419923][   T54] sink close samples=0
+[    1.422301][   T54] handle=1 flags=0 address= frames=0
+[    1.422890][   T54] sink open caller=55 rate=44100 mask=3 format=5 device=2
+[    1.423244][   T54] metadata 1
+[    1.424485][   T55] open rc=0
+[    1.425422][   T54] sink close samples=0
+[    1.428108][   T54] handle=1 flags=0 address= frames=0
+[    1.428348][   T54] sink open caller=55 rate=96000 mask=3 format=5 device=2
+[    1.428601][   T54] metadata 0
+[    1.429483][   T55] open rc=0
+[    1.429996][   T55] open OK
+[    1.430340][   T55] 
+[    1.463729][   T55] prepare server=54 worker=56
+[    1.467757][   T56] write tid=56 size=4096
+[    1.473089][   T54] sink standby
+[    1.473265][   T54] 
+[    1.477792][   T54] sink close samples=10150
+[    1.479757][   T56] writer (56) used greatest stack depth: 13680 bytes left
+[    1.480396][   T55] PASS rate=96000 bytes=40600
+[    1.497678][   T55] client (55) used greatest stack depth: 12752 bytes left
+[    1.507309][   T54] server (54) used greatest stack depth: 12720 bytes left
+[    1.511898][    T1] trial=1 client status=0 service status=15
+[    1.517962][    T1] reboot: Power down
