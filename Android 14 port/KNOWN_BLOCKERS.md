@@ -21,3 +21,7 @@ Partial progress on request shapes and vendor setters. Stop before hardware unti
 ## R9-04 · Stream opening
 
 Beta-to-beta request and callback agreement demonstrated offline. The Android 14 client, real Binder fixups, device endpoint, stream lifetime and FMQ remain open. No changes to the recovery or audio safety holds.
+
+## R9-05 · Offline output transport
+
+Selected stream serialization and PCM transfer pass offline. Real handle ownership, VINTF and service discovery, scheduling, concurrent wakeups and teardown remain unverified. The custom IDevice ordering still prevents using the stock proxy unchanged. See [next experiment](NEXT_STEPS.md).

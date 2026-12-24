@@ -17,3 +17,7 @@ Keep connector selection separate from standby. Require explicit typed translati
 ## R9-04 · Stream opening
 
 Require both transport status and an independently validated completion. Refuse a missing callback, unread reply field or mismatch between HAL result and stream presence. Preserve the offline harness as a regression test.
+
+## R9-05 · Offline output transport
+
+Keep the original writer and HAL as reuse candidates. Use the independent client as a compatibility test. Require real Binder, FMQ and lifecycle tests before claiming platform compatibility. The 64 KiB cap and eight-byte alignment are local fixture constraints.

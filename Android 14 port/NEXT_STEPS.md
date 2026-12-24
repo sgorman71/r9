@@ -1,4 +1,10 @@
-# R9-04 · Next bounded experiment
+# R9-06 · Android runtime and stream lifetime
+
+1. Build a native platform test client against Android 14 libhidlbase and libfmq with the R9 device method ordering isolated to this service. Compare the five [R9-05 fixtures](R9_05.md) on a local test service. Verify actual Binder object offsets, handle duplication and cleanup.
+2. Exercise concurrent waits, short writes, standby, close, service death and reopen with a synthetic sink. Require bounded waits, no stale replies and no descriptor leaks. Stop if any sample or transaction differs.
+3. Keep physical trials on hold. Verify vendor linkage, safe startup mute, route confirmation, gain limits and recovery separately. Check each verified milestone into GitHub.
+
+## R9-04 plan · Offline client and FMQ covered in R9-05, close remains open
 
 1. Use the same captured fixtures to exercise an independently built Android 14 HIDL client with the verified R9 method order. Compare interface tokens, transaction IDs, root lengths, child offsets and callback results with the beta. Stop if the two clients disagree.
 2. Examine stream lifetime and prepareForWriting, including FMQ descriptors, event flags, frame sizes and close handling. The mock stream has no data plane.

@@ -27,3 +27,7 @@ ID 17 has matching proxy/stub roots of 48, 88 and 16 bytes. Gain and output mode
 ## R9-04 · Stream opening
 
 See [the complete openOutputStream request and callback map](OPEN_STREAM.md). Use the native harness for this method. The older host mock retains placeholder child data.
+
+## R9-05 · Offline output transport
+
+[Transport map](R9_05.md#verified-behavior) covers IDevice 17 and IStreamOut 30. For float stereo the Android caller requests a byte queue with unit 1. Each physical test frame takes eight bytes. Command and status queues each hold one entry. Validate Result and the echoed command before interpreting the status union.

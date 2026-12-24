@@ -17,3 +17,7 @@ The host adapter separates typed client operations and service dispatch. The nat
 ## R9-04 · Stream opening
 
 The ARM64 beta proxy connects through simulated Parcel operations to the ARM32 onTransact entry. The original client and service closures run around a synthetic endpoint. Keep the stream data path as a separate milestone.
+
+## R9-05 · Offline output transport
+
+[R9-05](R9_05.md) connects an independent ARM64 C core to ARM32 stub code via typed operations. Two emulators share anonymous pages. The native writer runs one request at a time. A separate VM checks the HAL float path. Preserve this split as a regression harness when introducing actual Android transport.

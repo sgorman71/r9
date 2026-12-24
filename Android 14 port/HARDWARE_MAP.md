@@ -22,3 +22,7 @@ The ARM probe links selector 2 to DAC PO Gain, selector 5 to Audio POLO Mode and
 ## R9-04 · Stream opening
 
 No hardware measurements. The mock handle is a synthetic memory identity. No physical output or supported sample-rate conclusion follows from the accepted test requests.
+
+## R9-05 · Offline output transport
+
+[PCM evidence](R9_05.md#pcm-integrity) reaches the input of pcm_write in emulation. Four 16-bit words fit one stereo frame. Physical lane order, effective DAC precision, sample clocks and route activation remain unmeasured.

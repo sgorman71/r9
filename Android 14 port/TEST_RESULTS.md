@@ -59,3 +59,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-04 · Stream opening
 
 [16 firmware test groups](analysis/open-tests.txt) and nine R9-03 tests passed. The [stream report](OPEN_STREAM.md) documents fixtures, the corrected fake-endpoint echo and the scope of fault injection.
+
+## R9-05 · Offline output transport
+
+[R9-05 reproduction](R9_05.md#reproduce-offline) · Nine [transport tests](analysis/transport-tests.txt), 16 R9-04 firmware tests and nine host tests passed after a clean client rebuild. A loader refactor initially lost the writer VM binding. Restoring the binding cleared all five affected cases. The separate [native probe](analysis/prepare-native.txt) verified two queue sizes expressed as equivalent dimensions and three invalid requests. Negative tests covered missing and duplicate callbacks, failed grantor and handle writes, malformed descriptors, backpressure, incorrect reply tags, failed, short and excessive write counts. No real device or Android runtime was used.
