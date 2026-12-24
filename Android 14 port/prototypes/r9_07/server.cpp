@@ -1,5 +1,7 @@
 #include <atomic>
 #include <cstdio>
+#include <cstring>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <hardware/audio.h>
 #include <hwbinder/Binder.h>
@@ -22,7 +24,16 @@ static std::atomic<bool> standby;
 static_assert(sizeof(audio_config::frame_count) == 4);
 static_assert(offsetof(audio_hw_device, open_output_stream) == 108);
 static_assert(offsetof(audio_stream_out, write) == 64);
+static void origin(const void *addr, const char *expected) {
+  Dl_info info{};
+  if (!dladdr(addr, &info) || !info.dli_fname ||
+      !strstr(info.dli_fname, expected))
+    _exit(27);
+  printf("resolved %s\n", info.dli_fname);
+}
 static ssize_t writePCM(audio_stream_out *, const void *b, size_t n) {
+  if (!pos && (epoch == 1 || epoch == 21))
+    origin(__builtin_return_address(0), "android.hardware.audio@6.0-impl.so");
   if (epoch == 708)
     _exit(42);
   unsigned j = calls++;
@@ -55,7 +66,12 @@ static ssize_t writePCM(audio_stream_out *, const void *b, size_t n) {
   return n;
 }
 int main() {
+  if (access("/r9-07-guest", F_OK))
+    return 64;
   setbuf(stdout, nullptr);
+  origin(reinterpret_cast<void *>(deviceCtor),
+         "android.hardware.audio@6.0-impl.so");
+  origin(reinterpret_cast<void *>(binderCtor), "android.hardware.audio@6.0.so");
   printf("R9 ARM32 host pid=%d bits=%zu open=%zu write=%zu\n", getpid(),
          sizeof(void *) * 8, offsetof(audio_hw_device, open_output_stream),
          offsetof(audio_stream_out, write));
@@ -70,6 +86,9 @@ int main() {
     printf("sink open caller=%d rate=%u mask=%u format=%u device=%u\n",
            IPCThreadState::self()->getCallingPid(), c->sample_rate,
            c->channel_mask, c->format, d);
+    if (h >= 1001 && (d != 2 || c->sample_rate != ((h % 2) ? 44100u : 96000u) ||
+                      c->channel_mask != 3 || c->format != 5))
+      _exit(26);
     if (h == 707)
       return -EINVAL;
     epoch = h >= 1001 ? unsigned(h - 1000) : unsigned(h);
@@ -96,6 +115,9 @@ int main() {
     printf("metadata %zu\n", m->track_count);
   };
   auto ps = ProcessState::self();
+  // These opaque, overallocated objects live for the life of this guest host.
+  // C1 receives a pointer to the one-pointer sp<IDevice> representation.
+  // Only use with the pinned ARM32 libraries and their matching layouts.
   void *device = ::operator new(4096);
   deviceCtor(device, &dev);
   puts("Device ready");

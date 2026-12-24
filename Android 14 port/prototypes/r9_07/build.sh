@@ -11,7 +11,7 @@ build(){
  shift 4
  flags=(-I. -I$inc/system/libfmq/base -I$inc/hardware/libhardware/include -I$inc/system/media/audio/include)
  for dir in $inc/system/{libhidl/{base,transport},libfmq,libhwbinder,libbase,core/{libutils,libsystem,libcutils}}/include $inc/system/logging/liblog/include_vndk $inc/generated-headers/system/libhidl/transport/base/1.0/*/gen; do flags+=("-I$dir");done
- "$bin/bin/$compiler-clang++" -Wno-inconsistent-missing-override -fno-rtti -std=c++17 -O2 -nostdinc++ -isystem stl -nostdlib++ "${flags[@]}" src/$name.cpp -Lguest/system/$lib "$@" -lhidlbase -lfmq -lutils -lcutils -llog -lbase -lc++ -o guest/$name
+ "$bin/bin/$compiler-clang++" -Wno-inconsistent-missing-override -fno-rtti -std=c++17 -O2 -nostdinc++ -isystem stl -nostdlib++ "${flags[@]}" src/$name.cpp -Lguest/system/$lib "$@" -lhidlbase -lfmq -lutils -lcutils -llog -ldl -lbase -lc++ -o guest/$name
 }
 build 31 armv7a-linux-androideabi31 server lib -l:android.hardware.audio@6.0-impl.so -l:android.hardware.audio@6.0.so
 build 34 aarch64-linux-android34 client lib64

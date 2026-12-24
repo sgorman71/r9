@@ -41,6 +41,7 @@ int main(void) {
   if (fd > 2)
     close(fd);
   puts("R9-07 guest");
+  close(open("/r9-07-guest", O_CREAT | O_WRONLY, 0600));
   FILE *fp = fopen("/proc/misc", "r");
   char name[128];
   int minor;
@@ -66,26 +67,32 @@ int main(void) {
   symlink("/dev/binderfs/hwbinder", "/dev/hwbinder");
   mkdir("/linkerconfig", 0755);
   close(open("/linkerconfig/ld.config.txt", O_CREAT | O_WRONLY, 0644));
-  setenv("LD_LIBRARY_PATH", "/system/lib64", 1);
-  for (int trial = 1; trial <= 1; ++trial) {
-    unlink("/ready");
-    pid_t server = start("server");
-    int status = 1, ss = 1;
-    if (server < 0)
-      break;
-    for (int i = 0; i < 500 && access("/ready", F_OK); ++i)
-      usleep(10000);
-    if (!access("/ready", F_OK)) {
-      pid_t client = start("client");
-      if (client > 0)
-        waitpid(client, &status, 0);
-    }
-    kill(server, SIGTERM);
-    waitpid(server, &ss, 0);
-    printf("trial=%d client status=%d service status=%d\n", trial, status, ss);
-    if (status || ss)
-      break;
-  }
+  pid_t server = start("server");
+  int status = 1, ss = 1;
+  if (server <= 0)
+    goto done;
+  for (int i = 0; i < 500 && access("/ready", F_OK); i++)
+    usleep(10000);
+  if (access("/ready", F_OK))
+    goto done;
+  unlink("/ready");
+  pid_t client = start("client");
+  if (client <= 0)
+    goto done;
+  pid_t first = waitpid(-1, &ss, 0);
+  if (first != server || !WIFEXITED(ss) || WEXITSTATUS(ss) != 42)
+    goto done;
+  printf("expected sink interruption pid=%d exit=42\n", server);
+  server = start("server");
+  if (server <= 0)
+    goto done;
+  if (waitpid(client, &status, 0) != client)
+    goto done;
+  kill(server, SIGTERM);
+  waitpid(server, &ss, 0);
+  printf("surviving client pid=%d status=%d replacement status=%d\n", client,
+         status, ss);
+done:
   reboot(RB_POWER_OFF);
   return 0;
 }

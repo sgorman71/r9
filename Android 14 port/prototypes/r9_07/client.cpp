@@ -247,6 +247,8 @@ int exercise(sp<IBinder> remote, unsigned epoch) {
   return pid;
 }
 int main() {
+  if (access("/r9-07-guest", F_OK))
+    return 64;
   setbuf(stdout, nullptr);
   printf("API 34 ARM64 client pid=%d bits=%zu\n", getpid(), 8 * sizeof(void *));
   auto ps = ProcessState::self();
@@ -287,5 +289,29 @@ int main() {
   }
   printf("PASS %u writes fds client=%d server=%d\n", cycles * writes,
          clientBase, serverBase);
+  {
+    auto f = cases[0];
+    f.handle = 708;
+    auto dead = openStream(remote, f);
+    CHECK7(dead);
+    Pipes q;
+    CHECK7(prepare(dead, q) == server);
+    submit(q, 708, 0, 8);
+    uint32_t bits = 0;
+    CHECK7(q.ef->wait(2, &bits, 250000000LL, true) == -ETIMEDOUT &&
+           !(bits & 2) && !q.status->availableToRead());
+    marker("/ready");
+    Parcel p, r;
+    OK7(p.writeInterfaceToken(STREAM));
+    CHECK7(dead->transact(26, p, &r) == DEAD_OBJECT);
+    puts("PASS bounded timeout and stale Binder rejected");
+  }
+  remote.clear();
+  IPCThreadState::self()->flushCommands();
+  auto fresh = ps->getContextObject(nullptr);
+  CHECK7(fresh && fresh->remoteBinder());
+  int next = exercise(fresh, cycles + 1);
+  CHECK7(next != server && descriptors() == clientBase);
+  printf("PASS reconnect client=%d old=%d new=%d\n", getpid(), server, next);
   return 0;
 }
