@@ -18,9 +18,21 @@ static int fail(int err) {
   errno = err;
   return -1;
 }
-static const char *names[] = {"CVD Version", "App Type Config",
-                              "AudStr 0 ChMixer Weight Ch 1"};
-static unsigned ncontrols = 1;
+static const char *names[] = {"CVD Version",
+                              "App Type Config",
+                              "AudStr 0 ChMixer Weight Ch 1",
+                              "Audio Stream Capture 37 App Type Cfg",
+                              "Audio Stream 0 App Type Cfg",
+                              "Audio Stream 13 App Type Cfg",
+                              "Playback Channel Map13",
+                              "PRIM_MI2S_RX SampleRate",
+                              "PRIM_MI2S_RX Format",
+                              "PRIM_MI2S_RX Channels"};
+static const unsigned counts[] = {100, 128, 8, 3, 3, 3, 8, 1, 1, 1};
+#include <pthread.h>
+static pthread_mutex_t mixer_lock = PTHREAD_MUTEX_INITIALIZER;
+static long values[10][128];
+static unsigned ncontrols = sizeof(names) / sizeof(*names);
 static void setid(struct snd_ctl_elem_id *id, unsigned n) {
   memset(id, 0, sizeof(*id));
   id->numid = n;
@@ -57,14 +69,35 @@ static int ctl(unsigned req, void *arg) {
     memset(e, 0, sizeof(*e));
     setid(&e->id, id);
     e->type = SNDRV_CTL_ELEM_TYPE_BYTES;
-    e->count = 100;
+    e->count = counts[id - 1];
     e->access = SNDRV_CTL_ELEM_ACCESS_READ;
+    if (id > 1) {
+      e->type = SNDRV_CTL_ELEM_TYPE_INTEGER;
+      e->access |= SNDRV_CTL_ELEM_ACCESS_WRITE;
+      e->value.integer.min = -2147483647;
+      e->value.integer.max = 2147483647;
+    }
     return 0;
   }
+  case SNDRV_CTL_IOCTL_ELEM_WRITE:
   case SNDRV_CTL_IOCTL_ELEM_READ: {
     struct snd_ctl_elem_value *v = arg;
-    if (v->id.numid != 1)
+    unsigned i = v->id.numid - 1;
+    if (i >= ncontrols)
       return fail(ENOENT);
+    if (i) {
+      pthread_mutex_lock(&mixer_lock);
+      long *data = v->value.integer.value;
+      if (req == SNDRV_CTL_IOCTL_ELEM_WRITE) {
+        memcpy(values[i], data, counts[i] * sizeof(long));
+        printf("MODEL mixer %s first=%ld\n", names[i], data[0]);
+      } else
+        memcpy(data, values[i], counts[i] * sizeof(long));
+      pthread_mutex_unlock(&mixer_lock);
+      return 0;
+    }
+    if (req == SNDRV_CTL_IOCTL_ELEM_WRITE)
+      return fail(EACCES);
     memset(v->value.bytes.data, 0, 100);
     memcpy(v->value.bytes.data, "2.1", 3);
     puts("MODEL CVD Version read 2.1");
@@ -85,6 +118,9 @@ int ioctl(int fd, int request, ...) {
   ssize_t n = readlink(path, target, sizeof(target) - 1);
   if (n > 0) {
     target[n] = 0;
+    extern int pcm_model(unsigned, void *);
+    if (!strcmp(target, "/dev/snd/pcmC0D13p"))
+      return pcm_model(request, arg);
     extern int calibration(unsigned, const void *);
     if (!strcmp(target, "/dev/msm_audio_cal"))
       return calibration(request, arg);
@@ -112,4 +148,22 @@ int pthread_join(pthread_t t, void **out) {
     printf("MODEL join valid_id=%d caller=%s+%#x\n", !!t, d.dli_fname,
            (unsigned)((char *)a - (char *)d.dli_fbase));
   return real(t, out);
+}
+// ARM32 nontrivial sp<IPower> return uses a hidden pointer. The guest
+// has no HIDL service manager. Report absence of this optional service.
+void _ZN7android8hardware5power4V1_26IPower10getServiceERKNSt3__112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEEb(
+    void **out, const void *name, int stub) {
+  puts("MODEL IPower unavailable");
+  *out = NULL;
+}
+#include <sys/mman.h>
+void *mmap(void *a, size_t size, int prot, int flags, int fd, off_t off) {
+  void *(*real)(void *, size_t, int, int, int, off_t) =
+      dlsym(RTLD_NEXT, "mmap");
+  if (fd >= 0 && ((unsigned)off == SNDRV_PCM_MMAP_OFFSET_STATUS ||
+                  (unsigned)off == SNDRV_PCM_MMAP_OFFSET_CONTROL)) {
+    errno = ENODEV;
+    return MAP_FAILED;
+  }
+  return real(a, size, prot, flags, fd, off);
 }

@@ -1,0 +1,88 @@
+[    1.647991][   T55] BEGIN cycle 1
+[    2.573816][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    2.788883][   T55] openPrimaryDevice Result=0 device=1
+[    2.792815][   T55] initCheck Result=0
+[    2.809162][   T55] open stream result=0
+[    2.927084][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    2.927668][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    2.928189][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    2.945736][   T57] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    2.970423][   T57] PCM prefix frames=7680 nonzero=0
+[    2.975397][   T57] PCM verify packet=1 rate=44100 samples=1024 mismatches=0
+[    2.980427][   T57] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    3.051102][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    3.051633][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    3.052184][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    3.061579][   T57] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    3.078775][   T57] PCM prefix frames=7680 nonzero=0
+[    3.080497][   T57] PCM verify packet=2 rate=44100 samples=1024 mismatches=0
+[    3.083580][   T57] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    3.149713][   T57] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    3.150319][   T57] MODEL mixer PRIM_MI2S_RX Format first=0
+[    3.151247][   T57] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    3.161342][   T57] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    3.181114][   T57] PCM prefix frames=7680 nonzero=0
+[    3.182041][   T57] PCM verify packet=3 rate=44100 samples=1024 mismatches=0
+[    3.195381][   T55] PASS FMQ epoch=1 rate=44100
+[    3.257662][   T54] MODEL release type=50 index=0 live=0
+[    3.270021][   T55] device close Result=0
+[    3.522175][   T55] END cycle 1
+[    3.522471][   T55] BEGIN cycle 2
+[    4.325492][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    4.442627][   T55] openPrimaryDevice Result=0 device=1
+[    4.444660][   T55] initCheck Result=0
+[    4.451888][   T55] open stream result=0
+[    4.539773][   T65] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    4.540448][   T65] MODEL mixer PRIM_MI2S_RX Format first=0
+[    4.541034][   T65] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    4.554092][   T65] PCM params channels=4 rate=96000 formatMask=4 period=240 count=2
+[    4.578161][   T65] PCM prefix frames=7680 nonzero=0
+[    4.579177][   T65] PCM verify packet=4 rate=96000 samples=1024 mismatches=0
+[    4.581404][   T65] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    4.656059][   T65] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    4.656544][   T65] MODEL mixer PRIM_MI2S_RX Format first=0
+[    4.657167][   T65] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    4.666800][   T65] PCM params channels=4 rate=96000 formatMask=4 period=240 count=2
+[    4.686552][   T65] PCM prefix frames=7680 nonzero=0
+[    4.687633][   T65] PCM verify packet=5 rate=96000 samples=1024 mismatches=0
+[    4.689299][   T65] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    4.751636][   T65] MODEL mixer PRIM_MI2S_RX SampleRate first=6
+[    4.752351][   T65] MODEL mixer PRIM_MI2S_RX Format first=0
+[    4.752995][   T65] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    4.763433][   T65] PCM params channels=4 rate=96000 formatMask=4 period=240 count=2
+[    4.781235][   T65] PCM prefix frames=7680 nonzero=0
+[    4.782079][   T65] PCM verify packet=6 rate=96000 samples=1024 mismatches=0
+[    4.791232][   T55] PASS FMQ epoch=2 rate=96000
+[    4.842388][   T54] MODEL release type=50 index=0 live=0
+[    4.848822][   T55] device close Result=0
+[    5.100849][   T55] END cycle 2
+[    5.101244][   T55] BEGIN cycle 3
+[    5.936316][   T54] MODEL set type=39 index=0 bytes=412 nonzero=220 checksum=7be5d4a6
+[    6.032318][   T55] openPrimaryDevice Result=0 device=1
+[    6.033731][   T55] initCheck Result=0
+[    6.040753][   T55] open stream result=0
+[    6.130669][   T73] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    6.131385][   T73] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.131849][   T73] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.142351][   T73] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    6.164589][   T73] PCM prefix frames=7680 nonzero=0
+[    6.166795][   T73] PCM verify packet=7 rate=44100 samples=1024 mismatches=0
+[    6.169353][   T73] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    6.243009][   T73] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    6.243521][   T73] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.244000][   T73] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.253719][   T73] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    6.273172][   T73] PCM prefix frames=7680 nonzero=0
+[    6.274020][   T73] PCM verify packet=8 rate=44100 samples=1024 mismatches=0
+[    6.276531][   T73] LOG 6 audio_hw_primary out_write: WARN: FIIO_OUTPUT_MODE_LOCAL current_channel = 2  need to reopen device!
+[    6.345360][   T73] MODEL mixer PRIM_MI2S_RX SampleRate first=3
+[    6.346053][   T73] MODEL mixer PRIM_MI2S_RX Format first=0
+[    6.346646][   T73] MODEL mixer PRIM_MI2S_RX Channels first=3
+[    6.355627][   T73] PCM params channels=4 rate=44100 formatMask=4 period=240 count=2
+[    6.378213][   T73] PCM prefix frames=7680 nonzero=0
+[    6.380130][   T73] PCM verify packet=9 rate=44100 samples=1024 mismatches=0
+[    6.391633][   T55] PASS FMQ epoch=3 rate=44100
+[    6.441539][   T54] MODEL release type=50 index=0 live=0
+[    6.447791][   T55] device close Result=0
+[    6.699469][   T55] END cycle 3
+[    7.434117][    T1] finished client=0 host=15

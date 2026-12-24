@@ -1,3 +1,4 @@
+#include "stream.inc"
 #include <cstdio>
 #include <hidl/HidlBinderSupport.h>
 #include <hwbinder/ProcessState.h>
@@ -13,7 +14,7 @@ using namespace android::hardware;
   } while (0)
 #include <dirent.h>
 #include <hwbinder/IPCThreadState.h>
-static int cycle(sp<IBinder> f) {
+static int cycle(sp<IBinder> f, unsigned epoch) {
   printf("ARM64 pid=%d calling factory transaction 2\n", getpid());
   Parcel p, r;
   Status st;
@@ -35,6 +36,8 @@ static int cycle(sp<IBinder> f) {
             !b.readInt32(&rc));
     printf("initCheck Result=%d\n", rc);
     REQUIRE(!rc);
+    if (!access("/stream", F_OK))
+      playback(d, epoch);
     Parcel cp, cr;
     REQUIRE(!cp.writeInterfaceToken("android.hardware.audio@6.0::IDevice"));
     REQUIRE(!d->transact(31, cp, &cr) && !readFromParcel(&st, cr) &&
@@ -53,7 +56,7 @@ int main() {
   REQUIRE(f && f->remoteBinder());
   for (int i = 0; i < 3; i++) {
     printf("BEGIN cycle %d\n", i + 1);
-    REQUIRE(!cycle(f));
+    REQUIRE(!cycle(f, i + 1));
     IPCThreadState::self()->flushCommands();
     usleep(250000);
     printf("END cycle %d\n", i + 1);
