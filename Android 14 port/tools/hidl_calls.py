@@ -21,5 +21,5 @@ for path in ('system/system/lib64','vendor/lib'):
             if x.mnemonic in ('bl','blx') and x.op_str.startswith('#'):
                 n=names.get(int(x.op_str[1:],16),'')
                 if any(k in n for k in ('Parcel','Embedded','Status','Binder')) and not any(k in n for k in ('D1Ev','C1Ev','onBinder','toBinder')):
-                    print(' ',hex(x.address),subprocess.check_output(['c++filt',n],text=True).strip(),';', ' | '.join(prev[-4:]))
+                    print(' ',hex(x.address),subprocess.check_output(['c++filt',n],text=True).strip(),';', ' | '.join(prev[-8:]))
             prev.append(x.mnemonic+' '+x.op_str)

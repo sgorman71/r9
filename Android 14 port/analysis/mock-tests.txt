@@ -1,0 +1,14 @@
+test_control_guards (test_r9_audio.Contract.test_control_guards) ... ok
+test_malformed (test_r9_audio.Contract.test_malformed) ... ok
+test_output_modes (test_r9_audio.Contract.test_output_modes) ... ok
+test_proxy_stub (test_r9_audio.Contract.test_proxy_stub) ... ok
+test_restart_and_route (test_r9_audio.Contract.test_restart_and_route) ... ok
+test_separate_volumes (test_r9_audio.Contract.test_separate_volumes) ... ok
+test_stock_collisions (test_r9_audio.Contract.test_stock_collisions) ... ok
+test_stream (test_r9_audio.Contract.test_stream) ... ok
+test_suggested (test_r9_audio.Contract.test_suggested) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK

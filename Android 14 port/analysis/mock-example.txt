@@ -1,0 +1,7 @@
+17 openOutputStream ['Int32', 'Buffer48', 'embedded', 'Buffer88', 'Int32', 'Buffer16', 'embedded'] OK ('mock-IStreamOut',)
+3 setCodecParam ['Uint32', 'Uint32', 'Uint32', 'Uint32'] OK 
+3 setCodecParam ['Uint32', 'Uint32', 'Uint32', 'Uint32'] OK 
+2 setMasterVolumeDac ['Uint32'] OK 
+4 getCodecParam ['Uint32'] OK (0,)
+4 getCodecParam ['Uint32'] OK (0,)
+13 getMasterMute [] OK (True,)
