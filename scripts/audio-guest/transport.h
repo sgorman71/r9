@@ -120,4 +120,3 @@ static unsigned receive(unsigned expected, Parcel *p) {
         }
     }
 }
-
