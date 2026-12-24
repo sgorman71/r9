@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). Next verify which application profile and mixer controls are active during playback, including the order of clock startup and rate changes. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. Next trace buffer packing and channel mapping through the DSP and FPGA, including what changes on a warm rate switch. Actual DSP acceptance remains unmeasured. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -960,6 +960,58 @@ This trace follows a successful, fresh, local deep-buffer start with processing 
 | 7 | pcm_is_ready at `0x98ea4`, pcm_prepare at `0x98eb4` | On successful return for local use case 0, the service start decision follows at `0x3c0e0–0x3c0f0`. Flag initialization and worker startup occur at different stages. |
 
 **Implication.** Successful writes can replace the initial 48 kHz serial template before first-user clock setup. The expected requests are 22.5792 MHz and 24.576 MHz respectively. The separate application-rate decision occurs earlier. A broadcast can precede a failed open, and a shared backend can retain a previous clock. Neither case establishes the physical clock from the display.
+
+### 14.3 Local PCM checks
+
+**Revision to section 12.3.** Its stereo cases describe initial candidates. For the ordinary local helper in section 14.2, test the actual open request as four S16_LE channels. Both rates pass the checked host constraints. With two periods the results are as follows.
+
+| Rate (Hz) | Period after update (frames) | Bytes per period | Buffer bytes | Bytes per period if initial 20 ms retained |
+|---|---:|---:|---:|---:|
+| 705600 | 7680 | 61440 | 122880 | 112896 |
+| 768000 | 7680 | 61440 | 122880 | 122880 |
+
+**Precision remains open.** Four 16-bit slots and two 32-bit samples both occupy eight bytes per frame. At HAL `0x98398 → 0x98870`, the format dispatch reads stream +248. Android PCM_32_BIT (3) takes `0x988e0 → 0x988e8`. For regular non-offload, non-mmap output, the buffer pointer and length go to pcm_write at `0x98980–0x98988` without a narrowing conversion in this helper. PCM_16_BIT (1) instead reaches `0x98918 → 0x9a25c` and pcm16_convert_pcm32 at `0x9a284`. This distinction warrants tracing sample order through the transport before inferring precision at the DAC.
+
+Run after section 13.3 in the same Python session. These checks pin call sites, instructions and size limits. Branch reachability and ordering above come from static inspection. No live mixer, DSP or clock measurement was performed.
+
+```python
+def calls14(target,*sites):
+    for pc in sites:
+        assert word(pc)>>24==0xeb and branch(pc)==target
+calls14(0x98fa8,0x98a40,0x99958)
+assert [word(p) for p in range(0x990a4,0x990b8,4)]==[
+    0xe59400f0,0xe3071701,0xe3401001,0xe1500001,0x2a00001e]
+assert branch(0x990b4)==0x99134
+for pc,target in [(0x3b634,0xaa240),(0x3b74c,0xaa270),(0x3b90c,0xa9f40),
+                  (0x3bdf0,0xaa340),(0x98ad4,0xacd10),(0x98ce4,0xacd40),
+                  (0x98cf0,0xacd50),(0x98de8,0xaa180),(0x98ea4,0xaa160),
+                  (0x98eb4,0xaa1b0),(0x3c0f0,0xaa3d0)]:
+    calls14(target,pc)
+calls14(0xaa440,0x96cc8,0x96d30,0x96d60)
+assert [word(p) for p in (0x98a20,0x98a28,0x98a2c,0x98a30,0x98dd0,0x98de4)]==[
+    0xe3a00000,0xe58d0020,0xe3a00004,0xe58d0010,0xe28d7010,0xe1a03007]
+assert word(0x99fc4)==0xe3a00c1e and branch(0x99fc8)==0x99f8c
+assert word(0x99f90)==0xe58400b4
+def kernel_call14(pc):
+    w=fields(kernel,pc,'I')[0]
+    assert w>>26==0x25
+    return pc+4*(((w&0x3ffffff)^0x2000000)-0x2000000)
+assert kernel_call14(0xdfc7b0)==0xdfae28
+assert kernel_call14(0xdfaf20)==kernel_call14(0xdfc7c0)
+assert max(cpu[4],cmin)<=4<=min(cpu[5],cmax)
+assert cpu[0]&formats&(1<<2)
+assert 4*16==2*32
+for r,slot,initial in [(705600,11,14112),(768000,12,15360)]:
+    assert index(r)==slot and application13(r,32)==(48000,69937)
+    assert cpu[1]&mask&(1<<known.index(r)) and all(r in a for a in lists)
+    assert max(cpu[2],low)<=r<=min(cpu[3],high)
+    for frames in (7680,initial):
+        size=frames*4*2
+        assert pmin<=size<=pmax and size%32==0
+        assert nmin<=count<=nmax and 256<=size*count<=bufmax
+        print(r,slot,frames,size,size*count,r*32)
+assert 15360*8==pmax and 15364*8>pmax
+```
 
 ## Data appendix
 
