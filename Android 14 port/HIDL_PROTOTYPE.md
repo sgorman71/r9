@@ -7,3 +7,7 @@ The UI uses codec selector 2 for gain and 5 for line and balanced output changes
 ## Project workflow
 
 Maintain the engineering KB and check in regularly to GitHub at meaningful milestones. Keep the OTA, extracted firmware, private captures and device-specific personal data out of Git.
+
+## Native mixer checks
+
+[Java overloads](analysis/codec-overloads.txt) append two zero arguments. [The HAL selector table](analysis/codec-table.txt) independently labels 2 as DAC PO Gain and 5 as Audio POLO Mode. [Mixer probe](analysis/mixer-probe.txt) exercised ARM code at 0x49978 and the playback setter at 0x4eedc. It resolved the selector table from the APS2 relocation at 0xaf1bc and intercepted TinyALSA calls. All ten cases passed the given value unchanged to element zero. The simulated mixer always succeeded. This establishes neither safe ranges nor physical output identities. No continuity through JNI and Binder has been demonstrated.

@@ -1,0 +1,45 @@
+codec_params_table 0xae498 88
+0 DAC line Out Volume
+1 DAC LR Balance
+2 DAC PO Gain
+3 DAC Digital Filter Mode
+4 DAC Playback Volume
+5 Audio POLO Mode
+6 Audio Headset Type
+7 -
+8 -
+9 -
+10 -
+11 -
+12 -
+13 -
+14 -
+15 -
+16 DAC L MasterTrim
+17 DAC R MasterTrim
+18 DAC THD C2
+19 -
+20 DAC MUTE
+21 DAC Hifi Boost Mode
+scratch/vendor/lib/android.hardware.audio@6.0.so
+0x32af0 android::hardware::audio::V6_0::BpHwDevice::_hidl_setOutputState(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, unsigned int, unsigned int)
+0x321e0 android::hardware::audio::V6_0::BpHwDevice::_hidl_getMasterVolume(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, std::__1::function<void (android::hardware::audio::V6_0::Result, float)>)
+0x31798 android::hardware::audio::V6_0::BpHwDevice::_hidl_getCodecParam(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, unsigned int, std::__1::function<void (android::hardware::audio::V6_0::Result, unsigned int, unsigned int, unsigned int)>)
+0x32d08 android::hardware::audio::V6_0::BpHwDevice::_hidl_getOutputState(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, unsigned int, std::__1::function<void (android::hardware::audio::V6_0::Result, unsigned int)>)
+0x31348 android::hardware::audio::V6_0::BpHwDevice::_hidl_setMasterVolumeDac(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, unsigned int)
+0x3273c android::hardware::audio::V6_0::BpHwDevice::_hidl_setMasterMute(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, bool)
+0x33084 android::hardware::audio::V6_0::BpHwDevice::_hidl_openOutputStream(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, int, android::hardware::audio::common::V6_0::DeviceAddress const&, android::hardware::audio::common::V6_0::AudioConfig const&, int, android::hardware::audio::common::V6_0::SourceMetadata const&, std::__1::function<void (android::hardware::audio::V6_0::Result, android::sp<android::hardware::audio::V6_0::IStreamOut> const&, android::hardware::audio::common::V6_0::AudioConfig const&)>)
+0x31554 android::hardware::audio::V6_0::BpHwDevice::_hidl_setCodecParam(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, unsigned int, unsigned int, unsigned int, unsigned int)
+0x32948 android::hardware::audio::V6_0::BpHwDevice::_hidl_getMasterMute(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, std::__1::function<void (android::hardware::audio::V6_0::Result, bool)>)
+0x31fd4 android::hardware::audio::V6_0::BpHwDevice::_hidl_setMasterVolume(android::hardware::IInterface*, android::hardware::details::HidlInstrumentor*, float)
+scratch/vendor/lib/hw/android.hardware.audio@6.0-impl.so
+0x146ec android::hardware::audio::V6_0::implementation::Device::setMasterMute(bool)
+0x14eb8 android::hardware::audio::V6_0::implementation::Device::openOutputStream(int, android::hardware::audio::common::V6_0::DeviceAddress const&, android::hardware::audio::common::V6_0::AudioConfig const&, int, android::hardware::audio::common::V6_0::SourceMetadata const&, std::__1::function<void (android::hardware::audio::V6_0::Result, android::sp<android::hardware::audio::V6_0::IStreamOut> const&, android::hardware::audio::common::V6_0::AudioConfig const&)>)
+0x144bc android::hardware::audio::V6_0::implementation::Device::getMasterVolume(std::__1::function<void (android::hardware::audio::V6_0::Result, float)>)
+0x14858 android::hardware::audio::V6_0::implementation::Device::setOutputState(unsigned int, unsigned int)
+0x13f4c android::hardware::audio::V6_0::implementation::Device::setMasterVolumeDac(unsigned int)
+0x140b0 android::hardware::audio::V6_0::implementation::Device::getCodecParam(unsigned int, std::__1::function<void (android::hardware::audio::V6_0::Result, unsigned int, unsigned int, unsigned int)>)
+0x143b4 android::hardware::audio::V6_0::implementation::Device::setMasterVolume(float)
+0x14784 android::hardware::audio::V6_0::implementation::Device::getMasterMute(std::__1::function<void (android::hardware::audio::V6_0::Result, bool)>)
+0x13ff8 android::hardware::audio::V6_0::implementation::Device::setCodecParam(unsigned int, unsigned int, unsigned int, unsigned int)
+0x148ec android::hardware::audio::V6_0::implementation::Device::getOutputState(unsigned int, std::__1::function<void (android::hardware::audio::V6_0::Result, unsigned int)>)
