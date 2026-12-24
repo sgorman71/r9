@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Section 7.6 confirms incompatible requests and replies. Next check effects and callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
+- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Section 7.6 confirms incompatible requests and replies. Section 7.7 covers effects. Next check callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -313,6 +313,34 @@ A four-byte float and a four-byte DAC index have different meanings. The setter 
 **Control by method name.** Vendor IDs 8, 9, 12 and 13 have the expected float and bool master volume and mute shapes. Vendor IDs 17 and 18 match the GSI stream methods on the following outer fields in order. Both requests carry an int32 handle, 48-byte DeviceAddress, 88-byte AudioConfig, int32 flags and 16-byte metadata header (source for output, sink for input). Both successful replies carry a result, stream Binder reference and 88-byte AudioConfig. Embedded metadata contents, error paths and runtime behavior remain unverified.
 
 **Audit locations.** In the section 7.2 binaries, inspect the Parcel calls in BpHwDevice and BnHwDevice and follow the callback function objects. GSI getter reply readers start at 0x5f7ec and 0x5f93c, vendor writers at 0x3ecdc and 0x3eed4. GSI output and input reply readers start at 0x5fbe4 and 0x5ff84, vendor writers at 0x3f1c8 and 0x3f320. The respective 88-byte reply buffer calls are at 0x5fd4c, 0x600ec, 0x3f27e and 0x3f3d6.
+
+### 7.7 Effects dispatch
+
+**Matched for the tested method IDs.** Compared the stock and GSI ARM64 BpHw proxy transaction arguments with the 32-bit vendor BnHw handlers in android.hardware.audio.effect@6.0.so. Followed the factory branches and the twelve Thumb dispatch tables to the named handlers. All 416 entries agreed across 13 interfaces. This includes the same 28 IEffect methods in each of 11 derived interfaces. There were 108 distinct proxy signatures, which also agreed across stock, GSI and vendor in separate ARM32 and ARM64 comparisons. Buffer callbacks are counted separately.
+
+| Interface | Matching IDs | Vendor onTransact VA |
+|---|---:|---|
+| IEffectsFactory | 1–3 | 0x81f84 |
+| IEffect | 1–28 | 0x776fc |
+| IAcousticEchoCancelerEffect | 1–30 | 0x543d0 |
+| IAutomaticGainControlEffect | 1–36 | 0x5d0f8 |
+| IBassBoostEffect | 1–31 | 0x64cb0 |
+| IDownmixEffect | 1–30 | 0x6ba0c |
+| IEnvironmentalReverbEffect | 1–52 | 0x8b204 |
+| IEqualizerEffect | 1–40 | 0x9661c |
+| ILoudnessEnhancerEffect | 1–30 | 0x9e9e8 |
+| INoiseSuppressionEffect | 1–34 | 0xa6168 |
+| IPresetReverbEffect | 1–30 | 0xad2fc |
+| IVirtualizerEffect | 1–34 | 0xb4a88 |
+| IVisualizerEffect | 1–38 | 0xbd5f4 |
+
+The standard effects interface is separate from the FiiO EQ methods on IDevice. This check leaves effect creation, shared buffers, configuration and DSP behavior untested.
+
+| Effects library | SHA-256 |
+|---|---|
+| Stock system/lib64 | `942d340a37bf0b6c9d7031beb3772bced039b37f9aa319efb3c0604ee1c213aa` |
+| GSI system/lib64 | `e88ea0c676dfb7ae62ad8d9418f870dfc38cff01f2f7fdff597ccd0de61d0b44` |
+| Stock vendor/lib | `1ca8d83b34ccf5d76815a0ef1b664c3bc8d2588e9ba80512c112d232d8d2d666` |
 
 ## Data appendix
 
