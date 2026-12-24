@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 src=$(cd "$(dirname "$0")" && pwd)
+export PATH="$PWD/tools/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$PWD/tools/usr/lib/x86_64-linux-gnu"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 root=$work/root

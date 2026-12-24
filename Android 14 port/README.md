@@ -1,13 +1,13 @@
 # FiiO R9 · Android 14 port
 
-**Audio compatibility check failed · December 2026.** See [the transaction comparison](#72-audio-hidl-60-transaction-comparison-failed). Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
+**Generic audio client incompatible · Guest shim test passed.** See [the transaction comparison](#72-audio-hidl-60-transaction-comparison-failed). Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
 
 ## Where to pick up
 
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. Next run the [guest IPC test](#154-guest-test-plan). DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. The [Binder guest](#16-isolated-android-14-binder-guest) confirmed the translation with a recording service. Next verify generated client bindings and factory discovery. DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -1162,6 +1162,41 @@ Use an isolated Android 14 test build with a private R9-specific client binding 
 1. Start a 32-bit recording service with the R9 dispatch layout in a guest with hwbinder. Use the 64-bit test client. Verify service discovery, the loaded libraries and both factory return types. Include an unmodified standard service as a control with translation disabled.
 2. Compare each decoded method and typed value against the client fixture. Test master volume and mute round trips, both stream opens with nonempty metadata, unsupported configurations, transport errors and service restart. Verify that the eight extension handlers receive zero standard requests.
 3. Check stream handles, callback registration, shared queues and cleanup. Require the unmodified client against the R9 mock to reproduce the original mismatch. Keep the section 6 platform and recovery checks open even if the guest passes.
+
+## 16. Isolated Android 14 Binder guest
+
+**The scoped translation worked over real kernel Binder with a recording service.** The unmodified mapping still fails. Three independent guest boots passed after a clean offline preparation. Each boot used one ARM64 client and two successive ARM32 service processes. Each service received 135 synchronous calls with replies and one final call interrupted deliberately. No R9, USB connection, ADB session or device image change was involved.
+
+### 16.1 Results per service
+
+| Guest test | Observed |
+|---|---|
+| Standard IDs against standard layout | 41/41 names and descriptors matched |
+| Standard IDs against R9 layout | 1/41 matched, reproducing section 7.2 |
+| Translated IDs against R9 layout | 41/41 matched, including inherited operations |
+| Master volume and mute | Eight calls set and read back 0.25 and 0.75, then true and false in the corresponding rounds |
+| Input and output buffer fixtures | Both directions transferred a 48-byte address, 88-byte config and 16-byte header with a nested 32-byte test buffer. Both echoed 48000 Hz and rejected zero Hz with fixture status −22 |
+| Exit during initCheck | The client received BR_DEAD_REPLY. After the first exit it launched a replacement service and repeated every check on the same client connection |
+
+The [probe](../scripts/audio-guest/probe.c) uses Android 14 libhidlbase Parcel routines and Binder scatter/gather transactions on /dev/hwbinder. It checks the relocated child pointer and contents in the receiving process. The 41-method sweep sends only a descriptor and code and checks a diagnostic name reply. The two method lists come from section 7.2. The service selects handlers using its own table, independently of the translation arithmetic. The twelve typed calls use test replies and synthetic metadata. No stream object or sound is produced.
+
+**Scope.** QEMU 10.0.13 emulates a Cortex-A57 with 512 MiB RAM, no NIC, no host disk and no passthrough. The guest runs the Google UQ1A.231205.015 linkers, Bionic and HIDL libraries on Debian ARM64 Linux 6.12.117 with its matching Binder module, protocol 8. Both sides use the Google runtime. The test supplies a minimal init and explicit library paths. The linker warns about the missing generated linkerconfig. Android framework startup, production namespaces and SELinux policy remain untested.
+
+The recording process occupies Binder handle zero directly in this private guest. The client explicitly selects the translation for the R9 fixture. This setup exercises actual cross-process IPC without hwservicemanager, generated audio proxies, the FiiO HAL or automatic discovery. The restart check covers a new context manager, not recovery of cached factory or stream handles.
+
+### 16.2 Offline replay
+
+Use a fresh directory outside Git on Debian 13 x86-64 with Bash, Python 3, coreutils, findutils, dpkg-deb, xz, Linux UAPI headers, libLLVM19 and the distribution runtime libraries. The [package list](../scripts/audio-guest/packages.sha256) records SHA-256 and Debian archive paths for the additional tools and kernel. Supply the original .deb basenames in a flat cache. Package hashes were checked against signed Debian trixie indexes. Use the section 7.1 Google image extracted with system/lib, system/lib64 and system/system_ext/apex under its root. The [runtime list](../scripts/audio-guest/runtime.sha256) pins all 26 guest files. Keep all extracted files outside the checkout.
+
+```bash
+guest=/absolute/path/to/r9/scripts/audio-guest
+bash "$guest/prepare.sh" /absolute/path/to/deb-cache /absolute/path/to/extracted-gsi
+bash "$guest/run.sh"
+```
+
+[Preparation](../scripts/audio-guest/prepare.sh) unpacks locally without installing packages. The [runner](../scripts/audio-guest/run.sh) verifies the runtime, kernel and module, builds both test binaries, boots a temporary ramdisk and requires the R9 GUEST PASS marker. Repeat only the runner for subsequent boots. No network access or root privileges are needed for replay.
+
+**Next decision.** Keep the device trial on hold. Test the generated Android 14 audio client with a private translated binding and a registered mock factory. Verify both factory return paths and real stream Binder references before investing in playback tests. The remaining section 15.4 checks still apply.
 
 ## Data appendix
 
