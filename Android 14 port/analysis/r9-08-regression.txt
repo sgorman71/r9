@@ -1,0 +1,30 @@
+[    1.534743][   T55] factory openPrimaryDevice result=0
+[    1.596377][   T55] PASS five fixtures and two overflow probes
+[    1.599433][   T55] PASS sink EINVAL, null stream
+[    1.729783][   T56] PASS standby during write
+[    1.749217][   T55] PASS stream=1 rate=44100 bytes=214200
+[    1.881935][   T55] PASS stream=2 rate=96000 bytes=214200
+[    1.947722][   T55] PASS stream=3 rate=44100 bytes=214200
+[    2.016502][   T55] PASS stream=4 rate=96000 bytes=214200
+[    2.085386][   T55] PASS stream=5 rate=44100 bytes=214200
+[    2.158847][   T55] PASS stream=6 rate=96000 bytes=214200
+[    2.222650][   T55] PASS stream=7 rate=44100 bytes=214200
+[    2.289131][   T55] PASS stream=8 rate=96000 bytes=214200
+[    2.358386][   T55] PASS stream=9 rate=44100 bytes=214200
+[    2.503463][   T55] PASS stream=10 rate=96000 bytes=214200
+[    2.598685][   T55] PASS stream=11 rate=44100 bytes=214200
+[    2.718395][   T55] PASS stream=12 rate=96000 bytes=214200
+[    2.779313][   T55] PASS stream=13 rate=44100 bytes=214200
+[    2.837071][   T55] PASS stream=14 rate=96000 bytes=214200
+[    2.918155][   T55] PASS stream=15 rate=44100 bytes=214200
+[    2.986224][   T55] PASS stream=16 rate=96000 bytes=214200
+[    3.060187][   T55] PASS stream=17 rate=44100 bytes=214200
+[    3.122494][   T55] PASS stream=18 rate=96000 bytes=214200
+[    3.192464][   T55] PASS stream=19 rate=44100 bytes=214200
+[    3.252474][   T55] PASS stream=20 rate=96000 bytes=214200
+[    3.260860][   T55] PASS 2000 writes fds client=4 server=5
+[    3.527996][   T55] PASS bounded timeout and stale Binder rejected
+[    3.550634][   T55] factory openPrimaryDevice result=0
+[    3.603742][   T55] PASS stream=21 rate=44100 bytes=214200
+[    3.606620][   T55] PASS reconnect client=55 old=54 new=77
+[    3.616776][    T1] surviving client pid=55 status=0 replacement status=15

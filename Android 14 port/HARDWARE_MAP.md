@@ -34,3 +34,7 @@ The QEMU guest exposes no R9 DAC, DSP, amplifier or physical routes. Its ashmem 
 ## R9-07 · Mixed-architecture guest
 
 The factory loaded audio.primary.default.so from the guest vendor module path. This is the test sink. Its numeric float32 data ends before R9-specific conversion, tinyalsa and the DSP. The selected 44.1 and 96 kHz configurations do not establish clock switching.
+
+## R9-08 · Original primary HAL
+
+[Observed startup requirements](R9_08.md#simulation-priorities) include a recognized ALSA card, mixer discovery and CVD Version. The Tavil model is provisional. The 430 missing route control names belong to one modeled XML choice. Qualcomm device paths from [ELF strings](analysis/r9-08-endpoints.tsv) remain candidates until actually observed.

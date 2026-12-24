@@ -71,3 +71,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-07 · Mixed-architecture guest
 
 [Final factory log](analysis/r9-07-factory.txt) · [Build evidence](analysis/r9-07-build.txt) · [Reproduction](R9_07.md#reproduce). The same client survived a controlled host exit. The final run accepted 4,498,200 bytes in 2,100 writes, including 21 partial returns followed by suffix retries. The interrupted write is excluded. All 21 lifetimes included standby, resumed writes, close and duplicate-close rejection. Two out-of-range frame counts narrowed to 16 and were separately retested at 512. Clean rebuild and repeated guest runs passed. The factory test supersedes the direct Device bootstrap for regression testing.
+
+## R9-08 · Original primary HAL
+
+[R9-08 evidence](R9_08.md) · The original HAL and 26 required dependencies resolved. Five guest cases distinguished missing ALSA controls, unsupported identity, ACDB failure and a limited initCheck success with the loader omitted. The modeled identity with the loader present caused a guest host SIGSEGV after calibration failure. The earlier [R9-07 regression](analysis/r9-08-regression.txt) still passed. No primary-HAL PCM write was attempted.

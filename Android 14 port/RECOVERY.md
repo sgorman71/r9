@@ -25,3 +25,7 @@ R9-06 boots a disposable Android emulator kernel and temporary RAM filesystem. N
 ## R9-07 · Mixed-architecture guest
 
 The [reconnect test](R9_07.md#same-client-recovery) proves same-client recovery from a controlled guest service exit. This gives no evidence of failed-boot recovery on the R9. All ARM execution took place in QEMU with an ephemeral filesystem and no physical device access.
+
+## R9-08 · Original primary HAL
+
+All R9-08 module loading, calibration experiments and host failures occurred in disposable guests. Only one temporary comparison image omitted the loader. Never transfer that change to the R9. Hardware recovery and safe gain validation remain outstanding.

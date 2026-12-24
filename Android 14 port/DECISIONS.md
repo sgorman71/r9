@@ -29,3 +29,7 @@ Retain the Android 14 transport and FiiO driver reuse plan. The x86-64 guest dem
 ## R9-07 · Mixed-architecture guest
 
 Continue evaluating the original FiiO HIDL implementation and writer. Retain the R9-specific client order and frame-count guard. The pinned C++ constructor bootstrap is test-only. Focus the next dependency check on the actual primary module. Continue checking in each verified milestone.
+
+## R9-08 · Original primary HAL
+
+Retain the original HAL as the test target. Separate module loading, factory initialization and playback. Preserve calibration support and investigate missing control behavior. Keep the loader-omission case solely as a comparison. Do not infer the real R9 card identity from a candidate string.

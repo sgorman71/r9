@@ -1,6 +1,8 @@
 # FiiO R9 · Android 13 and 14 feasibility
 
-**Checkpoint R9-07 · ARM64 Android 14 client passed the ARM32 FiiO factory and stream tests with a synthetic primary HAL. Hold physical trials.**
+**Checkpoint R9-08 · Original primary HAL loads. Reliable initialization remains blocked in the guest. Hold physical trials.**
+
+[Startup report](R9_08.md) · The beta HAL resolved its required dependencies and entered platform initialization. Missing ALSA card identity and calibration controls are now the priority. Under a modeled identity the host crashed after ACDB failure. Omitting the loader only in a comparison guest produced initCheck OK with teardown warnings. No physical playback or stream transfer through the real HAL was tested.
 
 [Final mixed-architecture test](R9_07.md#final-factory-run) · The original factory opened the test HAL. The client completed 2,100 writes across 21 stream lifetimes, including a restart of the service with the same client. Two oversized fixtures exposed frame-count narrowing. The prototype now rejects unrepresentable counts. The real primary HAL, system policy and hardware paths remain open.
 

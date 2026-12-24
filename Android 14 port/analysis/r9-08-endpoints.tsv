@@ -1,0 +1,10 @@
+libacdbloader.so	/dev/msm_audio_cal
+libacdbloader.so	/sys/devices/soc0/hw_platform
+libacdbloader.so	/sys/devices/system/soc/soc0/hw_platform
+libacdbrtac.so	/dev/msm_rtac
+libadiertac.so	/proc/asound/card0/codecs/
+libadiertac.so	/sys/kernel/debug
+libadm.so	/proc/asound/pcm
+libtinyalsa.so	/dev/snd/controlC%u
+libtinyalsa.so	/dev/snd/pcmC%uD%u%c
+libtinycompress.so	/dev/snd/comprC%uD%u

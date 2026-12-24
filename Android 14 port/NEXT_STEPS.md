@@ -1,4 +1,10 @@
-# R9-08 · Primary HAL dependency and startup assessment
+# R9-09 · Model the observed sound card and calibration interface
+
+1. Establish the actual R9 card name, codec, selected platform XML and mixer metadata from read-only evidence. Keep the Tavil identity explicitly provisional. Avoid writing mixer, DAC or gain settings.
+2. Extend the [R9-08 guest](R9_08.md#simulation-priorities) with only the confirmed controls required for card and calibration discovery. Keep the original ACDB loader present. Start with CVD Version and record each subsequent request and missing interface. Treat guessed responses as experimental.
+3. Require clean open, initCheck, release and repeat initialization with no host crashes or invalid joins. Retain both prior failure traces and R9-07 regression coverage. Do not infer playback readiness or flash a device. Check verified increments into GitHub.
+
+## R9-08 plan · Initial dependency and startup tests completed
 
 1. Inventory the pinned audio.primary.sdm660.so, its transitive dependencies, dynamic module requests, mixer and card discovery, required properties, service calls and DSP endpoints. Separate missing platform dependencies from missing physical hardware.
 2. Keep the [R9-07 factory suite](R9_07.md) as a regression gate. In an isolated guest try loading the real primary module with no hardware attached and capture the first failing boundary. Document each substitute and avoid inferring physical readiness from simulated responses.

@@ -33,3 +33,7 @@ Real hwbinder and FMQ transfer passed between x86-64 processes. Cross-ABI execut
 ## R9-07 · Mixed-architecture guest
 
 The ARM64-to-ARM32 stream path now passes through the actual factory and implementation with a synthetic HAL. An oversized frame count narrows at the legacy boundary. The test guard covers it locally. Production client integration, real primary HAL loading, hardware resources, gain safety and recovery are outstanding. Only standby was overlapped with a write. Close during active I/O is untested.
+
+## R9-08 · Original primary HAL
+
+No clean primary-device initialization and release with the original calibration loader. With a modeled card, CVD Version was missing and ACDB failed before the server crashed. Without the loader, initCheck returned OK but release logged an invalid pthread_join. Confirm the physical card profile and reproduce with the correct controls. No defect on a physical R9 is established.

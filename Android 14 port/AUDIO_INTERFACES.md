@@ -39,3 +39,7 @@ The [platform transport table](R9_06.md#platform-implementation) records R9 IDev
 ## R9-07 · Mixed-architecture guest
 
 The original R9 IDevicesFactory 2 returned a primary device. IDevice 17 opened a stream, IStreamOut 30 returned three queue handles and IStream 16 and 26 controlled standby and close. Validate the 64-bit frameCount at AudioConfig offset 80 against UINT32_MAX before IPC. See [narrowing evidence](R9_07.md#frame-count-conversion). The ARM32 C device open callback is at offset 108 and the stream write callback at 64.
+
+## R9-08 · Original primary HAL
+
+IDevicesFactory transaction 2 returned transport success with NOT_INITIALIZED and no device in the unmodeled guest. A modeled identity with the ACDB loader active yielded DEAD_OBJECT. Only the loader-omission comparison returned a device and accepted IDevice transaction 1. See the [comparison](analysis/r9-08-matrix.txt).

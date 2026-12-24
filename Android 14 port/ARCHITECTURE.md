@@ -29,3 +29,7 @@ The [minimal guest](R9_06.md) provides a real kernel boundary and native Android
 ## R9-07 · Mixed-architecture guest
 
 [Final guest architecture](R9_07.md#final-factory-run) pairs Android 14 ARM64 platform libraries with the beta ARM32 runtime. The guest host installs the original factory as its isolated hwbinder context object. The factory opens a separately built primary HAL test module. Actual service-manager registration and vendor namespace rules remain untested.
+
+## R9-08 · Original primary HAL
+
+The [real module guest](R9_08.md) retains the R9-07 ARM64 client and ARM32 factory architecture with a startup-only client. The factory resolves the pinned primary module. The only modeled card uses QEMU USB with a name adapter. Real vendor namespaces, policy and the DSP remain outside this test.
