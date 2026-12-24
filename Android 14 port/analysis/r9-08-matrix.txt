@@ -1,0 +1,198 @@
+=== baseline ===
+[    1.720308][   T55] R9 ARM32 host pid=55 bits=32 open=108 write=64
+[    1.811637][   T55] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    2.088340][   T56] ARM64 pid=56 calling factory transaction 2
+[    2.119674][   T55] LOG 3 audio_hw_primary adev_open: enter
+[    2.159203][   T55] LOG 3 msm8974_platform platform_init: enter
+[   19.160648][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 40
+[   19.161739][   T55] LOG 6 msm8974_platform platform_init: Unable to find correct sound card
+[   19.162392][   T55] LOG 6 audio_hw_primary adev_open: Failed to init platform data, aborting.
+[   19.169857][   T56] factory transport=0
+[   19.170917][   T56] openPrimaryDevice Result=1 device=0
+[   19.900832][    T1] finished client=0 host=15
+=== expanded ===
+[    1.791849][   T55] DLOPEN libnetd_client.so loaded
+[    1.791849][   T55] TRACE loaded 73 property defaults
+[    1.794002][   T55] R9 ARM32 host pid=55 bits=32 open=108 write=64
+[    1.881535][   T55] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.883574][   T55] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    2.109196][   T56] ARM64 pid=56 calling factory transaction 2
+[    2.131819][   T55] PROP beta ro.product.board=sdm660
+[    2.140013][   T55] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    2.140787][   T55] LOG 3 audio_hw_primary adev_open: enter
+[    2.149419][   T55] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    2.167079][   T55] DLOPEN /vendor/lib/libssrec.so loaded
+[    2.182073][   T55] DLOPEN /vendor/lib/libhdmiedid.so loaded
+[    2.199148][   T55] DLOPEN /vendor/lib/liba2dpoffload.so loaded
+[    2.214649][   T55] DLOPEN /vendor/lib/libcirrusspkrprot.so loaded
+[    2.216782][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for spkr_prot_set_parameters
+[    2.217626][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_set_parameters
+[    2.218582][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_get_parameters
+[    2.237612][   T55] DLOPEN /vendor/lib/libhfp.so loaded
+[    2.261468][   T55] DLOPEN /vendor/lib/libhdmipassthru.so loaded
+[    2.263853][   T55] LOG 6 audio_hw_extn hdmi_passthrough_feature_init: dlsym failed
+[    2.281600][   T55] LOG 3 msm8974_platform platform_init: enter
+[    2.283951][   T55] ALSA /dev/snd/controlC0 n=1 fd=-1 errno=2
+[    2.287355][   T55] DLOPEN libsndcardparser.so failed
+[    2.288012][   T55] ALSA /dev/snd/controlC1 n=1 fd=-1 errno=2
+[    2.290608][   T55] ALSA /dev/snd/controlC2 n=1 fd=-1 errno=2
+[    2.292777][   T55] ALSA /dev/snd/controlC3 n=1 fd=-1 errno=2
+[    2.295306][   T55] ALSA /dev/snd/controlC4 n=1 fd=-1 errno=2
+[    2.297514][   T55] ALSA /dev/snd/controlC5 n=1 fd=-1 errno=2
+[    2.299986][   T55] ALSA /dev/snd/controlC6 n=1 fd=-1 errno=2
+[    2.302395][   T55] ALSA /dev/snd/controlC7 n=1 fd=-1 errno=2
+[   19.067895][   T55] ALSA /dev/snd/controlC0 n=40 fd=-1 errno=2
+[   19.072766][   T55] ALSA /dev/snd/controlC1 n=40 fd=-1 errno=2
+[   19.077138][   T55] ALSA /dev/snd/controlC2 n=40 fd=-1 errno=2
+[   19.082511][   T55] ALSA /dev/snd/controlC3 n=40 fd=-1 errno=2
+[   19.085304][   T55] ALSA /dev/snd/controlC4 n=40 fd=-1 errno=2
+[   19.088442][   T55] ALSA /dev/snd/controlC5 n=40 fd=-1 errno=2
+[   19.092394][   T55] ALSA /dev/snd/controlC6 n=40 fd=-1 errno=2
+[   19.095886][   T55] ALSA /dev/snd/controlC7 n=40 fd=-1 errno=2
+[   19.500427][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 40
+[   19.504434][   T55] LOG 6 msm8974_platform platform_init: Unable to find correct sound card
+[   19.504752][   T55] LOG 6 audio_hw_primary adev_open: Failed to init platform data, aborting.
+[   19.511796][   T56] factory transport=0
+[   19.515562][   T56] openPrimaryDevice Result=1 device=0
+[   20.250160][    T1] finished client=0 host=15
+=== usb ===
+[    1.668685][   T56] DLOPEN libnetd_client.so loaded
+[    1.668685][   T56] TRACE loaded 73 property defaults
+[    1.671460][   T56] R9 ARM32 host pid=56 bits=32 open=108 write=64
+[    1.752552][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.754210][   T56] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    2.093650][   T57] ARM64 pid=57 calling factory transaction 2
+[    2.121565][   T56] PROP beta ro.product.board=sdm660
+[    2.133817][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    2.135520][   T56] LOG 3 audio_hw_primary adev_open: enter
+[    2.147927][   T56] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    2.169448][   T56] DLOPEN /vendor/lib/libssrec.so loaded
+[    2.186509][   T56] DLOPEN /vendor/lib/libhdmiedid.so loaded
+[    2.199561][   T56] DLOPEN /vendor/lib/liba2dpoffload.so loaded
+[    2.211819][   T56] DLOPEN /vendor/lib/libcirrusspkrprot.so loaded
+[    2.213138][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for spkr_prot_set_parameters
+[    2.213602][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_set_parameters
+[    2.214521][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_get_parameters
+[    2.227329][   T56] DLOPEN /vendor/lib/libhfp.so loaded
+[    2.250552][   T56] DLOPEN /vendor/lib/libhdmipassthru.so loaded
+[    2.252615][   T56] LOG 6 audio_hw_extn hdmi_passthrough_feature_init: dlsym failed
+[    2.284311][   T56] LOG 3 msm8974_platform platform_init: enter
+[    2.288493][   T56] ALSA /dev/snd/controlC0 n=1 fd=4 errno=0
+[    2.297198][   T56] DLOPEN libsndcardparser.so failed
+[    2.297989][   T56] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: snd_card_name: QEMU USB Audio
+[    2.300355][   T56] LOG 6 hardware_info hw_info_init: Unsupported target QEMU USB Audio:
+[    2.303222][   T56] ALSA /dev/snd/controlC1 n=1 fd=-1 errno=2
+[    2.307974][   T56] ALSA /dev/snd/controlC2 n=1 fd=-1 errno=2
+[    2.312664][   T56] ALSA /dev/snd/controlC3 n=1 fd=-1 errno=2
+[    2.317417][   T56] ALSA /dev/snd/controlC4 n=1 fd=-1 errno=2
+[    2.321799][   T56] ALSA /dev/snd/controlC5 n=1 fd=-1 errno=2
+[    2.327279][   T56] ALSA /dev/snd/controlC6 n=1 fd=-1 errno=2
+[    2.332257][   T56] ALSA /dev/snd/controlC7 n=1 fd=-1 errno=2
+[   18.941373][   T56] ALSA /dev/snd/controlC1 n=40 fd=-1 errno=2
+[   18.947850][   T56] ALSA /dev/snd/controlC2 n=40 fd=-1 errno=2
+[   18.950978][   T56] ALSA /dev/snd/controlC3 n=40 fd=-1 errno=2
+[   18.953221][   T56] ALSA /dev/snd/controlC4 n=40 fd=-1 errno=2
+[   18.955779][   T56] ALSA /dev/snd/controlC5 n=40 fd=-1 errno=2
+[   18.958749][   T56] ALSA /dev/snd/controlC6 n=40 fd=-1 errno=2
+[   18.961842][   T56] ALSA /dev/snd/controlC7 n=40 fd=-1 errno=2
+[   19.365245][   T56] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 40
+[   19.366571][   T56] LOG 6 msm8974_platform platform_init: Unable to find correct sound card
+[   19.367032][   T56] LOG 6 audio_hw_primary adev_open: Failed to init platform data, aborting.
+[   19.372762][   T57] factory transport=0
+[   19.373795][   T57] openPrimaryDevice Result=1 device=0
+[   20.105784][    T1] finished client=0 host=15
+=== named ===
+[    1.502186][   T56] DLOPEN libnetd_client.so loaded
+[    1.502186][   T56] TRACE loaded 73 property defaults
+[    1.504940][   T56] R9 ARM32 host pid=56 bits=32 open=108 write=64
+[    1.610131][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.612453][   T56] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    1.821600][   T57] ARM64 pid=57 calling factory transaction 2
+[    1.839040][   T56] PROP beta ro.product.board=sdm660
+[    1.846272][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.847558][   T56] LOG 3 audio_hw_primary adev_open: enter
+[    1.856250][   T56] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    1.869218][   T56] DLOPEN /vendor/lib/libssrec.so loaded
+[    1.878901][   T56] DLOPEN /vendor/lib/libhdmiedid.so loaded
+[    1.890825][   T56] DLOPEN /vendor/lib/liba2dpoffload.so loaded
+[    1.902727][   T56] DLOPEN /vendor/lib/libcirrusspkrprot.so loaded
+[    1.904615][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for spkr_prot_set_parameters
+[    1.905185][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_set_parameters
+[    1.905591][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_get_parameters
+[    1.928220][   T56] DLOPEN /vendor/lib/libhfp.so loaded
+[    1.945632][   T56] DLOPEN /vendor/lib/libhdmipassthru.so loaded
+[    1.947752][   T56] LOG 6 audio_hw_extn hdmi_passthrough_feature_init: dlsym failed
+[    1.969740][   T56] LOG 3 msm8974_platform platform_init: enter
+[    1.972973][   T56] ALSA /dev/snd/controlC0 n=1 fd=4 errno=0
+[    1.978649][   T56] DLOPEN libsndcardparser.so failed
+[    1.980546][   T56] DLOPEN libtinyalsa.so loaded
+[    1.981363][   T56] MODEL card name QEMU USB Audio -> sdm660-tavil-snd-card
+[    1.981758][   T56] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: snd_card_name: sdm660-tavil-snd-card
+[    1.984570][   T56] LOG 3 msm8974_platform platform_init: Opened sound card:0
+[    1.986192][   T56] DLOPEN libtinyalsa.so loaded
+[    2.113496][   T56] LOG 3 msm8974_platform platform_init: Loading mixer file: /vendor/etc/mixer_paths_tavil.xml
+[    2.768681][   T56] DLOPEN libacdbloader.so loaded
+[    2.774680][   T56] DLOPEN libtinyalsa.so loaded
+[    2.798777][   T56] DLOPEN libacdbloader.so loaded
+[    2.800230][   T56] LOG 6 audio_hw_acdb acdb_init_v2: Could not get ctl for mixer cmd - CVD Version
+[    2.801661][   T56] LOG 3 msm8974_platform ACDB initialization failed
+[    2.804853][   T56] LOG 6 server ACDB RTAC -> ERROR: adie_rtac_exit, acph_deregister_command failed err = -1
+[    2.806730][   T56] LOG 6 server ACDB RTAC -> ERROR: acdb_rtac_exit, acph_deregister_command failed err =-1
+[    2.807646][   T56] LOG 3 server [ACPH]->acph_deinit->is called
+[    2.825995][   T56] libc: Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 56 (server), pid 56 (server)
+[    2.904946][   T57] factory transport=-32
+[    2.911069][    T1] server exited status=11
+[    2.911600][    T1] finished client=1 host=11
+=== no-loader ===
+[    1.582076][   T56] DLOPEN libnetd_client.so loaded
+[    1.582076][   T56] TRACE loaded 73 property defaults
+[    1.585063][   T56] R9 ARM32 host pid=56 bits=32 open=108 write=64
+[    1.653846][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.654907][   T56] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    1.895945][   T57] ARM64 pid=57 calling factory transaction 2
+[    1.915822][   T56] PROP beta ro.product.board=sdm660
+[    1.922717][   T56] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.924591][   T56] LOG 3 audio_hw_primary adev_open: enter
+[    1.933634][   T56] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    1.947257][   T56] DLOPEN /vendor/lib/libssrec.so loaded
+[    1.958309][   T56] DLOPEN /vendor/lib/libhdmiedid.so loaded
+[    1.972591][   T56] DLOPEN /vendor/lib/liba2dpoffload.so loaded
+[    1.986767][   T56] DLOPEN /vendor/lib/libcirrusspkrprot.so loaded
+[    1.988502][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for spkr_prot_set_parameters
+[    1.989155][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_set_parameters
+[    1.989615][   T56] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_get_parameters
+[    2.002766][   T56] DLOPEN /vendor/lib/libhfp.so loaded
+[    2.020071][   T56] DLOPEN /vendor/lib/libhdmipassthru.so loaded
+[    2.021791][   T56] LOG 6 audio_hw_extn hdmi_passthrough_feature_init: dlsym failed
+[    2.042492][   T56] LOG 3 msm8974_platform platform_init: enter
+[    2.046589][   T56] ALSA /dev/snd/controlC0 n=1 fd=4 errno=0
+[    2.052646][   T56] DLOPEN libsndcardparser.so failed
+[    2.054025][   T56] DLOPEN libtinyalsa.so loaded
+[    2.054866][   T56] MODEL card name QEMU USB Audio -> sdm660-tavil-snd-card
+[    2.055838][   T56] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: snd_card_name: sdm660-tavil-snd-card
+[    2.057549][   T56] LOG 3 msm8974_platform platform_init: Opened sound card:0
+[    2.059385][   T56] DLOPEN libtinyalsa.so loaded
+[    2.206642][   T56] LOG 3 msm8974_platform platform_init: Loading mixer file: /vendor/etc/mixer_paths_tavil.xml
+[    2.763653][   T56] DLOPEN libacdbloader.so failed
+[    2.764291][   T56] LOG 6 msm8974_platform platform_init: DLOPEN failed for libacdbloader.so
+[    2.773806][   T56] LOG 6 msm8974_platform init_be_dai_name_table: Could not get ctl for mixer name Backend DAI Name Table
+[    2.778739][   T56] LOG 3 msm8974_platform platform_init: Fluence_Type(0) max_mic_count(4) mic_type(0xf) fluence_in_voice_call(0) fluence_in_voice_rec(0) fluence_in_spkr_mode(0) fluence_in_hfp_call(0) fluence_sb_enabled(0)fluence_nn_enabled(0) 
+[    2.875679][   T56] DLOPEN btaudio_offload_if.so loaded
+[    2.881885][   T56] DLOPEN libqti_vndfwk_detect.so loaded
+[    2.889097][   T56] DLOPEN libqti_vndfwk_detect.so loaded
+[    2.901090][   T56] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    2.930678][   T56] LOG 3 msm8974_platform platform_init:DSD playback is supported
+[    2.933006][   T56] LOG 3 msm8974_platform platform_init: exit
+[    2.942645][   T56] DLOPEN /vendor/lib/soundfx/libqcomvisualizer.so loaded
+[    2.952783][   T56] DLOPEN /vendor/lib/libqtigef.so loaded
+[    2.964986][   T56] DLOPEN /vendor/lib/soundfx/libqcompostprocbundle.so loaded
+[    2.974709][   T56] DLOPEN /vendor/lib/libadm.so loaded
+[    2.986302][   T56] LOG 6 audio_hw_utils send_app_type_cfg: Could not get ctl for mixer cmd - App Type Config
+[    3.043907][   T56] DLOPEN /vendor/lib/hw/sound_trigger.primary.sdm660.so loaded
+[    3.044464][   T56] LOG 4 soundtrigger audio_extn_sound_trigger_init: DLOPEN successful for /vendor/lib/hw/sound_trigger.primary.sdm660.so
+[    3.046427][   T56] LOG 6 audio_hw_primary adev_open: ERROR. Could not get ctl for mixer cmd - AudStr 0 ChMixer Weight Ch 1
+[    3.053615][   T57] factory transport=0
+[    3.054689][   T57] openPrimaryDevice Result=0 device=1
+[    3.057467][   T57] initCheck Result=0
+[    3.067743][   T56] libc: invalid pthread_t (0) passed to pthread_join
+[    3.789077][    T1] finished client=0 host=15

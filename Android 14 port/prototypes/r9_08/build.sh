@@ -15,3 +15,4 @@ build(){
 build 31 armv7a-linux-androideabi31 server lib -l:android.hardware.audio@6.0-impl.so -l:android.hardware.audio@6.0.so
 build 34 aarch64-linux-android34 client lib64
 "$bin/bin/armv7a-linux-androideabi31-clang" -O2 -shared -fPIC src/trace.c -ldl -o trace.so
+"$bin/bin/armv7a-linux-androideabi31-clang" -O2 -shared -fPIC src/trace.c src/identity.c -ldl -o identity.so

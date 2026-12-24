@@ -20,9 +20,32 @@ props = [
 ]
 Path("extras/audio.props").write_text("\n".join(props) + "\n")
 for name, node in sorted(v.get("/etc").listdir().items()):
-    if name.endswith(".xml") and name.startswith(
-        ("mixer_paths", "audio_", "sound_trigger", "snd_")
+    if (
+        name == "audio_output_policy.conf"
+        or name.endswith(".xml")
+        and name.startswith(("mixer_paths", "audio_", "sound_trigger", "snd_"))
     ):
         data = node.open().read()
         (dest / name).write_bytes(data)
         print(hashlib.sha256(data).hexdigest(), name)
+# Copy calibration resources into the disposable guest only.
+import stat
+
+
+def calibration(path):
+    for name, node in sorted(v.get(path).listdir().items()):
+        if name in (".", ".."):
+            continue
+        assert "/" not in name
+        file = path + "/" + name
+        if node.filetype == stat.S_IFDIR:
+            calibration(file)
+        elif node.filetype == stat.S_IFREG:
+            data = node.open().read()
+            target = Path("extras/vendor" + file)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            print(hashlib.sha256(data).hexdigest(), file)
+
+
+calibration("/etc/acdbdata")

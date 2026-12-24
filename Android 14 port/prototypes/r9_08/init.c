@@ -118,6 +118,13 @@ int main(void) {
   }
   if (status == 1)
     puts("client timeout");
+  // Give destruction of the remote device time to release server-side
+  // resources.
+  usleep(700000);
+  if (waitpid(server, &ss, WNOHANG) == server) {
+    printf("server exited after client status=%d\n", ss);
+    goto done;
+  }
   kill(server, SIGTERM);
   waitpid(server, &ss, 0);
 done:

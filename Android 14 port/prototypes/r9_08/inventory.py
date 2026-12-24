@@ -85,6 +85,7 @@ with open("closure.tsv", "w") as out:
                 if Path(s).name.replace("%s", "sdm660") in paths
             ],
         ),
+        ("observed", ["libnetd_client.so", "btaudio_offload_if.so"]),
     ]:
         q = deque(roots)
         while q:
@@ -100,7 +101,7 @@ with open("closure.tsv", "w") as out:
             path, data, deps, _ = read(n)
             print(group, path, digest(data), ",".join(deps), sep="\t", file=out)
             dest = hw / n if n == main else guest / "system/lib" / n
-            if group == "candidate":
+            if group != "required":
                 dest = Path("extras") / (
                     path[1:] if path.startswith("/vendor/") else "system/lib/" + n
                 )

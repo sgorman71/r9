@@ -1,0 +1,431 @@
+mentions	control
+2	AANC_SLIM_0_RX MUX
+2	ADC MUX0
+1	ADC MUX1
+2	ADC MUX10
+1	ADC MUX11
+1	ADC MUX12
+1	ADC MUX13
+1	ADC MUX2
+1	ADC MUX3
+1	ADC MUX4
+3	ADC MUX5
+5	ADC MUX6
+12	ADC MUX7
+7	ADC MUX8
+1	ADC1 Volume
+1	ADC2 Volume
+1	ADC3 Volume
+1	ADC4 Volume
+2	AFE_PCM_RX Audio Mixer MultiMedia1
+3	AFE_PCM_RX Audio Mixer MultiMedia10
+2	AFE_PCM_RX Audio Mixer MultiMedia11
+2	AFE_PCM_RX Audio Mixer MultiMedia12
+2	AFE_PCM_RX Audio Mixer MultiMedia13
+2	AFE_PCM_RX Audio Mixer MultiMedia14
+2	AFE_PCM_RX Audio Mixer MultiMedia15
+3	AFE_PCM_RX Audio Mixer MultiMedia16
+3	AFE_PCM_RX Audio Mixer MultiMedia2
+1	AFE_PCM_RX Audio Mixer MultiMedia3
+2	AFE_PCM_RX Audio Mixer MultiMedia4
+2	AFE_PCM_RX Audio Mixer MultiMedia5
+2	AFE_PCM_RX Audio Mixer MultiMedia7
+1	AFE_PCM_RX Audio Mixer MultiMedia8
+2	AFE_PCM_RX_Voice Mixer VoiceMMode1
+2	AFE_PCM_RX_Voice Mixer VoiceMMode2
+2	AFE_PCM_RX_Voice Mixer Voip
+2	AIF1_CAP Mixer SLIM TX0
+1	AIF1_CAP Mixer SLIM TX1
+1	AIF1_CAP Mixer SLIM TX2
+1	AIF1_CAP Mixer SLIM TX3
+1	AIF1_CAP Mixer SLIM TX4
+3	AIF1_CAP Mixer SLIM TX5
+5	AIF1_CAP Mixer SLIM TX6
+11	AIF1_CAP Mixer SLIM TX7
+7	AIF1_CAP Mixer SLIM TX8
+2	AIF1_CAP Mixer SLIM TX9
+1	AIF3_CAP Mixer SLIM TX1
+1	AIF3_CAP Mixer SLIM TX2
+3	AIF4_VI Mixer SPKR_VI_1
+3	AIF4_VI Mixer SPKR_VI_2
+2	AMIC MUX0
+1	AMIC MUX1
+1	AMIC MUX10
+1	AMIC MUX11
+1	AMIC MUX12
+1	AMIC MUX13
+1	AMIC MUX2
+1	AMIC MUX3
+1	AMIC MUX4
+1	AMIC MUX5
+2	AMIC MUX6
+1	AMIC MUX7
+1	AMIC MUX8
+2	ANC Function
+1	ANC OUT EAR Enable Switch
+2	ANC OUT EAR SPKR Enable Switch
+2	ANC SPKR PA Enable Switch
+2	ANC Slot
+2	ANC0 FB MUX
+1	ANC1 FB MUX
+2	ASRC0 MUX
+2	ASRC0 Output Mode
+2	ASRC1 MUX
+2	ASRC1 Output Mode
+7	AUDIO_REF_EC_UL1 MUX
+2	AUX PCM SampleRate
+1	AUX_PCM_RX Audio Mixer MultiMedia16
+2	BT SampleRate
+20	BT SampleRate RX
+20	BT SampleRate TX
+5	CDC_IF RX0 MUX
+3	CDC_IF RX1 MUX
+1	CDC_IF RX2 MUX
+1	CDC_IF RX3 MUX
+1	CDC_IF RX4 MUX
+1	CDC_IF RX5 MUX
+1	CDC_IF RX6 MUX
+1	CDC_IF RX7 MUX
+2	CDC_IF TX0 MUX
+1	CDC_IF TX1 MUX
+1	CDC_IF TX10 MUX
+1	CDC_IF TX13 MUX
+1	CDC_IF TX2 MUX
+1	CDC_IF TX3 MUX
+1	CDC_IF TX4 MUX
+3	CDC_IF TX5 MUX
+5	CDC_IF TX6 MUX
+11	CDC_IF TX7 MUX
+7	CDC_IF TX8 MUX
+2	CDC_IF TX9 MUX
+1	COMP1 Switch
+1	COMP2 Switch
+4	COMP7 Switch
+3	COMP8 Switch
+1	DEC0 Volume
+1	DEC1 Volume
+1	DEC2 Volume
+1	DEC3 Volume
+1	DEC4 Volume
+1	DEC5 Volume
+1	DEC6 Volume
+1	DEC7 Volume
+1	DEC8 Volume
+2	DISPLAY_PORT Mixer MultiMedia1
+3	DISPLAY_PORT Mixer MultiMedia10
+2	DISPLAY_PORT Mixer MultiMedia11
+2	DISPLAY_PORT Mixer MultiMedia12
+2	DISPLAY_PORT Mixer MultiMedia13
+2	DISPLAY_PORT Mixer MultiMedia14
+2	DISPLAY_PORT Mixer MultiMedia15
+2	DISPLAY_PORT Mixer MultiMedia16
+3	DISPLAY_PORT Mixer MultiMedia2
+1	DISPLAY_PORT Mixer MultiMedia3
+2	DISPLAY_PORT Mixer MultiMedia4
+2	DISPLAY_PORT Mixer MultiMedia5
+1	DISPLAY_PORT Mixer MultiMedia6
+2	DISPLAY_PORT Mixer MultiMedia7
+2	DISPLAY_PORT Mixer MultiMedia8
+2	DISPLAY_PORT Mixer MultiMedia9
+1	DMIC MUX0
+1	DMIC MUX1
+2	DMIC MUX10
+1	DMIC MUX11
+1	DMIC MUX12
+1	DMIC MUX13
+1	DMIC MUX2
+1	DMIC MUX3
+1	DMIC MUX4
+3	DMIC MUX5
+4	DMIC MUX6
+12	DMIC MUX7
+7	DMIC MUX8
+2	DSD_L IF MUX
+2	DSD_R IF MUX
+1	Display Port RX Bit Format
+1	Display Port RX Channels
+1	Display Port RX SampleRate
+1	EAR PA Gain
+2	EAR SPKR PA Gain
+7	EC Reference Channels
+1	GSM mode Enable
+2	HDMI Mixer MultiMedia1
+2	HDMI Mixer MultiMedia10
+2	HDMI Mixer MultiMedia11
+2	HDMI Mixer MultiMedia12
+2	HDMI Mixer MultiMedia13
+2	HDMI Mixer MultiMedia14
+2	HDMI Mixer MultiMedia15
+2	HDMI Mixer MultiMedia16
+2	HDMI Mixer MultiMedia2
+1	HDMI Mixer MultiMedia3
+3	HDMI Mixer MultiMedia4
+2	HDMI Mixer MultiMedia5
+2	HDMI Mixer MultiMedia7
+1	HDMI Mixer MultiMedia8
+2	HDMI Mixer MultiMedia9
+2	HDMI_RX_Voice Mixer VoiceMMode1
+2	HDMI_RX_Voice Mixer VoiceMMode2
+3	HFP_SLIM7_UL_HL Switch
+1	HPHL Volume
+1	HPHR Volume
+5	IIR0 Band1
+5	IIR0 Band2
+5	IIR0 Band3
+5	IIR0 Band4
+5	IIR0 Band5
+2	IIR0 Enable Band1
+2	IIR0 Enable Band2
+2	IIR0 Enable Band3
+2	IIR0 Enable Band4
+2	IIR0 Enable Band5
+13	IIR0 INP0 MUX
+3	IIR0 INP0 Volume
+1	IIR0 INP1 MUX
+1	IIR0 INP2 MUX
+1	IIR1 INP0 MUX
+1	IIR1 INP1 MUX
+1	IIR1 INP2 MUX
+1	Incall_Music Audio Mixer MultiMedia2
+2	Incall_Music Audio Mixer MultiMedia9
+1	Incall_Music_2 Audio Mixer MultiMedia9
+1	LINEOUT1 Volume
+1	LINEOUT2 Volume
+1	MultiMedia1 Mixer AFE_PCM_TX
+2	MultiMedia1 Mixer SLIM_0_TX
+1	MultiMedia1 Mixer SLIM_4_TX
+3	MultiMedia1 Mixer SLIM_7_TX
+2	MultiMedia1 Mixer SLIM_8_TX
+2	MultiMedia1 Mixer USB_AUDIO_TX
+2	MultiMedia10 Mixer SLIM_0_TX
+2	MultiMedia10 Mixer SLIM_7_TX
+2	MultiMedia10 Mixer USB_AUDIO_TX
+1	MultiMedia16 Mixer AUX_PCM_UL_TX
+1	MultiMedia16 Mixer SLIM_0_TX
+1	MultiMedia16 Mixer TERT_MI2S_TX
+1	MultiMedia16 Mixer USB_AUDIO_TX
+2	MultiMedia2 Mixer SLIM_8_TX
+2	MultiMedia2 Mixer USB_AUDIO_TX
+1	MultiMedia5 Mixer AFE_PCM_TX
+1	MultiMedia5 Mixer SLIM_0_TX
+1	MultiMedia5 Mixer SLIM_7_TX
+1	MultiMedia5 Mixer SLIM_8_TX
+1	MultiMedia5 Mixer USB_AUDIO_TX
+3	MultiMedia6 Mixer SLIM_0_TX
+1	MultiMedia8 Mixer AFE_PCM_TX
+4	MultiMedia8 Mixer SLIM_0_TX
+1	MultiMedia8 Mixer SLIM_4_TX
+4	MultiMedia8 Mixer SLIM_7_TX
+1	MultiMedia8 Mixer SLIM_8_TX
+3	MultiMedia8 Mixer USB_AUDIO_TX
+2	MultiMedia8 Mixer VOC_REC_DL
+2	MultiMedia8 Mixer VOC_REC_UL
+2	MultiMedia9 Mixer VOC_REC_DL
+2	MultiMedia9 Mixer VOC_REC_UL
+2	PROXY_RX_Voice Mixer VoiceMMode1
+2	PROXY_RX_Voice Mixer VoiceMMode2
+1	RT_PROXY_1_RX SetCalMode
+1	RT_PROXY_1_TX SetCalMode
+3	RX HPH Mode
+1	RX INT0 DEM MUX
+1	RX INT0_1 MIX1 INP0
+1	RX INT0_1 MIX1 INP1
+1	RX INT0_1 MIX1 INP2
+1	RX INT0_2 MUX
+1	RX INT1 DEM MUX
+1	RX INT1 MIX2 INP
+2	RX INT1 MIX3 DSD HPHL Switch
+2	RX INT1 SEC MIX HPHL Switch
+2	RX INT1_1 MIX1 INP0
+1	RX INT1_1 MIX1 INP1
+1	RX INT1_1 MIX1 INP2
+2	RX INT1_1 NATIVE MUX
+3	RX INT1_2 MUX
+2	RX INT1_2 NATIVE MUX
+1	RX INT2 DEM MUX
+1	RX INT2 MIX2 INP
+2	RX INT2 MIX3 DSD HPHR Switch
+2	RX INT2 SEC MIX HPHR Switch
+2	RX INT2_1 MIX1 INP0
+1	RX INT2_1 MIX1 INP1
+1	RX INT2_1 MIX1 INP2
+2	RX INT2_1 NATIVE MUX
+2	RX INT2_2 MUX
+2	RX INT2_2 NATIVE MUX
+1	RX INT7 MIX2 INP
+5	RX INT7_1 MIX1 INP0
+1	RX INT7_1 MIX1 INP1
+1	RX INT7_1 MIX1 INP2
+1	RX INT7_2 MUX
+3	RX INT8_1 MIX1 INP0
+1	RX INT8_1 MIX1 INP1
+1	RX INT8_1 MIX1 INP2
+1	RX INT8_2 MUX
+1	RX0 Digital Volume
+1	RX1 Digital Volume
+1	RX2 Digital Volume
+1	RX3 Digital Volume
+1	RX4 Digital Volume
+1	RX5 Digital Volume
+1	RX6 Digital Volume
+1	RX7 Digital Volume
+5	SLIM RX0 MUX
+3	SLIM RX1 MUX
+3	SLIM RX2 MUX
+2	SLIM RX3 MUX
+2	SLIM RX4 MUX
+2	SLIM RX5 MUX
+2	SLIM RX6 MUX
+2	SLIM RX7 MUX
+4	SLIM0_RX_VI_FB_LCH_MUX
+2	SLIM0_RX_VI_FB_RCH_MUX
+2	SLIM7_RX ADM Channels
+4	SLIMBUS6_DL_HL Switch
+2	SLIMBUS_0_RX Audio Mixer MultiMedia1
+4	SLIMBUS_0_RX Audio Mixer MultiMedia10
+2	SLIMBUS_0_RX Audio Mixer MultiMedia11
+2	SLIMBUS_0_RX Audio Mixer MultiMedia12
+2	SLIMBUS_0_RX Audio Mixer MultiMedia13
+2	SLIMBUS_0_RX Audio Mixer MultiMedia14
+2	SLIMBUS_0_RX Audio Mixer MultiMedia15
+4	SLIMBUS_0_RX Audio Mixer MultiMedia16
+1	SLIMBUS_0_RX Audio Mixer MultiMedia2
+1	SLIMBUS_0_RX Audio Mixer MultiMedia3
+3	SLIMBUS_0_RX Audio Mixer MultiMedia4
+2	SLIMBUS_0_RX Audio Mixer MultiMedia5
+2	SLIMBUS_0_RX Audio Mixer MultiMedia7
+2	SLIMBUS_0_RX Audio Mixer MultiMedia8
+1	SLIMBUS_0_RX Port Mixer SLIM_0_TX
+2	SLIMBUS_0_RX Port Mixer SLIM_7_TX
+2	SLIMBUS_0_RX Port Mixer SLIM_8_TX
+2	SLIMBUS_2_RX Audio Mixer MultiMedia10
+2	SLIMBUS_2_RX Audio Mixer MultiMedia11
+2	SLIMBUS_2_RX Audio Mixer MultiMedia12
+2	SLIMBUS_2_RX Audio Mixer MultiMedia13
+2	SLIMBUS_2_RX Audio Mixer MultiMedia14
+2	SLIMBUS_2_RX Audio Mixer MultiMedia15
+2	SLIMBUS_2_RX Audio Mixer MultiMedia16
+2	SLIMBUS_2_RX Audio Mixer MultiMedia4
+1	SLIMBUS_2_RX Audio Mixer MultiMedia5
+2	SLIMBUS_2_RX Audio Mixer MultiMedia7
+1	SLIMBUS_4_RX Audio Mixer MultiMedia1
+1	SLIMBUS_4_RX Audio Mixer MultiMedia2
+2	SLIMBUS_5_RX Audio Mixer MultiMedia10
+2	SLIMBUS_5_RX Audio Mixer MultiMedia11
+2	SLIMBUS_5_RX Audio Mixer MultiMedia12
+2	SLIMBUS_5_RX Audio Mixer MultiMedia13
+2	SLIMBUS_5_RX Audio Mixer MultiMedia14
+2	SLIMBUS_5_RX Audio Mixer MultiMedia15
+2	SLIMBUS_5_RX Audio Mixer MultiMedia16
+2	SLIMBUS_5_RX Audio Mixer MultiMedia4
+2	SLIMBUS_5_RX Audio Mixer MultiMedia7
+1	SLIMBUS_5_RX Audio Mixer MultiMedia8
+2	SLIMBUS_6_RX Audio Mixer MultiMedia1
+4	SLIMBUS_6_RX Audio Mixer MultiMedia10
+2	SLIMBUS_6_RX Audio Mixer MultiMedia11
+2	SLIMBUS_6_RX Audio Mixer MultiMedia12
+2	SLIMBUS_6_RX Audio Mixer MultiMedia13
+2	SLIMBUS_6_RX Audio Mixer MultiMedia14
+2	SLIMBUS_6_RX Audio Mixer MultiMedia15
+3	SLIMBUS_6_RX Audio Mixer MultiMedia16
+1	SLIMBUS_6_RX Audio Mixer MultiMedia2
+1	SLIMBUS_6_RX Audio Mixer MultiMedia3
+2	SLIMBUS_6_RX Audio Mixer MultiMedia4
+2	SLIMBUS_6_RX Audio Mixer MultiMedia5
+2	SLIMBUS_6_RX Audio Mixer MultiMedia7
+2	SLIMBUS_6_RX Audio Mixer MultiMedia8
+1	SLIMBUS_6_RX Port Mixer SLIM_0_TX
+2	SLIMBUS_6_RX Port Mixer SLIM_7_TX
+2	SLIMBUS_6_RX Port Mixer SLIM_8_TX
+4	SLIMBUS_7_RX Audio Mixer MultiMedia1
+5	SLIMBUS_7_RX Audio Mixer MultiMedia10
+3	SLIMBUS_7_RX Audio Mixer MultiMedia11
+3	SLIMBUS_7_RX Audio Mixer MultiMedia12
+3	SLIMBUS_7_RX Audio Mixer MultiMedia13
+3	SLIMBUS_7_RX Audio Mixer MultiMedia14
+3	SLIMBUS_7_RX Audio Mixer MultiMedia15
+3	SLIMBUS_7_RX Audio Mixer MultiMedia16
+4	SLIMBUS_7_RX Audio Mixer MultiMedia4
+4	SLIMBUS_7_RX Audio Mixer MultiMedia5
+3	SLIMBUS_7_RX Audio Mixer MultiMedia6
+3	SLIMBUS_7_RX Audio Mixer MultiMedia7
+3	SLIMBUS_7_RX Audio Mixer MultiMedia8
+3	SLIMBUS_8 LOOPBACK Volume
+6	SLIMBUS_DL_HL Switch
+6	SLIM_0_RX Channels
+2	SLIM_0_RX_Voice Mixer VoiceMMode1
+2	SLIM_0_RX_Voice Mixer VoiceMMode2
+2	SLIM_0_RX_Voice Mixer Voip
+15	SLIM_0_TX Channels
+1	SLIM_1_TX Channels
+2	SLIM_2_RX Channels
+2	SLIM_2_RX Format
+1	SLIM_2_RX SampleRate
+4	SLIM_4_TX Format
+2	SLIM_5_RX Channels
+1	SLIM_5_RX SampleRate
+3	SLIM_6_RX Channels
+2	SLIM_6_RX_Voice Mixer VoiceMMode1
+2	SLIM_6_RX_Voice Mixer VoiceMMode2
+2	SLIM_6_RX_Voice Mixer Voip
+2	SLIM_7_RX_Voice Mixer VoiceMMode1
+2	SLIM_7_RX_Voice Mixer VoiceMMode2
+3	SLIM_7_RX_Voice Mixer Voip
+4	SpkrLeft BOOST Switch
+4	SpkrLeft COMP Switch
+5	SpkrLeft SWR DAC_Port Switch
+3	SpkrLeft VISENSE Switch
+2	SpkrLeft WSA PA Gain
+3	SpkrRight BOOST Switch
+3	SpkrRight COMP Switch
+3	SpkrRight SWR DAC_Port Switch
+3	SpkrRight VISENSE Switch
+4	TTY Mode
+3	USB_AUDIO_RX Audio Mixer MultiMedia1
+6	USB_AUDIO_RX Audio Mixer MultiMedia10
+3	USB_AUDIO_RX Audio Mixer MultiMedia11
+3	USB_AUDIO_RX Audio Mixer MultiMedia12
+3	USB_AUDIO_RX Audio Mixer MultiMedia13
+3	USB_AUDIO_RX Audio Mixer MultiMedia14
+3	USB_AUDIO_RX Audio Mixer MultiMedia15
+5	USB_AUDIO_RX Audio Mixer MultiMedia16
+3	USB_AUDIO_RX Audio Mixer MultiMedia2
+1	USB_AUDIO_RX Audio Mixer MultiMedia3
+3	USB_AUDIO_RX Audio Mixer MultiMedia4
+3	USB_AUDIO_RX Audio Mixer MultiMedia5
+3	USB_AUDIO_RX Audio Mixer MultiMedia7
+3	USB_AUDIO_RX Audio Mixer MultiMedia8
+1	USB_AUDIO_RX Channels
+1	USB_AUDIO_RX Format
+1	USB_AUDIO_RX SampleRate
+3	USB_AUDIO_RX_Voice Mixer VoiceMMode1
+3	USB_AUDIO_RX_Voice Mixer VoiceMMode2
+3	USB_AUDIO_RX_Voice Mixer Voip
+1	USB_AUDIO_TX Channels
+1	USB_AUDIO_TX Format
+1	USB_AUDIO_TX SampleRate
+4	VI_FEED_TX Channels
+1	VOC_EXT_EC MUX
+3	Voice Rx Device Mute
+3	Voice Rx Gain
+3	Voice Tx Mute
+2	VoiceMMode1_Tx Mixer AFE_PCM_TX_MMode1
+2	VoiceMMode1_Tx Mixer PROXY_TX_MMode1
+5	VoiceMMode1_Tx Mixer SLIM_0_TX_MMode1
+2	VoiceMMode1_Tx Mixer SLIM_7_TX_MMode1
+2	VoiceMMode1_Tx Mixer USB_AUDIO_TX_MMode1
+2	VoiceMMode2_Tx Mixer AFE_PCM_TX_MMode2
+2	VoiceMMode2_Tx Mixer PROXY_TX_MMode2
+5	VoiceMMode2_Tx Mixer SLIM_0_TX_MMode2
+2	VoiceMMode2_Tx Mixer SLIM_7_TX_MMode2
+2	VoiceMMode2_Tx Mixer USB_AUDIO_TX_MMode2
+1	Voip Dtx Mode
+2	Voip Evrc Min Max Rate Config
+1	Voip Mode Config
+1	Voip Rate Config
+2	Voip Rx Gain
+2	Voip Tx Mute
+2	Voip_Tx Mixer AFE_PCM_TX_Voip
+5	Voip_Tx Mixer SLIM_0_TX_Voip
+2	Voip_Tx Mixer SLIM_7_TX_Voip
+2	Voip_Tx Mixer USB_AUDIO_TX_Voip
