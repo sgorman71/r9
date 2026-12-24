@@ -1013,6 +1013,54 @@ for r,slot,initial in [(705600,11,14112),(768000,12,15360)]:
 assert 15360*8==pmax and 15364*8>pmax
 ```
 
+## 15. Android 14 audio compatibility shim
+
+### 15.1 Reproduce the dispatch failure
+
+The host test used extracted libraries only. No Binder driver, running Android guest or R9 was involved. Repeating the proxy and Thumb branch walks from section 7.2 gave the same failure on both device tables. Direct dispatch gets 1/25 IDevice and 1/41 IPrimaryDevice calls right, including inherited operations.
+
+Run the Python blocks in section 15 in order in one normal Python 3 session with GNU binutils on PATH. Use a working directory beside the r9 checkout containing the three extracted trees below. The tests use the section 7.2 addresses and digests. They check the proxy ID instructions, primary jump table and named call targets. The links from cases to calls rely on the prior branch walk. No vendor code is executed.
+
+```python
+from pathlib import Path
+import hashlib, re, struct, subprocess
+report = Path('../r9/Android 14 port/README.md').read_text()
+table = report.split('IPrimaryDevice method IDs and call sites')[1].split('</details>')[0]
+rows = [line.split(' | ') for line in table.splitlines() if re.match(r'^\| \d+ ', line)]
+assert len(rows) == 49
+def library(root, digest):
+    path = Path(root, 'android.hardware.audio@6.0.so')
+    data = path.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == digest
+    return data
+pins = re.findall(r'`([a-f0-9]{64})`', report.split('### 7.2')[1].split('<details>')[0])
+stock, gsi, vendor = map(library, ['system/system/lib64','gsi/system/lib64','vendor/lib'], pins)
+rel = subprocess.check_output(['readelf','-Wr','vendor/lib/android.hardware.audio@6.0.so'],text=True)
+slots = [line.split()[4] for line in rel.splitlines() if 'JUMP_SLOT' in line]
+def verify_proxy(blob, addr, code):
+    assert struct.unpack_from('<I',blob,int(addr,16))[0] == 0x52800001 | code << 5
+client, server = {}, {}
+for i, row in enumerate(rows,1):
+    num, name, ga, handler, sa, case, call = row
+    assert num == f'| {i}'
+    if i <= 41:
+        verify_proxy(gsi,ga,i)
+        client[i] = name
+    verify_proxy(stock,sa,i)
+    offset, = struct.unpack_from('<H',vendor,0x48e6a + 2*(i-1))
+    assert 0x49e6a + 2*offset == int(case,16)
+    pc = int(call.split()[0],16)
+    a,b = struct.unpack_from('<HH',vendor,pc-4096)
+    # Positive Thumb BLX immediates on this build only.
+    assert a & 0xfc00 == 0xf000 and b & 0xf801 == 0xe800
+    target = ((pc+4)&~3) + ((a&1023)<<12) + ((b&2046)<<1)
+    idx, remainder = divmod(target-0x77610,16)
+    assert idx >= 0 and remainder == 0
+    server[i] = re.search(r'BnHw(?:Primary)?Device\d+_hidl_(\w+?)EPN',slots[idx])[1]
+    assert server[i] == handler
+assert [i for i in client if client[i] == server[i]] == [1]
+```
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
