@@ -85,6 +85,44 @@ void _start(void) {
     }
 }
 #else
+static void open_stream(Parcel *req,Parcel *reply,unsigned code) {
+    int handle,flags;
+    Size slot,child;
+    const void *addr,*text,*config,*metadata,*track;
+    _Bool capture=code==18;
+    CHECK(endpoint==(capture ? PRIMARY : DEVICE));
+    CHECK(!get_int(req,&handle) && handle==(capture ? 42 : 41));
+    CHECK(!get_buffer(req,48,&slot,&addr));
+    CHECK(*(const unsigned *)addr==(capture ? 0x80000004u : 2u));
+    for (unsigned offset=16;offset<=32;offset+=16)
+        CHECK(!get_child(req,1,&child,slot,offset,&text) && !*(const char *)text);
+    CHECK(!get_buffer(req,88,&slot,&config) && !get_int(req,&flags) && !flags);
+    CHECK(*(const unsigned *)config==(capture ? 44100u : 48000u));
+    CHECK(!get_buffer(req,16,&slot,&metadata) && ((const unsigned *)metadata)[2]==1);
+    CHECK(!get_child(req,capture ? 64 : 12,&child,slot,0,&track));
+    CHECK(*(const unsigned *)track==1 && !available(req));
+
+    // HIDL status, audio result, strong stream node, echoed AudioConfig.
+    unsigned node=capture ? INPUT : OUTPUT;
+    struct {
+        int status,result;
+        struct flat_binder_object stream;
+        struct binder_buffer_object config;
+    } response={
+        .stream={.hdr.type=BINDER_TYPE_BINDER,.flags=FLAT_BINDER_FLAG_ACCEPTS_FDS,
+                 .binder=node,.cookie=node},
+        .config={.hdr.type=BINDER_TYPE_PTR,.buffer=(Address)config,.length=88}
+    };
+    binder_size_t positions[]={8,8+sizeof(response.stream)};
+    CHECK(size(reply)==8);
+    struct __attribute__((packed)) {unsigned cmd; struct binder_transaction_data_sg sg;} msg={
+        BC_REPLY_SG,{.transaction_data={.data_size=sizeof(response),.offsets_size=sizeof(positions),
+          .data.ptr={.buffer=(Address)&response,.offsets=(Address)positions}},.buffers_size=88}};
+    send_cmd(&msg,sizeof(msg));
+    destroy(reply);
+    dprintf(1,"Device method %u returned stream node %u\n",code,node);
+}
+
 void _start(void) {
     connect_driver();
     unsigned enter=BC_ENTER_LOOPER;
@@ -109,6 +147,17 @@ void _start(void) {
         const char *iface=get_string(&request);
         CHECK(iface);
         status(&reply);
+        if (endpoint==INPUT || endpoint==OUTPUT) {
+            static unsigned next[2]={4,4};
+            CHECK(!strcmp(iface,"android.hardware.audio@6.0::IStream") && !available(&request));
+            CHECK(code==next[endpoint-INPUT]);
+            next[endpoint-INPUT]=code==4 ? 26 : 0;
+            CHECK(!put_int(&reply,code==4 ? (endpoint==INPUT ? 44100 : 48000) : 0));
+            dprintf(1,"Stream node %u: method %u\n",(unsigned)endpoint,code);
+            send_parcel(BC_REPLY,0,&reply);
+            destroy(&request);
+            continue;
+        }
         CHECK(!put_int(&reply,0)); // audio Result::OK
         if (endpoint==FACTORY_NODE) {
             CHECK(!strcmp(iface,FACTORY) && (code==1 || code==2));
@@ -118,6 +167,11 @@ void _start(void) {
             transfer(BC_REPLY,0,&reply,code==1 ? DEVICE : PRIMARY,0);
         } else {
             CHECK(!strcmp(iface,"android.hardware.audio@6.0::IDevice"));
+            if (code==17 || code==18) {
+                open_stream(&request,&reply,code);
+                destroy(&request);
+                continue;
+            }
             if (endpoint==DEVICE && code==8) {
                 float volume;
                 CHECK(!get_float(&request,&volume) && volume==0.375f);

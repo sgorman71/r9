@@ -36,6 +36,39 @@ extern Result open_primary(Proxy *,Open)
 extern Scalar volume(void *,float) asm(AUDIO "10BpHwDevice15setMasterVolumeEf");
 extern Scalar mute(void *,bool) asm(AUDIO "17BpHwPrimaryDevice13setMasterMuteEb");
 
+struct Address { unsigned fields[4]; String bus,submix; };
+struct Config { alignas(8) unsigned fields[22]; };
+struct Metadata { const unsigned *tracks; unsigned count,owner; };
+static_assert(sizeof(Address)==48 && sizeof(Config)==88 && sizeof(Metadata)==16);
+using StreamCallback=std::function<void(int,const Ref &,const Config &)>;
+extern Result output(void *,int,const Address &,const Config &,int,const Metadata &,StreamCallback)
+    asm(AUDIO "10BpHwDevice16openOutputStreamEiRKNS1_6common4V6_013DeviceAddressERKNS5_11AudioConfigEiRKNS5_14SourceMetadataENSt3__18functionIFvNS2_6ResultERKNS_2spINS2_10IStreamOutEEESB_EEE");
+extern Result input(void *,int,const Address &,const Config &,int,const Metadata &,StreamCallback)
+    asm(AUDIO "17BpHwPrimaryDevice15openInputStreamEiRKNS1_6common4V6_013DeviceAddressERKNS5_11AudioConfigEiRKNS5_12SinkMetadataENSt3__18functionIFvNS2_6ResultERKNS_2spINS2_9IStreamInEEESB_EEE");
+extern Scalar output_rate(void *) asm(AUDIO "13BpHwStreamOut13getSampleRateEv");
+extern Scalar input_rate(void *) asm(AUDIO "12BpHwStreamIn13getSampleRateEv");
+extern Scalar output_close(void *) asm(AUDIO "13BpHwStreamOut5closeEv");
+extern Scalar input_close(void *) asm(AUDIO "12BpHwStreamIn5closeEv");
+
+static void stream(void *dev,bool capture) {
+    Address address={{capture ? 0x80000004u : 2u},str(""),str("")};
+    Config config={{capture ? 44100u : 48000u,capture ? 12u : 3u,1}};
+    alignas(8) unsigned track[16]={1,0,0};
+    Metadata metadata={track,1,0};
+    int calls=0;
+    StreamCallback check=[&](int result,const Ref &ref,const Config &returned) {
+        CHECK(!result && ref.ptr && returned.fields[0]==config.fields[0]);
+        auto rate=capture ? input_rate(ref.ptr) : output_rate(ref.ptr);
+        CHECK(!rate.exception && rate.value==config.fields[0]);
+        auto closed=capture ? input_close(ref.ptr) : output_close(ref.ptr);
+        CHECK(!closed.exception && !closed.value);
+        ++calls;
+    };
+    auto result=capture ? input(dev,42,address,config,0,metadata,check)
+                        : output(dev,41,address,config,0,metadata,check);
+    CHECK(!result.exception && calls==1);
+}
+
 static void devices(const Ref &remote) {
     Proxy f{};
     factory(&f,remote);
@@ -44,6 +77,7 @@ static void devices(const Ref &remote) {
         CHECK(!result && dev.ptr);
         auto set=volume(dev.ptr,0.375f);
         CHECK(!set.exception && !set.value);
+        stream(dev.ptr,false);
         ++callbacks;
     });
     CHECK(!first.exception && callbacks==1);
@@ -51,6 +85,7 @@ static void devices(const Ref &remote) {
         CHECK(!result && dev.ptr);
         auto set=mute(dev.ptr,true);
         CHECK(!set.exception && !set.value);
+        stream(dev.ptr,true);
         ++callbacks;
     });
     CHECK(!second.exception && callbacks==2);

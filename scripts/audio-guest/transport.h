@@ -111,7 +111,7 @@ static unsigned receive(unsigned expected, Parcel *p) {
             struct binder_transaction_data tx;
             __builtin_memcpy(&tx,(char *)buf+off,sizeof(tx));
             CHECK(!(tx.flags & (TF_STATUS_CODE|TF_ONE_WAY)) && tx.data_size<=4096);
-            CHECK(tx.offsets_size<=4*sizeof(binder_size_t) && tx.offsets_size%sizeof(binder_size_t)==0);
+            CHECK(tx.offsets_size<=6*sizeof(binder_size_t) && tx.offsets_size%sizeof(binder_size_t)==0);
             construct(p);
             reference(p,(void *)(Address)tx.data.ptr.buffer,tx.data_size,
                 (void *)(Address)tx.data.ptr.offsets,tx.offsets_size/sizeof(binder_size_t),release_buffer,0);
