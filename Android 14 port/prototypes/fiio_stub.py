@@ -271,10 +271,10 @@ class Stub:
         self.w(UC_ARM_REG_LR, HOST + 16)
         self.w(UC_ARM_REG_PC, target)
 
-    def run(self):
+    def run(self, transaction=OPEN):
         if self.fault == "empty_completion":
             self.put(FUN + 16, 0)
-        self.args(STUB, OPEN, REQUEST, REPLY)
+        self.args(STUB, transaction, REQUEST, REPLY)
         self.w(UC_ARM_REG_SP, SP)
         self.w(UC_ARM_REG_LR, STOP)
         self.vm.emu_start(0x3941D, STOP, count=5000)

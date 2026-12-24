@@ -1,0 +1,97 @@
+"""Run the independent API 34 ARM client with a local typed Parcel bridge."""
+import os, struct
+from elftools.elf.elffile import ELFFile
+import unicorn as uc
+from unicorn.arm64_const import *
+from fiio_stub import Stub
+
+EMIT, STOP, REQ, BUS, SUB, TRACK, OUT = (0x100000,0x100100,0x110000,0x120000,0x121000,0x130000,0x140000)
+class Android34:
+    def __init__(self):
+        self.vm=v=uc.Uc(uc.UC_ARCH_ARM64,uc.UC_MODE_ARM)
+        v.mem_map(0,0x300000)
+        with open(os.getenv("R9_CLIENT","/tmp/r9-api34.so"),"rb") as f:
+            elf=ELFFile(f)
+            assert elf['e_machine']=='EM_AARCH64' and not elf.get_section_by_name('.rela.dyn')
+            self.exports={s.name:s['st_value'] for s in elf.get_section_by_name('.dynsym').iter_symbols()}
+            for seg in elf.iter_segments():
+                if seg['p_type']=='PT_LOAD':v.mem_write(seg['p_vaddr'],seg.data())
+        v.hook_add(uc.UC_HOOK_CODE,self.emit,begin=EMIT,end=EMIT)
+        self.stream=0
+        self.tx=None
+
+    def call(self,name,*args):
+        v=self.vm
+        v.reg_write(UC_ARM64_REG_SP,0x2f0000)
+        v.reg_write(UC_ARM64_REG_LR,STOP)
+        for i,n in enumerate(args):v.reg_write(UC_ARM64_REG_X0+i,n&0xffffffffffffffff)
+        v.emu_start(self.exports[name],STOP,count=500000)
+        assert v.reg_read(UC_ARM64_REG_PC)==STOP
+        return struct.unpack('<i',struct.pack('<I',v.reg_read(UC_ARM64_REG_W0)))[0]
+
+    def emit(self,v,pc,size,_):
+        op,addr,n,parent,offset=[v.reg_read(UC_ARM64_REG_X0+i) for i in range(5)]
+        if op==6:
+            self.tx=n
+        else:
+            if op==1:
+                self.ops=[]
+                self.tx=None
+            name=self.order[len(self.ops)]
+            raw=v.mem_read(addr,n) if n else bytearray()
+            if op==1:
+                assert raw[-1]==0
+                value=raw[:-1].decode()
+            else:
+                if op==4:assert (parent,offset)==(1,16 if name=='bus' else 32)
+                if op==5:assert (parent,offset)==(3,0)
+                if op==3:
+                    for k in {'device':[16,32],'config':[],'metadata':[0]}[name]:
+                        struct.pack_into('<Q',raw,k,0)
+                value=bytes(raw)
+            self.ops.append((name,value))
+        v.reg_write(UC_ARM64_REG_X0,0)
+        v.reg_write(UC_ARM64_REG_PC,v.reg_read(UC_ARM64_REG_LR))
+
+    def open(self,rate=44100,bus='',submix='',tracks=(),flags=0,**kwargs):
+        v=self.vm
+        self.stream=0
+        self.order='token handle device bus submix config flags metadata tracks'.split()
+        v.mem_write(REQ,bytes(160))
+        v.mem_write(REQ,struct.pack('<iiI',1,flags,2))
+        for pos,ptr,text in [(24,BUS,bus),(40,SUB,submix)]:
+            data=text.encode()
+            if len(data)>4095 or b'\0' in data:raise ValueError('address')
+            v.mem_write(ptr,data+b'\0')
+            v.mem_write(REQ+pos,struct.pack('<QI',ptr,len(data)))
+        v.mem_write(REQ+56,struct.pack('<III',rate,3,5))
+        if len(tracks)>4096:raise ValueError('track count')
+        for i,t in enumerate(tracks):v.mem_write(TRACK+12*i,struct.pack('<iIf',*t))
+        v.mem_write(REQ+144,struct.pack('<QI',TRACK if tracks else 0,len(tracks)))
+        rc=self.call('open34',EMIT,REQ)
+        if rc:return rc
+        assert self.tx==17
+        self.device=s=Stub(operations=self.ops,**kwargs)
+        rc=s.run(self.tx)
+        if s.trap:raise RuntimeError(s.trap)
+        if rc:return rc
+        if [k for k,x in s.reply]!=['status','result','binder','suggested']:return -22
+        status,result,stream,config=[x for k,x in s.reply]
+        v.mem_write(OUT,config)
+        rc=self.call('accept34',status,s.completions,result,stream,OUT,len(config),OUT+256)
+        if rc==0:self.stream=stream
+        return rc
+
+if __name__=='__main__':
+    a=Android34()
+    for rate in (44100,96000):
+        assert a.open(rate,bus='r9',submix='0',tracks=[(1,2,0.75),(1,2,1.0)])==0
+        assert a.device.calls[0][2]==(b'r9',b'0')
+        assert a.device.calls[0][3]==struct.pack('<III',rate,3,5)+bytes(76)
+        assert a.device.calls[0][5]==struct.pack('<iIfiIf',1,2,.75,1,2,1.)
+        assert a.vm.mem_read(OUT+256,88)==a.device.calls[0][3]
+        print(rate,a.tx,a.device.events)
+    assert a.open(stream=False,result=2)==2 and not a.stream
+    assert a.open(stream=False)==-22 and not a.stream
+    assert a.open(fault='binder')==-22 and not a.stream
+    print('PASS: API 34 open, HAL rejection, null success and Binder write failure')
