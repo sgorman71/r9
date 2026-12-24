@@ -26,6 +26,8 @@ The [guest replay](../Android%2014%20port/README.md#162-offline-replay), [bindin
 
 ## M2 — Resolve platform blockers
 
+The [offline SELinux matrix](android-14-policy.md) compiles the stock control. The Google platform with R9 vendor fails 161 neverallow assertions. Including stock system_ext stops compilation earlier during domain resolution. Rebuild the extension policy against Android 14 and review conflicting rules before integration.
+
 - [ ] Compile the combined Android 14 platform and R9 vendor SELinux policy. Record exact compiler inputs, mappings, service labels, conflicts and results. Preserve enforcement and neverallow checks in the candidate.
 - [ ] Validate init triggers, executable paths, linker namespaces and ABI-specific dependencies. Test missing-service behavior for [QCC, Sigma Miracast and Quectel](../Android%2014%20port/README.md#183-other-services-and-feature-risks). Distinguish optional feature loss from a boot dependency.
 - [ ] Check graphics startup, storage mounts, file-based encryption, key services and data migration. Record a disposition for every critical failure before promotion to an integrated build.

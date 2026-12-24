@@ -11,7 +11,7 @@
 - [x] Exercise [cross-process Binder and service restart](Android%2014%20port/README.md#161-results-per-service) and [generated factory and stream proxies](Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) in the guest.
 - [x] Run [bidirectional VINTF and kernel checks](Android%2014%20port/README.md#18-framework-and-vendor-vintf-compatibility), including negative controls.
 - [x] M1 — Reproduce the [input and component inventory](docs/android-14-inventory.md) from a clean checkout and separately supplied firmware.
-- [ ] M2 — Compile combined policy and resolve critical service, library, graphics and storage dependencies.
+- [ ] M2 — Resolve [combined policy failures](docs/android-14-policy.md) and critical service, library, graphics and storage dependencies.
 - [ ] M3 — Pin the AOSP build environment and reproduce a reference build.
 - [ ] M4 — Build and verify the first offline image.
 - [ ] M5 — Test an integrated Android guest and record hardware-only gaps.
