@@ -16,8 +16,9 @@ xz -dc "$module" > "$root/binder.ko"
 chmod +x "$root"/apex/com.android.runtime/bin/linker*
 cc=(clang-19 -Wall -Wextra -Werror -O2 -ffreestanding -nostdlib -fuse-ld=lld-19)
 "${cc[@]}" --target=aarch64-linux-gnu -static "$src/init.c" -o "$root/init"
+python3 "$src/methods.py" > "$work/methods.h"
 build() {
-    "${cc[@]}" --target="$1-linux-android34" -fPIE -pie -isystem /usr/include -isystem /usr/include/x86_64-linux-gnu \
+    "${cc[@]}" --target="$1-linux-android34" -fPIE -pie -I"$work" -isystem /usr/include -isystem /usr/include/x86_64-linux-gnu \
         -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker"$2" \
         "$src/probe.c" "$root/system/lib$2/libhidlbase.so" "$root/apex/com.android.runtime/lib$2/bionic/libc.so" -o "$root/$3"
 }
