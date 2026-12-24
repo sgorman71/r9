@@ -1,0 +1,11 @@
+[    1.777456][   T54] MODEL card sdm660-tavil-snd-card
+[    1.935319][   T54] MODEL card sdm660-tavil-snd-card
+[    1.941437][   T54] MODEL CVD Version read 2.1
+[    2.446981][   T54] MODEL CVD Version read 2.1
+[    2.448580][   T54] MODEL /sys/devices/soc0/hw_platform -> MTP
+[    2.543546][   T54] LOG 3 ACDB-LOADER acdb_loader_init_v4: snd_card_name:sdm660-tavil-snd-card, cvd_version:2.1, instance_id_supported:0
+[    2.554646][   T54] LOG 6 ACDB-LOADER ACDB -> Cannot open /dev/msm_audio_cal errno: 2
+[    2.555858][   T54] LOG 3 msm8974_platform ACDB initialization failed
+[    2.795057][   T55] initCheck Result=0
+[    2.803600][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    3.526243][    T1] finished client=0 host=15
