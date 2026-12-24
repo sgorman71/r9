@@ -24,3 +24,7 @@ d00a9095284b2d113707a1b376492ac40d4cbf6e8d5e26025d5ad9a3e00efe80  system/lib64/l
 dfa02e6b7cc246bf4b4bb3d7360f70cda61a9e0037e7248d59377015158a66e6  apex/com.android.runtime/lib64/bionic/libdl_android.so
 781807784c31410783ea0ef071e66990e8e1fb72a1ef83865537682e92836939  apex/com.android.runtime/bin/linker
 8ea7c55f65f2c125e7c0fe327c9a0d4fa73fe1c82a81f9c389d05742fdb667e8  apex/com.android.runtime/bin/linker64
+37979c197873ca7bc95dd0378051660a0b5a084e1671d9377b8a2a0aa26f3afc  system/lib64/android.hardware.audio@6.0.so
+b6ea252e182b4ff60cd45dd56420be5520fe45e4433f6d85b5364135a9adb743  system/lib64/android.hardware.audio.common@6.0.so
+e88ea0c676dfb7ae62ad8d9418f870dfc38cff01f2f7fdff597ccd0de61d0b44  system/lib64/android.hardware.audio.effect@6.0.so
+f8b5a1e79728bcba302fa227cac79e983382abcaa3ae3300ab5a14da3cbbe468  system/lib64/android.hidl.safe_union@1.0.so
