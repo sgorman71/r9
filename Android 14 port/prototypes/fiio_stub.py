@@ -2,6 +2,7 @@
 No Android runtime, kernel IPC or physical audio endpoint is used.
 """
 from pathlib import Path
+import hidl_support as hb
 import hashlib
 import struct
 import unicorn as uc
@@ -24,7 +25,7 @@ class Stub:
                  suggested=None, fault='', error=-22, callbacks=1):
         self.ops = list(msg.operations() if operations is None else operations)
         self.result, self.stream = result, stream
-        self.suggested = (suggested or msg.config).pack()
+        self.suggested = suggested.pack() if suggested else None
         self.fault,self.error,self.callbacks = fault,error,callbacks
         self.calls, self.reply, self.roots, self.events = [],[],{},[]
         self.completions = 0
@@ -38,6 +39,7 @@ class Stub:
                 for seg in ELFFile(f).iter_segments():
                     if seg['p_type']=='PT_LOAD':
                         v.mem_write(base+seg['p_vaddr'],seg.data())
+        hb.load(v,32)
         self.r,self.w = v.reg_read,v.reg_write
         self.w(UC_ARM_REG_C1_C0_2,0xf00000)
         self.w(UC_ARM_REG_FPEXC,0x40000000)
@@ -52,8 +54,8 @@ class Stub:
                            (BINDER,VTABLE),(SP+4,FUN),(RESULT,result),
                            (STREAM,DEVICE if stream else 0)]:
             self.put(addr,value)
-        v.mem_write(SUGGEST,self.suggested)
-        for lo,hi in [(0x77610,0x79000),(COMMON+0x34c0,COMMON+0x3580),
+        if self.suggested is not None:v.mem_write(SUGGEST,self.suggested)
+        for lo,hi in [(hb.BASE+0x6a400,hb.BASE+0x6aa00),(0x77610,0x79000),(COMMON+0x34c0,COMMON+0x3580),
                       (HOST,HOST+20),(0x3d452,0x3d452),(0x3d26c,0x3d26c)]:
             v.hook_add(uc.UC_HOOK_CODE,self.hook,begin=lo,end=hi)
 
@@ -106,13 +108,23 @@ class Stub:
                 v.mem_write(addr,raw)
         elif pc==COMMON+0x34d0:
             assert c==1 and d in (16,32) and a==self.roots[c]+d and b==REQUEST
-            raw=self.take({16:'bus',32:'submix'}[d])
-            if not raw or raw[-1]!=0 or len(raw)!=self.get(a+8)+1 or len(raw)>65536:
+            self.w(UC_ARM_REG_PC,hb.BASE+0x31f01)
+            return
+        elif pc==hb.BASE+0x6a990:
+            self.w(UC_ARM_REG_PC,hb.BASE+0x2f65d)
+            return
+        elif pc==hb.BASE+0x6a9a0:
+            offset=self.get(sp)
+            assert a==REQUEST and d==1 and offset in (16,32)
+            raw=self.take({16:'bus',32:'submix'}[offset])
+            if raw is None or len(raw)!=b or b>65536:
                 ret=self.error
             else:
-                addr=0x240000 if d==16 else 0x250000
+                addr=0x240000 if offset==16 else 0x250000
                 v.mem_write(addr,raw)
-                self.put(a,addr)
+                self.put(self.roots[1]+offset,addr)
+                self.put(self.get(sp+4),addr)
+        elif pc==hb.BASE+0x6a6e0:self.events.append('string rejection')
         elif pc==COMMON+0x34f0:
             assert a==REQUEST and d==3 and self.get(sp)==0
             raw=self.take('tracks')
@@ -127,6 +139,7 @@ class Stub:
             assert b==DEVICE and d==self.roots[1]
             cfg,flags,meta,cb=[self.get(sp+i) for i in (0,4,8,12)]
             assert cfg==self.roots[2] and meta==self.roots[3]
+            if self.suggested is None:v.mem_write(SUGGEST,bytes(v.mem_read(cfg,88)))
             strings=tuple(bytes(v.mem_read(self.get(d+i),self.get(d+i+8))) for i in (16,32))
             tracks=bytes(v.mem_read(self.get(meta),12*self.get(meta+8))) if self.get(meta) else b''
             self.calls.append((c,bytes(v.mem_read(d,12)),strings,bytes(v.mem_read(cfg,88)),flags,tracks))

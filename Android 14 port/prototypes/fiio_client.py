@@ -1,4 +1,5 @@
 """Original ARM64 BpHwDevice -> simulated Parcel bridge -> ARM32 BnHwDevice."""
+import hidl_support as hb
 import hashlib
 import struct
 import unicorn as uc
@@ -32,6 +33,7 @@ class Client:
                     raise ValueError('unexpected system library')
                 for seg in ELFFile(f).iter_segments():
                     if seg['p_type']=='PT_LOAD':v.mem_write(base+seg['p_vaddr'],seg.data())
+        hb.load(v,64)
         self.r,self.w=v.reg_read,v.reg_write
         for key,val in [(0xb2110,DESC),(DESC,DESC+8),(CALLBACK+32,TARGET),
                         (TARGET,VT),(VT+48,USER),(REMOTE,VT),(VT,TX)]:
@@ -45,7 +47,7 @@ class Client:
         self.put(ADDR+16,BUS)
         self.put(ADDR+32,SUB)
         self.put(META,TRACKS if inp['tracks'] else 0)
-        for lo,hi in [(0xa3f40,0xa5000),(C+0x3ed0,C+0x3f40),(TX,USER)]:
+        for lo,hi in [(hb.BASE+0x96300,hb.BASE+0x96360),(0xa3f40,0xa5000),(C+0x3ed0,C+0x3f40),(TX,USER)]:
             v.hook_add(uc.UC_HOOK_CODE,self.hook,begin=lo,end=hi)
 
     def put(self,a,x):
@@ -75,10 +77,14 @@ class Client:
             for i in {1:[16,32],2:[],3:[0]}[h]:
                 struct.pack_into('<Q',buf,i,0)
             payload=bytes(buf)
-        elif pc==C+0x3ef0:
-            assert c==1 and a==ADDR+d
-            name={16:'bus',32:'submix'}[d]
-            payload=bytes(v.mem_read(self.get(a),(self.get(a+8)&0xffffffff)+1))
+        elif pc in (C+0x3ef0,hb.BASE+0x96340,hb.BASE+0x96310):
+            dest={C+0x3ef0:0x47038,hb.BASE+0x96340:0x42f60,hb.BASE+0x96310:0x42f68}
+            self.w(UC_ARM64_REG_PC,hb.BASE+dest[pc])
+            return
+        elif pc==hb.BASE+0x96350:
+            assert e==1 and f in (16,32)
+            name={16:'bus',32:'submix'}[f]
+            payload=bytes(v.mem_read(b,c))
         elif pc==C+0x3f20:
             assert e==3 and f==0
             name='tracks'
@@ -96,6 +102,7 @@ class Client:
                 self.parts=list(self.server.reply)
                 self.back=lr
                 obj=self.get(f+32)
+                self.status_slot=self.get(obj+8)
                 fn=self.get(self.get(obj)+48)
                 assert fn==0x55fc0
                 self.w(UC_ARM64_REG_X0,obj)
@@ -103,7 +110,9 @@ class Client:
                 self.w(UC_ARM64_REG_LR,FINISH)
                 self.w(UC_ARM64_REG_PC,fn)
                 return
-        elif pc==FINISH:lr=self.back
+        elif pc==FINISH:
+            self.reply_read_status=struct.unpack("<i",v.mem_read(self.status_slot,4))[0]
+            lr=self.back
         elif pc in (0xa4220,0xa4250,0xa4bc0,0xa4770):
             key={0xa4220:'status',0xa4250:'result',0xa4bc0:'binder',0xa4770:'suggested'}[pc]
             k,value=self.parts.pop(0)
@@ -139,3 +148,15 @@ class Client:
         self.vm.emu_start(0x46be8,STOP,count=5000)
         assert self.r(UC_ARM64_REG_PC)==STOP and self.r(UC_ARM64_REG_SP)==0x2f0000
         return struct.unpack('<i',self.vm.mem_read(OUT,4))[0]
+
+    def checked_open(self):
+        """Require independent transport, completion and stream checks."""
+        status=self.run()
+        if status:
+            raise RuntimeError('proxy status',status)
+        if self.reply_read_status or len(self.results)!=1 or self.parts:
+            raise RuntimeError('incomplete callback',self.reply_read_status)
+        result,stream,cfg=self.results[0]
+        if stream != (result==0):
+            raise ValueError('inconsistent stream and result')
+        return result,stream,cfg

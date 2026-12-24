@@ -25,3 +25,7 @@ The [ARM32 harness](prototypes/fiio_stub.py) enters the unmodified onTransact at
 ## ARM64 client checkpoint
 
 The [client harness](prototypes/fiio_client.py) runs the stock beta BpHwDevice proxy at 0x46be8 and its response closure at 0x55fc0. It transfers the emitted Parcel operations to the ARM32 emulator and translates successful service completions back into simulated reply reads. Neither an Android 14 client nor an actual Binder driver participates. A read failure may suppress delivery even if the proxy returns zero in this harness. Require exactly one application callback before accepting a stream.
+
+## Combined test checkpoint
+
+[13 firmware tests](analysis/open-tests.txt) pass with the two original HIDL string helpers. A populated config test exposed a fixture bug in the initial fake endpoint. It returned a default config even when offered 96 kHz. The corrected endpoint echoes the 88 bytes actually received unless a test injects a specific suggestion. The tests compare the request and the reply independently. The prior nine host tests still pass.
