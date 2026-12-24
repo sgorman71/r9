@@ -765,6 +765,17 @@ In the stock policy manager from section 10.1, getOutputForDevices tests for mus
 
 For a 705600 Hz request, both 705600 and 768000 clear the high-rate comparison but only 705600 is equal. For 768000 Hz only 768000 clears it among the ten section 11.3 rates. A mixer already at 384000 misses both comparisons for either request. The section 9.2 reconfiguration path remains relevant even with a deep-buffer preference.
 
+### 12.2 MultiMedia1 playback limits
+
+**Both rates are present in the stock kernel and the regular DSP frontend.** This result applies to the following route, subject to the active platform and mixer configuration.
+
+- The section 11.3 deep-buffer branch sets use case 0 at 0x40898. platform_get_pcm_device_id at 0x60478–0x6048c uses an eight-byte row at VA 0xb1b2c. Row zero defaults to playback device 0. No deep-buffer ID override was found in the six vendor audio_platform_info XML files. The base vendor/etc/mixer_paths.xml connects deep-buffer-playback and its headphones variant to PRI_MI2S_RX Audio Mixer MultiMedia1. Other mixer files have different routes.
+- The stock machine module links MultiMedia1 to msm-pcm-dsp.0 (string relocations at .data +0x40d8/+0x4120 and .rodata +0xd4f8/+0xd540). Both boot trees contain qcom,msm-pcm-dsp-id 0. In audio_platform.ko, the MultiMedia1 playback descriptor at .data +0x1978 has rate mask 0x8007fffe and range 8000–1536000. Its startup list at .data +0xace0 includes both target rates.
+- The regular DSP probe registers component +0x1ae08 at .text +0x1fd70. Its ops relocation +0x1aec8 points to .rodata +0xb8e8. Open at +0x21f08 selects the playback hardware at .rodata +0xbbd0 and applies the 19-entry list at .data +0x1afb8 via +0x21ff0. The separate no-IRQ playback template at +0xb6b8 stops at 192000. Do not use that limit for the regular path.
+- Kernel snd_pcm_hw_rule_rate at 0xdbd9c8 uses 19 known rates at 0x15f0198. Bits 15 and 16 represent 705600 and 768000. Both survive the regular playback mask 0x7fffe.
+
+Regular playback allows 1–8 channels, periods of 128–122880 bytes, 2–8 periods and a buffer up to 983040 bytes. Additional calls at +0x22000–0x22074 require integer period count, playback buffer of at least 256 bytes and 32-byte steps for period and buffer. These are host limits. A successful allocation, backend activation and DSP response are separate requirements.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
