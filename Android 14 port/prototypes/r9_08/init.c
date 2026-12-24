@@ -15,8 +15,12 @@
 static pid_t start(char *mode) {
   pid_t p = fork();
   if (!p) {
-    setenv("LD_LIBRARY_PATH", mode[0] == 's' ? "/system/lib" : "/system/lib64",
+    setenv("LD_LIBRARY_PATH",
+           mode[0] == 's' ? "/system/lib:/vendor/lib:/vendor/lib/soundfx"
+                          : "/system/lib64",
            1);
+    if (mode[0] == 's' && !access("/trace.so", F_OK))
+      setenv("LD_PRELOAD", "/trace.so", 1);
     execl(mode[0] == 's' ? "/server" : "/client", mode, NULL);
     perror("exec");
     _exit(127);
@@ -67,6 +71,29 @@ int main(void) {
   symlink("/dev/binderfs/hwbinder", "/dev/hwbinder");
   mkdir("/linkerconfig", 0755);
   close(open("/linkerconfig/ld.config.txt", O_CREAT | O_WRONLY, 0644));
+  if (!access("/usb-test", F_OK)) {
+    const char *node = "/sys/class/sound/controlC0/dev";
+    for (int i = 0; i < 400 && access(node, F_OK); i++)
+      usleep(10000);
+    FILE *c = fopen(node, "r");
+    int ma, mi;
+    if (!c || fscanf(c, "%d:%d", &ma, &mi) != 2) {
+      puts("control device absent");
+      reboot(RB_POWER_OFF);
+      return 1;
+    }
+    fclose(c);
+    mkdir("/dev/snd", 0755);
+    mknod("/dev/snd/controlC0", S_IFCHR | 0600, makedev(ma, mi));
+    printf("guest controlC0 %d:%d\n", ma, mi);
+    c = fopen("/proc/asound/cards", "r");
+    char line[256];
+    if (c) {
+      while (fgets(line, sizeof line, c))
+        printf("guest card %s", line);
+      fclose(c);
+    }
+  }
   pid_t server = start("server");
   int status = 1, ss = 1;
   if (server <= 0)

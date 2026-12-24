@@ -1,0 +1,272 @@
+[    1.031034][    T1] R9-08 guest
+[    1.031490][    T1] 
+[    1.040606][    T1] /dev/ashmem 125
+[    1.058447][    T1] guest controlC0 116:3
+[    1.060338][    T1] guest card  0 [Audio          ]: USB-Audio - QEMU USB Audio
+[    1.060650][    T1] guest card                       QEMU QEMU USB Audio at usb-0000:00:01.0-1, full speed
+[    1.291321][   T55] DLOPEN libnetd_client.so failed
+[    1.291321][   T55] TRACE loaded 73 property defaults
+[    1.292867][   T55] resolved /system/lib/android.hardware.audio@6.0-impl.so
+[    1.293257][   T55] resolved /system/lib/android.hardware.audio@6.0.so
+[    1.293806][   T55] R9 ARM32 host pid=55 bits=32 open=108 write=64
+[    1.343095][   T55] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.344425][   T55] resolved /vendor/lib/hw/audio.primary.sdm660.so
+[    1.344759][   T55] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    1.350118][   T55] BnHwDevicesFactory ready
+[    1.350339][   T55] 
+[    1.493753][   T56] ARM64 pid=56 calling factory transaction 2
+[    1.504300][   T55] LOG 6 cutils-trace Error opening trace file: No such file or directory (2)
+[    1.505209][   T55] PROP fallback debug.atrace.tags.enableflags=0
+[    1.508205][   T55] INT fallback debug.atrace.app_number=0
+[    1.509452][   T55] PROP fallback ro.hardware.audio.primary=
+[    1.509743][   T55] PROP fallback ro.hardware=
+[    1.510178][   T55] PROP beta ro.product.board=sdm660
+[    1.514443][   T55] LOG 3 vndksupport Loading /vendor/lib/hw/audio.primary.sdm660.so from current namespace instead of sphal namespace.
+[    1.517521][   T55] DLOPEN /vendor/lib/hw/audio.primary.sdm660.so loaded
+[    1.518406][   T55] LOG 3 audio_hw_primary adev_open: enter
+[    1.519600][   T55] LOG 3 audio_log_utils registered, module hal
+[    1.520260][   T55] PROP fallback vendor.audio.hal.maj.version=
+[    1.524889][   T55] DLOPEN /vendor/lib/libqti_vndfwk_detect.so loaded
+[    1.525738][   T55] BOOL fallback ro.vendor.qti.va_odm.support=0
+[    1.526153][   T55] BOOL fallback ro.vendor.qti.va_aosp.support=0
+[    1.526533][   T55] LOG 5 audio_hw_utils audio_extn_utils_get_vendor_enhanced_info: vendor_enhanced_info 0x0
+[    1.526989][   T55] LOG 3 audio_hw_extn snd_mon_feature_init: Called with feature NOT Enabled
+[    1.527320][   T55] LOG 5 audio_hw_extn :: snd_mon_feature_init: ---- Feature SND_MONITOR is disabled ----
+[    1.527637][   T55] BOOL beta vendor.audio.feature.compr_cap.enable=0
+[    1.528335][   T55] LOG 5 audio_hw_extn :: compr_cap_feature_init: ---- Feature COMPRESS_CAPTURE is disabled ----
+[    1.528645][   T55] BOOL beta vendor.audio.feature.dsm_feedback.enable=0
+[    1.529194][   T55] LOG 3 audio_hw_extn dsm_feedback_feature_init: Called with feature NOT Enabled
+[    1.529788][   T55] LOG 5 audio_hw_extn :: dsm_feedback_feature_init: ---- Feature DSM_FEEDBACK is disabled ----
+[    1.530279][   T55] BOOL beta vendor.audio.feature.ssrec.enable=1
+[    1.536504][   T55] DLOPEN /vendor/lib/libssrec.so loaded
+[    1.539485][   T55] LOG 3 audio_hw_extn ssrec_feature_init:: ---- Feature SSREC is Enabled ----
+[    1.540100][   T55] BOOL beta vendor.audio.feature.src_trkn.enable=1
+[    1.540373][   T55] LOG 3 audio_hw_extn src_trkn_feature_init:: ---- Feature SOURCE_TRACKING is Enabled ----
+[    1.540659][   T55] BOOL beta vendor.audio.feature.hdmi_edid.enable=1
+[    1.541020][   T55] LOG 3 audio_hw_extn hdmi_edid_feature_init: HDMI_EDID feature Enabled
+[    1.546134][   T55] DLOPEN /vendor/lib/libhdmiedid.so loaded
+[    1.546798][   T55] LOG 3 audio_hw_extn hdmi_edid_feature_init:: ---- Feature HDMI_EDID is Enabled ----
+[    1.547136][   T55] BOOL beta vendor.audio.feature.keep_alive.enable=0
+[    1.547406][   T55] LOG 3 audio_hw_extn :: keep_alive_feature_init: ---- Feature KEEP_ALIVE is  NOT ENABLED ----
+[    1.547900][   T55] BOOL beta vendor.audio.feature.hifi_audio.enable=1
+[    1.548297][   T55] LOG 3 audio_hw_extn :: hifi_audio_feature_init: ---- Feature HIFI_AUDIO is ENABLED ----
+[    1.548582][   T55] BOOL beta vendor.audio.feature.ras.enable=1
+[    1.549044][   T55] LOG 3 audio_hw_extn :: ras_feature_init: ---- Feature RAS_FEATURE is ENABLED ----
+[    1.549388][   T55] LOG 3 audio_hw_extn :: kpi_optimize_feature_init: ---- Feature KPI_OPTIMIZE is  NOT ENABLED ----
+[    1.549674][   T55] BOOL beta vendor.audio.feature.usb_offload.enable=1
+[    1.549907][   T55] LOG 3 audio_hw_extn usb_offload_feature_init: Called with feature Enabled
+[    1.550209][   T55] BOOL beta vendor.audio.feature.usb_offload_burst_mode.enable=0
+[    1.550461][   T55] LOG 3 audio_hw_extn usb_offload_burst_mode_feature_init: Called with feature NOT Enabled
+[    1.550835][   T55] BOOL beta vendor.audio.feature.usb_offload_sidetone_volume.enable=0
+[    1.551134][   T55] LOG 3 audio_hw_extn usb_offload_sidetone_volume_feature_init: Called with feature NOT Enabled
+[    1.551433][   T55] BOOL beta vendor.audio.feature.a2dp_offload.enable=1
+[    1.551859][   T55] LOG 3 audio_hw_extn a2dp_offload_feature_init: Called with feature Enabled
+[    1.557201][   T55] DLOPEN /vendor/lib/liba2dpoffload.so loaded
+[    1.558609][   T55] LOG 3 audio_hw_extn a2dp_offload_feature_init:: ---- Feature A2DP_OFFLOAD is Enabled ----
+[    1.558949][   T55] BOOL beta vendor.audio.feature.wsa.enable=0
+[    1.559176][   T55] BOOL beta vendor.audio.feature.compress_meta_data.enable=1
+[    1.559404][   T55] BOOL beta vendor.audio.feature.vbat.enable=1
+[    1.559866][   T55] LOG 3 audio_hw_extn :: vbat_feature_init: ---- Feature VBAT is ENABLED ----
+[    1.560400][   T55] BOOL beta vendor.audio.feature.display_port.enable=1
+[    1.560658][   T55] LOG 3 audio_hw_extn :: display_port_feature_init: ---- Feature DISPLAY_PORT is ENABLED ----
+[    1.561125][   T55] BOOL beta vendor.audio.feature.fluence.enable=1
+[    1.561596][   T55] LOG 3 audio_hw_extn :: fluence_feature_init: ---- Feature FLUENCE is ENABLED ----
+[    1.562338][   T55] BOOL beta vendor.audio.feature.custom_stereo.enable=1
+[    1.562610][   T55] LOG 3 audio_hw_extn :: custom_stereo_feature_init: ---- Feature CUSTOM_STEREO is ENABLED ----
+[    1.562891][   T55] BOOL beta vendor.audio.feature.anc_headset.enable=1
+[    1.563183][   T55] LOG 3 audio_hw_extn :: anc_headset_feature_init: ---- Feature ANC_HEADSET is ENABLED----
+[    1.563460][   T55] BOOL beta vendor.audio.feature.spkr_prot.enable=1
+[    1.563921][   T55] LOG 3 audio_hw_extn spkr_prot_feature_init: Called with feature Enabled, vendor_enhanced_info 0x0
+[    1.572055][   T55] DLOPEN /vendor/lib/libcirrusspkrprot.so loaded
+[    1.573857][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for spkr_prot_set_parameters
+[    1.574359][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_set_parameters
+[    1.574754][   T55] LOG 5 audio_hw_extn spkr_prot_feature_init: dlsym failed for fbsp_get_parameters
+[    1.575073][   T55] LOG 3 audio_hw_extn spkr_prot_feature_init:: ---- Feature SPKR_PROT is Enabled ----
+[    1.575552][   T55] BOOL beta vendor.audio.feature.fm.enable=1
+[    1.577099][   T55] LOG 3 audio_hw_extn fm_feature_init: ---- Feature FM_POWER_OPT is ENABLED----
+[    1.577415][   T55] BOOL beta vendor.audio.feature.external_dsp.enable=0
+[    1.577770][   T55] LOG 3 audio_hw_extn external_qdsp_feature_init: Called with feature NOT Enabled
+[    1.578394][   T55] LOG 5 audio_hw_extn :: external_qdsp_feature_init: ---- Feature EXTERNAL_QDSP is disabled ----
+[    1.579596][   T55] BOOL beta vendor.audio.feature.external_speaker.enable=0
+[    1.580164][   T55] LOG 3 audio_hw_extn external_speaker_feature_init: Called with feature NOT Enabled
+[    1.580612][   T55] LOG 5 audio_hw_extn :: external_speaker_feature_init: ---- Feature EXTERNAL_SPKR is disabled ----
+[    1.581041][   T55] BOOL beta vendor.audio.feature.external_speaker_tfa.enable=0
+[    1.581338][   T55] LOG 3 audio_hw_extn external_speaker_tfa_feature_init: Called with feature NOT Enabled
+[    1.582010][   T55] LOG 5 audio_hw_extn :: external_speaker_tfa_feature_init: ---- Feature EXTERNAL_SPKR_TFA is disabled ----
+[    1.582353][   T55] BOOL beta vendor.audio.feature.hwdep_cal.enable=0
+[    1.582626][   T55] LOG 3 audio_hw_extn hwdep_cal_feature_init: Called with feature NOT Enabled
+[    1.582915][   T55] LOG 5 audio_hw_extn :: hwdep_cal_feature_init: ---- Feature HWDEP_CAL is disabled ----
+[    1.583232][   T55] BOOL beta vendor.audio.feature.hfp.enable=1
+[    1.583518][   T55] LOG 3 audio_hw_extn hfp_feature_init: Called with feature Enabled
+[    1.591574][   T55] DLOPEN /vendor/lib/libhfp.so loaded
+[    1.593008][   T55] LOG 3 audio_hw_extn hfp_feature_init:: ---- Feature HFP is Enabled ----
+[    1.593718][   T55] BOOL fallback vendor.audio.feature.icc.enable=0
+[    1.594230][   T55] LOG 3 audio_hw_extn icc_feature_init: Called with feature NOT Enabled
+[    1.594742][   T55] LOG 5 audio_hw_extn :: icc_feature_init: ---- Feature ICC is disabled ----
+[    1.595177][   T55] BOOL beta vendor.audio.feature.ext_hw_plugin.enable=0
+[    1.595729][   T55] LOG 3 audio_hw_extn ext_hw_plugin_feature_init: Called with feature NOT Enabled
+[    1.596986][   T55] LOG 5 audio_hw_extn :: ext_hw_plugin_feature_init: ---- Feature EXT_HW_PLUGIN is disabled ----
+[    1.597368][   T55] BOOL beta vendor.audio.feature.record_play_concurency.enable=0
+[    1.599024][   T55] LOG 3 audio_hw_extn record_play_concurency_feature_init: ---- Feature RECORD_PLAY_CONCURRENCY is NOT ENABLED----
+[    1.599598][   T55] BOOL beta vendor.audio.feature.hdmi_passthrough.enable=1
+[    1.600546][   T55] LOG 3 audio_hw_extn hdmi_passthrough_feature_init: Called with feature Enabled
+[    1.613125][   T55] DLOPEN /vendor/lib/libhdmipassthru.so loaded
+[    1.614397][   T55] LOG 6 audio_hw_extn hdmi_passthrough_feature_init: dlsym failed
+[    1.618832][   T55] LOG 5 audio_hw_extn :: hdmi_passthrough_feature_init: ---- Feature HDMI_PASSTHROUGH is disabled ----
+[    1.619299][   T55] BOOL beta vendor.audio.feature.concurrent_capture.enable=0
+[    1.619596][   T55] LOG 3 audio_hw_extn concurrent_capture_feature_init: ---- Feature CONCURRENT_CAPTURE is NOT ENABLED----
+[    1.620321][   T55] BOOL beta vendor.audio.feature.compress_in.enable=0
+[    1.620608][   T55] LOG 3 audio_hw_extn compress_in_feature_init: ---- Feature COMPRESS_IN is NOT ENABLED----
+[    1.621045][   T55] BOOL beta vendor.audio.feature.battery_listener.enable=0
+[    1.621375][   T55] LOG 5 audio_hw_extn :: battery_listener_feature_init: ---- Feature BATTERY_LISTENER is disabled ----
+[    1.621717][   T55] BOOL beta vendor.audio.feature.maxx_audio.enable=0
+[    1.622030][   T55] LOG 3 audio_hw_extn maxx_audio_feature_init: Called with feature NOT Enabled
+[    1.622372][   T55] LOG 5 audio_hw_extn :: maxx_audio_feature_init: ---- Feature MAXX_AUDIO is disabled ----
+[    1.622696][   T55] BOOL beta vendor.audio.feature.audiozoom.enable=0
+[    1.622996][   T55] LOG 3 audio_hw_extn audiozoom_feature_init: Called with feature NOT Enabled
+[    1.623325][   T55] LOG 5 audio_hw_extn :: audiozoom_feature_init: ---- Feature AUDIOZOOM is disabled ----
+[    1.623900][   T55] BOOL fallback vendor.audio.feature.auto_hal.enable=0
+[    1.624271][   T55] LOG 3 audio_hw_extn auto_hal_feature_init: Called with feature NOT Enabled
+[    1.624633][   T55] LOG 5 audio_hw_extn :: auto_hal_feature_init: ---- Feature AUTO_HAL is disabled ----
+[    1.625156][   T55] BOOL fallback vendor.audio.feature.synth.enable=0
+[    1.625492][   T55] LOG 3 audio_hw_extn synth_feature_init: Called with feature NOT Enabled
+[    1.625812][   T55] LOG 5 audio_hw_extn :: synth_feature_init: ---- Feature Synth is disabled ----
+[    1.626245][   T55] BOOL fallback vendor.audio.feature.powerpolicy.enable=0
+[    1.626537][   T55] LOG 3 audio_hw_extn power_policy_feature_init: Called with feature NOT Enabled
+[    1.626862][   T55] LOG 5 audio_hw_extn :: power_policy_feature_init: ---- Feature Power Policy Client is disabled ----
+[    1.627296][   T55] BOOL beta vendor.audio.feature.compr_voip.enable=0
+[    1.628323][   T55] BOOL beta vendor.audio.feature.dynamic_ecns.enable=0
+[    1.628655][   T55] LOG 3 voice_extn :: dynamic_ecns_feature_init: ---- Feature DYNAMIC_ECNS is NOT ENABLED ----
+[    1.629089][   T55] BOOL beta vendor.audio.feature.incall_music.enable=1
+[    1.629398][   T55] BOOL beta vendor.audio.feature.multi_voice_session.enable=1
+[    1.629820][   T55] BOOL fallback vendor.audio.feature.power_mode.enable=0
+[    1.631082][   T55] LOG 3 msm8974_platform platform_init: enter
+[    1.634540][   T55] ALSA /dev/snd/controlC0 n=1 fd=4 errno=0
+[    1.639615][   T55] DLOPEN libsndcardparser.so failed
+[    1.640460][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: snd_card_name: QEMU USB Audio
+[    1.641845][   T55] LOG 6 hardware_info hw_info_init: Unsupported target QEMU USB Audio:
+[    1.642244][   T55] LOG 6 audio_hw_utils audio_extn_utils_open_snd_mixer: Failed to init hardware info, snd_card_num:0
+[    1.643396][   T55] ALSA /dev/snd/controlC1 n=1 fd=-1 errno=2
+[    1.645922][   T55] DLOPEN libsndcardparser.so failed
+[    1.646481][   T55] ALSA /dev/snd/controlC2 n=1 fd=-1 errno=2
+[    1.648900][   T55] DLOPEN libsndcardparser.so failed
+[    1.649768][   T55] ALSA /dev/snd/controlC3 n=1 fd=-1 errno=2
+[    1.652429][   T55] DLOPEN libsndcardparser.so failed
+[    1.653076][   T55] ALSA /dev/snd/controlC4 n=1 fd=-1 errno=2
+[    1.655122][   T55] DLOPEN libsndcardparser.so failed
+[    1.655637][   T55] ALSA /dev/snd/controlC5 n=1 fd=-1 errno=2
+[    1.658112][   T55] DLOPEN libsndcardparser.so failed
+[    1.658587][   T55] ALSA /dev/snd/controlC6 n=1 fd=-1 errno=2
+[    1.661167][   T55] DLOPEN libsndcardparser.so failed
+[    1.661641][   T55] ALSA /dev/snd/controlC7 n=1 fd=-1 errno=2
+[    1.664054][   T55] DLOPEN libsndcardparser.so failed
+[    2.066338][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 1
+[    2.070211][   T55] DLOPEN libsndcardparser.so failed
+[    2.073384][   T55] DLOPEN libsndcardparser.so failed
+[    2.076750][   T55] DLOPEN libsndcardparser.so failed
+[    2.080964][   T55] DLOPEN libsndcardparser.so failed
+[    2.084586][   T55] DLOPEN libsndcardparser.so failed
+[    2.087510][   T55] DLOPEN libsndcardparser.so failed
+[    2.091518][   T55] DLOPEN libsndcardparser.so failed
+[    2.493231][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 2
+[    2.497369][   T55] DLOPEN libsndcardparser.so failed
+[    2.500148][   T55] DLOPEN libsndcardparser.so failed
+[    2.502970][   T55] DLOPEN libsndcardparser.so failed
+[    2.505621][   T55] DLOPEN libsndcardparser.so failed
+[    2.508119][   T55] DLOPEN libsndcardparser.so failed
+[    2.510261][   T55] DLOPEN libsndcardparser.so failed
+[    2.513159][   T55] DLOPEN libsndcardparser.so failed
+[    2.914741][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 3
+[    2.918982][   T55] DLOPEN libsndcardparser.so failed
+[    2.921642][   T55] DLOPEN libsndcardparser.so failed
+[    2.924340][   T55] DLOPEN libsndcardparser.so failed
+[    2.926875][   T55] DLOPEN libsndcardparser.so failed
+[    2.929622][   T55] DLOPEN libsndcardparser.so failed
+[    2.931915][   T55] DLOPEN libsndcardparser.so failed
+[    2.934046][   T55] DLOPEN libsndcardparser.so failed
+[    3.335118][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 4
+[    3.339038][   T55] DLOPEN libsndcardparser.so failed
+[    3.341983][   T55] DLOPEN libsndcardparser.so failed
+[    3.344569][   T55] DLOPEN libsndcardparser.so failed
+[    3.346987][   T55] DLOPEN libsndcardparser.so failed
+[    3.349821][   T55] DLOPEN libsndcardparser.so failed
+[    3.352165][   T55] DLOPEN libsndcardparser.so failed
+[    3.354818][   T55] DLOPEN libsndcardparser.so failed
+[    3.755589][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 5
+[    3.761109][   T55] DLOPEN libsndcardparser.so failed
+[    3.763564][   T55] DLOPEN libsndcardparser.so failed
+[    3.766394][   T55] DLOPEN libsndcardparser.so failed
+[    3.769400][   T55] DLOPEN libsndcardparser.so failed
+[    3.773400][   T55] DLOPEN libsndcardparser.so failed
+[    3.776369][   T55] DLOPEN libsndcardparser.so failed
+[    3.778621][   T55] DLOPEN libsndcardparser.so failed
+[    4.179953][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 6
+[    4.183463][   T55] DLOPEN libsndcardparser.so failed
+[    4.186222][   T55] DLOPEN libsndcardparser.so failed
+[    4.188329][   T55] DLOPEN libsndcardparser.so failed
+[    4.191497][   T55] DLOPEN libsndcardparser.so failed
+[    4.194202][   T55] DLOPEN libsndcardparser.so failed
+[    4.196491][   T55] DLOPEN libsndcardparser.so failed
+[    4.199054][   T55] DLOPEN libsndcardparser.so failed
+[    4.600184][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 7
+[    4.603343][   T55] DLOPEN libsndcardparser.so failed
+[    4.605820][   T55] DLOPEN libsndcardparser.so failed
+[    4.608170][   T55] DLOPEN libsndcardparser.so failed
+[    4.612470][   T55] DLOPEN libsndcardparser.so failed
+[    4.615374][   T55] DLOPEN libsndcardparser.so failed
+[    4.618669][   T55] DLOPEN libsndcardparser.so failed
+[    4.622175][   T55] DLOPEN libsndcardparser.so failed
+[    5.025192][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 8
+[    5.031524][   T55] DLOPEN libsndcardparser.so failed
+[    5.034235][   T55] DLOPEN libsndcardparser.so failed
+[    5.036766][   T55] DLOPEN libsndcardparser.so failed
+[    5.445647][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 9
+[    5.864425][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 10
+[    6.285342][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 11
+[    6.707609][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 12
+[    7.128518][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 13
+[    7.552356][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 14
+[    7.973470][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 15
+[    8.404313][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 16
+[    8.822273][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 17
+[    9.242884][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 18
+[    9.666869][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 19
+[   10.084128][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 20
+[   10.502076][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 21
+[   10.921001][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 22
+[   11.346001][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 23
+[   11.786282][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 24
+[   12.208778][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 25
+[   12.629315][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 26
+[   13.044802][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 27
+[   13.463207][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 28
+[   13.883103][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 29
+[   14.306514][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 30
+[   14.750841][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 31
+[   15.170359][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 32
+[   15.596523][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 33
+[   16.023329][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 34
+[   16.447568][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 35
+[   16.864245][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 36
+[   17.280169][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 37
+[   17.700042][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 38
+[   18.118771][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 39
+[   18.120526][   T55] ALSA /dev/snd/controlC1 n=40 fd=-1 errno=2
+[   18.124083][   T55] ALSA /dev/snd/controlC2 n=40 fd=-1 errno=2
+[   18.127628][   T55] ALSA /dev/snd/controlC3 n=40 fd=-1 errno=2
+[   18.130791][   T55] ALSA /dev/snd/controlC4 n=40 fd=-1 errno=2
+[   18.134117][   T55] ALSA /dev/snd/controlC5 n=40 fd=-1 errno=2
+[   18.137187][   T55] ALSA /dev/snd/controlC6 n=40 fd=-1 errno=2
+[   18.140211][   T55] ALSA /dev/snd/controlC7 n=40 fd=-1 errno=2
+[   18.543048][   T55] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 40
+[   18.544109][   T55] LOG 6 audio_hw_utils audio_extn_utils_open_snd_mixer: Unable to find correct sound card, aborting.
+[   18.544532][   T55] LOG 6 msm8974_platform platform_init: Unable to find correct sound card
+[   18.544913][   T55] LOG 6 audio_hw_primary adev_open: Failed to init platform data, aborting.
+[   18.545783][   T55] LOG 6 DevicesFactoryHAL loadAudioInterface couldn't open audio hw device in audio.primary (Invalid argument)
+[   18.550634][   T56] factory transport=0
+[   18.551559][   T56] openPrimaryDevice Result=1 device=0
+[   18.564301][   T56] client (56) used greatest stack depth: 12752 bytes left
+[   18.570377][    T1] client wait status=0
+[   18.580255][   T55] server (55) used greatest stack depth: 12336 bytes left
+[   18.581276][    T1] finished client=0 host=15
+[   18.598023][    T1] reboot: Power down
