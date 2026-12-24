@@ -57,3 +57,41 @@ int prepare34(emit send, u32 cachedBytes, u32 firstBytes) {
     SEND(UINT,&size,4,0,0);
     return send(CALL,0,30,0,0);
 }
+
+// One synchronized producer/consumer per queue. All positions count bytes.
+typedef struct { u64 read,write; byte ring[]; } Queue;
+#define LOAD(x) __atomic_load_n(&(x),__ATOMIC_ACQUIRE)
+#define STORE(x,v) __atomic_store_n(&(x),(v),__ATOMIC_RELEASE)
+typedef struct { int result,reply; u64 value,seconds,nanos; } Status;
+_Static_assert(sizeof(Status)==32,"WriteStatus");
+int submit34(Queue *command, Queue *data, Queue *status, u32 capacity,
+             u32 cmd, const byte *pcm, u32 bytes) {
+    if (!capacity || capacity>65536 || capacity%8 || cmd>2 ||
+        (cmd && bytes) || bytes%8 || (bytes && !pcm)) return -22;
+    u32 *event=(u32*)(data->ring+capacity);
+    u64 cw=LOAD(command->write), dw=LOAD(data->write);
+    if (cw!=LOAD(command->read) || LOAD(status->read)!=LOAD(status->write)
+        || LOAD(*event) || dw!=LOAD(data->read)) return -11;
+    if (bytes>capacity) bytes=capacity;
+    *(u32*)command->ring=cmd;
+    STORE(command->write,cw+4);
+    for (u32 i=0;i<bytes;i++) data->ring[(dw+i)%capacity]=pcm[i];
+    STORE(data->write,dw+bytes);
+    __atomic_fetch_or(event,1,__ATOMIC_RELEASE);
+    return bytes;
+}
+
+int receive34(Queue *data, Queue *status, u32 capacity, u32 cmd, u32 submitted, Status *out) {
+    if (!capacity || capacity>65536 || capacity%8 || !out) return -22;
+    u32 *event=(u32*)(data->ring+capacity);
+    if (!(__atomic_fetch_and(event,~2u,__ATOMIC_ACQUIRE)&2)) return -11;
+    u64 r=LOAD(status->read);
+    if (LOAD(status->write)-r!=32) return -71;
+    for (u32 i=0;i<32;i++) ((byte*)out)[i]=status->ring[i];
+    STORE(status->read,r+32);
+    if ((u32)out->reply!=cmd || (u32)out->result>4) return -71;
+    if (out->result) return out->result;
+    if (!cmd && (out->value>submitted || out->value%8)) return -71;
+    if (cmd==1 && out->nanos>=1000000000) return -71;
+    return 0;
+}
