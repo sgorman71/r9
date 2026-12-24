@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. The [Binder guest](#16-isolated-android-14-binder-guest) confirmed the translation with a recording service. The [generated client](#17-generated-audio-bindings-in-the-guest) discovered a registered guest factory and used both stream references. Next check framework and vendor VINTF compatibility. DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. The [Binder guest](#16-isolated-android-14-binder-guest) confirmed the translation with a recording service. The [generated client](#17-generated-audio-bindings-in-the-guest) discovered a registered guest factory and used both stream references. The [offline VINTF tests](#18-framework-and-vendor-vintf-compatibility) passed with system_ext present. Next check combined SELinux policy and vendor service dependencies, including [optional services](#183-other-services-and-feature-risks). DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -1238,7 +1238,7 @@ The [binding builder](../scripts/audio-guest/bindings.py) verifies the section 7
 
 The client uses build-specific C++ ABI declarations and pins its top-level references until guest exit. This tests generated methods against a small registry and mock service. It does not establish compatibility with production hwservicemanager, VINTF, SELinux, the Android linker namespaces or the vendor HAL. The section 16 linker warning is still present. Stream close does not establish reference cleanup, queue operation or playback.
 
-**Next decision.** Keep physical testing on hold. Check the full Android 14 framework and vendor VINTF manifests and matrices, including the declared audio instance and other mandatory HALs. Resolve platform blockers before investing in audio data transfer or a production adapter.
+Section 18 checks the wider platform requirements before further audio work.
 
 ## 18. Framework and vendor VINTF compatibility
 
@@ -1270,6 +1270,53 @@ The last four rows are deliberate negative controls on temporary guest copies. A
 QEMU runs a Debian kernel. To check the R9 independently, the kernel profiles read the exact decompressed stock Image from section 8.4, extract the embedded IKCONFIG and place its settings and version 4.19.157 into a temporary device manifest. The library's kernel check is enabled with flag 4. RuntimeInfo is excluded so the guest cannot supply its own kernel or AVB measurements.
 
 The 4.19 branch at FCM 4 requires at least 4.19.42. A separate XML comparison matched all 227 settings from three applicable groups including the ARM64 conditions. Removing the two additional Binder device names from the synthetic manifest triggered the expected failure in libvintf. Keep the declared target level for upgrade planning. Raising the target would change the requirements. For example, the level 5 4.19 rules require CONFIG_DEBUG_FS=n while the R9 has y, and level 6 requires at least 4.19.191 for that kernel family.
+
+### 18.3 Other services and feature risks
+
+The 88 vendor HAL XML entries include repeated packages and multiple versions. A declaration says what the image advertises. It cannot establish that a service starts, registers or works with Android 14.
+
+| Area | R9 declarations or finding | Follow-up |
+|---|---|---|
+| Audio | HIDL 6.0 audio and effect factories | Preserve the section 17 translation test. The VINTF pass did not detect the transaction collision. |
+| Display | Composer 2.1, allocator and mapper 3.0 and 4.0 | Test the graphics libraries and both mapper architectures in the intended linker namespaces. |
+| Connectivity | Bluetooth HCI 1.0, Bluetooth audio 2.0, Wi-Fi 1.5, supplicant 1.4, hostapd 1.3, USB 1.0 | Confirm framework client support and vendor service startup. |
+| Power and lighting | AIDL IPower/default and ILights/default | Check registration and policy before any functional trial. |
+| Security and boot | Keymaster 4.0, Gatekeeper 1.0, boot control 1.1 fragment | Key storage, verified boot and rollback remain separate gates. |
+
+**Two optional framework services disappear in the Google candidate.** The R9 device matrix marks both optional. The stock system manifest declares them. Neither the Google framework XML nor the GSI file listing contains the corresponding service. The mixed XML profile does not restore the missing stock system manifest entries.
+
+- The stock system_ext executable qccsyshalservice provides the QCC service. The vendor executable qcc-trd and both architectures of libqcc_file_agent.so and libqdma_file_agent.so import IQccsyshal::getService.
+- The stock system executable sigma_miracasthalservice provides the Sigma Miracast service. Both vendor architectures of libmiracast.so import Isigma_miracast::getService.
+
+These imports establish possible callers. Whether the R9 uses them, retries indefinitely or tolerates absence is unknown. Inspect init triggers and failure handling before deciding whether to port either provider.
+
+**Vendor extension.** android.hardware.quectelat@1.0::IQuectelat/default is present on vendor but absent from the Google framework matrices. The stock system clients mango-lwm2m and libquecteltel.so import its getService method. Neither client was found in the GSI. This requires a separate extension and unused-HAL review if those features matter. The guest did not run the full VTS suite or metadata-based deprecation and unused-HAL checks.
+
+### 18.4 Replay and next test
+
+Use the section 16.2 clean setup with the current runtime list. Keep inputs outside Git. Under the input root, preserve the extracted etc/vintf directories beneath vendor, system/system, system_ext, gsi/system and gsi/system/system_ext. Add the section 8.4 decompressed Image as kernel at that root. The runner stages only the required XML and reads the kernel locally for the two kernel profiles. It never boots the R9 image.
+
+```bash
+inputs=/absolute/path/to/input-root
+for profile in stock gsi mixed kernel no-ext missing-hal bad-policy bad-kernel; do
+    bash "$guest/run.sh" vintf "$inputs" "$profile" || exit 1
+done
+```
+
+The runner requires the expected direction and diagnostic on each negative control. A clean preparation also passed the kernel profile and all three section 17 modes. To repeat the optional caller checks with GNU binutils, include the binaries below under the same partition roots.
+
+```bash
+(
+    cd "$inputs" || exit 1
+    for file in vendor/bin/qcc-trd vendor/lib{,64}/lib{qcc_file_agent,qdma_file_agent,miracast}.so \
+                system/system/bin/mango-lwm2m system/system/lib64/libquecteltel.so; do
+        printf '%s\n' "$file"
+        nm -DC "$file" | grep -E '::(IQccsyshal|Isigma_miracast|IQuectelat)::getService' || exit 1
+    done
+)
+```
+
+**Next test.** Compile the combined Android 14 platform and R9 vendor SELinux policy offline. Check service labels, init dependencies and linker namespace visibility for the retained vendor services. The guest has explicit library paths and no generated linkerconfig. This milestone did not verify policy compilation, runtime registration, AVB, a full system boot or recovery. Keep the R9 on its working build.
 
 ## Data appendix
 
