@@ -299,6 +299,8 @@ int control(sp<IBinder> s, int id) {
   return call(s, id, p, r);
 }
 int main(int argc, char **argv) {
+  if (argc != 2 || (strcmp(argv[1], "server") && strcmp(argv[1], "client")))
+    return 64;
   setbuf(stdout, nullptr);
   printf("start %s pid=%d\n", argv[1], getpid());
   auto ps = ProcessState::self();

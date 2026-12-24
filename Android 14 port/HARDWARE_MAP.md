@@ -26,3 +26,7 @@ No hardware measurements. The mock handle is a synthetic memory identity. No phy
 ## R9-05 · Offline output transport
 
 [PCM evidence](R9_05.md#pcm-integrity) reaches the input of pcm_write in emulation. Four 16-bit words fit one stereo frame. Physical lane order, effective DAC precision, sample clocks and route activation remain unmeasured.
+
+## R9-06 · Android 14 kernel transport
+
+The QEMU guest exposes no R9 DAC, DSP, amplifier or physical routes. Its ashmem and hwbinder devices are test infrastructure. Standby results describe the synthetic sink only.

@@ -1,4 +1,10 @@
-# R9-06 · Android runtime and stream lifetime
+# R9-07 · Mixed architecture and vendor integration
+
+1. Inventory the exact ARM32 service dependencies, VNDK namespace, factory and primary-device methods needed to reach the original R9 stream stub from an ARM64 Android 14 guest. Check that the guest kernel supports 32-bit processes and Binder compatibility.
+2. Reuse the [R9-06](R9_06.md) fixtures, isolating the R9 method order. Compare actual Parcel fixups and descriptors across the architecture boundary with the R9-04 and R9-05 evidence. Keep the sink synthetic and report any substitute libraries. Stop on a wire mismatch or unresolved dependency.
+3. Test reconnect from a surviving client, service discovery, standby during an outstanding write and teardown races. Preserve the hardware hold until recovery, mute and per-route gain limits are verified. Check in verified increments.
+
+## R9-06 plan · Completed with an x86-64 synthetic service
 
 1. Build a native platform test client against Android 14 libhidlbase and libfmq with the R9 device method ordering isolated to this service. Compare the five [R9-05 fixtures](R9_05.md) on a local test service. Verify actual Binder object offsets, handle duplication and cleanup.
 2. Exercise concurrent waits, short writes, standby, close, service death and reopen with a synthetic sink. Require bounded waits, no stale replies and no descriptor leaks. Stop if any sample or transaction differs.

@@ -25,3 +25,7 @@ Beta-to-beta request and callback agreement demonstrated offline. The Android 14
 ## R9-05 · Offline output transport
 
 Selected stream serialization and PCM transfer pass offline. Real handle ownership, VINTF and service discovery, scheduling, concurrent wakeups and teardown remain unverified. The custom IDevice ordering still prevents using the stock proxy unchanged. See [next experiment](NEXT_STEPS.md).
+
+## R9-06 · Android 14 kernel transport
+
+Real hwbinder and FMQ transfer passed between x86-64 processes. Cross-ABI execution with FiiO code, vendor namespaces, policy, real stream state transitions and same-client reconnection are outstanding. The stable service socket observed on first allocation is documented in [R9-06](R9_06.md#stress-and-lifecycle-results).

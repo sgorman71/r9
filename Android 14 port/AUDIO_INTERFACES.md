@@ -31,3 +31,7 @@ See [the complete openOutputStream request and callback map](OPEN_STREAM.md). Us
 ## R9-05 · Offline output transport
 
 [Transport map](R9_05.md#verified-behavior) covers IDevice 17 and IStreamOut 30. For float stereo the Android caller requests a byte queue with unit 1. Each physical test frame takes eight bytes. Command and status queues each hold one entry. Validate Result and the echoed command before interpreting the status union.
+
+## R9-06 · Android 14 kernel transport
+
+The [platform transport table](R9_06.md#platform-implementation) records R9 IDevice 17, IStreamOut 30 and inherited IStream 16 and 26. The synthetic service and client exchanged actual embedded buffers, strong references and kernel-transferred native handles. Test diagnostic 9006 is private and has no FiiO meaning.

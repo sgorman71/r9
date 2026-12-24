@@ -21,3 +21,7 @@ Require both transport status and an independently validated completion. Refuse 
 ## R9-05 · Offline output transport
 
 Keep the original writer and HAL as reuse candidates. Use the independent client as a compatibility test. Require real Binder, FMQ and lifecycle tests before claiming platform compatibility. The 64 KiB cap and eight-byte alignment are local fixture constraints.
+
+## R9-06 · Android 14 kernel transport
+
+Retain the Android 14 transport and FiiO driver reuse plan. The x86-64 guest demonstrates real Binder and queue mechanics with an instrumented endpoint. Defer production compatibility conclusions until the ARM64 client and original ARM32 code run together.

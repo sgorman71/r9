@@ -1,0 +1,15 @@
+ro.system.build.fingerprint=Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+ec341e64fcd04db61e470e51ad48e048ec100fb4662cbea7eda3ccba19748311  guest/test
+b5939076f1d107f68674b376b320d337b0859882364f0b7d2778c29acc805fb6  guest/init
+b1e5cd842220175a4c07be9a2bcf5beb7b336794b00cf9b7b53abf35557b24df  x86_64/kernel-ranchu
+cebcc7a69782898f6bc28372eb17ada582d5f31cf851180e39a5561917b6b998  x86_64/system.img
+ 0x0000000000000001 (NEEDED)             Shared library: [libhidlbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libfmq.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]

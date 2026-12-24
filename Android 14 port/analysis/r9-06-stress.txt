@@ -1,41 +1,40 @@
-[    2.266820] R9-06 guest
-[    2.267260] 
-[    2.287616] /dev/ashmem 124
-[    2.463278] start server pid=55
-[    2.508488] server fds before and after first local FMQ allocation 4 5
-[    2.572770] start client pid=56
-[    2.588101] baseline fds client=4 server=5
-[    2.618068] prepare server=55 worker=57
-[    2.641434] test (57) used greatest stack depth: 14072 bytes left
-[    2.792338] closed=5 fds client=4 server=5
-[    2.947676] closed=10 fds client=4 server=5
-[    3.144363] closed=15 fds client=4 server=5
-[    3.321642] closed=20 fds client=4 server=5
-[    3.479706] closed=25 fds client=4 server=5
-[    3.479995] PASS streams=25 writes=2500 accepted=5355000 short=25 standby/resume=25
-[    3.493915] test (55) used greatest stack depth: 13040 bytes left
-[    3.738237] binder: 56:56 cannot find target node
-[    3.738476] binder: 56:56 transaction call to 0:0 failed 363/29189/-22, size 36-0 line 3210
-[    3.742240] PASS service death, bounded timeout, DEAD_OBJECT, client cleanup
-[    3.742466] 
-[    3.747547] test (56) used greatest stack depth: 12920 bytes left
-[    3.750116] trial=1 client status=0 service status=0
-[    3.790780] start server pid=83
-[    3.794600] server fds before and after first local FMQ allocation 4 5
-[    3.841283] start client pid=84
-[    3.843996] baseline fds client=4 server=5
-[    3.854440] prepare server=83 worker=85
-[    4.061546] closed=5 fds client=4 server=5
-[    4.238440] closed=10 fds client=4 server=5
-[    4.438860] closed=15 fds client=4 server=5
-[    4.686242] closed=20 fds client=4 server=5
-[    4.898346] closed=25 fds client=4 server=5
-[    4.898613] PASS streams=25 writes=2500 accepted=5355000 short=25 standby/resume=25
-[    5.159679] binder: 84:84 cannot find target node
-[    5.159942] binder: 84:84 transaction call to 0:0 failed 728/29189/-22, size 36-0 line 3210
-[    5.163231] PASS service death, bounded timeout, DEAD_OBJECT, client cleanup
-[    5.163296] 
-[    5.170796] trial=2 client status=0 service status=0
-[    5.171662] kvm: exiting hardware virtualization
-[    5.175304] ACPI: PM: Preparing to enter system sleep state S5
-[    5.176843] reboot: Power down
+[    2.142575] R9-06 guest
+[    2.142955] 
+[    2.150400] /dev/ashmem 124
+[    2.316034] start server pid=55
+[    2.342592] server fds before and after first local FMQ allocation 4 5
+[    2.398408] start client pid=56
+[    2.413656] baseline fds client=4 server=5
+[    2.441882] prepare server=55 worker=57
+[    2.464044] test (57) used greatest stack depth: 13616 bytes left
+[    2.580557] closed=5 fds client=4 server=5
+[    2.724503] closed=10 fds client=4 server=5
+[    2.871545] closed=15 fds client=4 server=5
+[    3.012214] closed=20 fds client=4 server=5
+[    3.168671] closed=25 fds client=4 server=5
+[    3.168954] PASS streams=25 writes=2500 accepted=5355000 short=25 standby/resume=25
+[    3.187363] test (55) used greatest stack depth: 13040 bytes left
+[    3.426214] binder: 56:56 cannot find target node
+[    3.426667] binder: 56:56 transaction call to 0:0 failed 361/29189/-22, size 36-0 line 3210
+[    3.429804] PASS service death, bounded timeout, DEAD_OBJECT, client cleanup
+[    3.430249] 
+[    3.437640] trial=1 client status=0 service status=0
+[    3.478962] start server pid=83
+[    3.482871] server fds before and after first local FMQ allocation 4 5
+[    3.520088] start client pid=84
+[    3.523271] baseline fds client=4 server=5
+[    3.530954] prepare server=83 worker=85
+[    3.678615] closed=5 fds client=4 server=5
+[    3.801367] closed=10 fds client=4 server=5
+[    3.906216] closed=15 fds client=4 server=5
+[    4.034047] closed=20 fds client=4 server=5
+[    4.190248] closed=25 fds client=4 server=5
+[    4.190482] PASS streams=25 writes=2500 accepted=5355000 short=25 standby/resume=25
+[    4.448016] binder: 84:84 cannot find target node
+[    4.448308] binder: 84:84 transaction call to 0:0 failed 722/29189/-22, size 36-0 line 3210
+[    4.451777] PASS service death, bounded timeout, DEAD_OBJECT, client cleanup
+[    4.451820] 
+[    4.456376] trial=2 client status=0 service status=0
+[    4.456973] kvm: exiting hardware virtualization
+[    4.459406] ACPI: PM: Preparing to enter system sleep state S5
+[    4.460932] reboot: Power down

@@ -17,3 +17,7 @@ All stream tests ran locally against extracted firmware. No ADB, partition write
 ## R9-05 · Offline output transport
 
 All R9-05 execution used copied libraries in emulation. No partition, device setting or recovery state changed. The API 34 test ELF requires a host bridge and has no flashing procedure.
+
+## R9-06 · Android 14 kernel transport
+
+R9-06 boots a disposable Android emulator kernel and temporary RAM filesystem. No device partition or recovery configuration was touched. Do not deploy the test context manager on the R9.

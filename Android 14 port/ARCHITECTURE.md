@@ -21,3 +21,7 @@ The ARM64 beta proxy connects through simulated Parcel operations to the ARM32 o
 ## R9-05 · Offline output transport
 
 [R9-05](R9_05.md) connects an independent ARM64 C core to ARM32 stub code via typed operations. Two emulators share anonymous pages. The native writer runs one request at a time. A separate VM checks the HAL float path. Preserve this split as a regression harness when introducing actual Android transport.
+
+## R9-06 · Android 14 kernel transport
+
+The [minimal guest](R9_06.md) provides a real kernel boundary and native Android platform libraries for regression tests. A local BHwBinder service owns the context object. Each returned stream owns synchronized queues and a writer thread. Continue isolating the R9 method numbering from stock proxies.

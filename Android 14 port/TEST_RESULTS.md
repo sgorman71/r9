@@ -63,3 +63,7 @@ Both exhaustive sweeps passed, plus 4,096 randomized stereo frames. [Evidence an
 ## R9-05 · Offline output transport
 
 [R9-05 reproduction](R9_05.md#reproduce-offline) · Nine [transport tests](analysis/transport-tests.txt), 16 R9-04 firmware tests and nine host tests passed after a clean client rebuild. A loader refactor initially lost the writer VM binding. Restoring the binding cleared all five affected cases. The separate [native probe](analysis/prepare-native.txt) verified two queue sizes expressed as equivalent dimensions and three invalid requests. Negative tests covered missing and duplicate callbacks, failed grantor and handle writes, malformed descriptors, backpressure, incorrect reply tags, failed, short and excessive write counts. No real device or Android runtime was used.
+
+## R9-06 · Android 14 kernel transport
+
+[R9-06 report](R9_06.md) · [Serial results](analysis/r9-06-stress.txt) · [Descriptor diagnosis](analysis/r9-06-descriptors.txt). Two trials passed. Each completed 25 normal stream lifetimes, 2,500 writes, 25 short returns and 25 standby/resume transitions. A further service exit per trial verified timeout, DEAD_OBJECT and client cleanup. The initial cold descriptor comparison failed. One service socket appeared during first allocation. After an explicit local allocation and destruction the client and service returned to their respective baselines on every close.
