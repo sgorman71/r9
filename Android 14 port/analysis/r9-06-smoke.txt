@@ -1,0 +1,13 @@
+[    3.008183] R9-06 guest
+[    3.008548] 
+[    3.015180] /dev/ashmem 124
+[    3.164521] start server pid=54
+[    3.219562] start client pid=55
+[    3.240811] service pid=54 caller=55 code=1
+[    3.291161] PASS hwbinder and FMQ allocation
+[    3.291760] 
+[    3.309483] test (55) used greatest stack depth: 13040 bytes left
+[    3.318498] client status=0
+[    3.318931] kvm: exiting hardware virtualization
+[    3.321379] ACPI: PM: Preparing to enter system sleep state S5
+[    3.322889] reboot: Power down
