@@ -659,6 +659,23 @@ assert candidates(fallback['deep_buffer'][0],convert)=={44100,48000}
 
 </details>
 
+## 11. High-resolution playback reachability
+
+### 11.1 One-line I2S setting
+
+**The stock kernel defaults to no doubling.** The section 8.1 kernel symbol soc_i2s_use_one_line is zero-initialized BSS at +0x2ac7ff0. Three successive ARM64 relative relocations starting at +0x1d22d18 connect the parameter at +0x1ada468 to its name es9038pro_dual.soc_i2s_use_one_line (+0x15fe4c4), param_ops_int (+0x11889a0) and that storage. The mode at parameter +24 is 0644. A privileged runtime change is possible.
+
+No literal parameter name appeared in the boot header, decompressed ramdisk, remaining boot data after the kernel payload, DTBO, or raw vendor, system, system_ext and product images. Also searched 71 compressed DEX, SO and RC entries in APK, JAR and APEX files across those four filesystems. This does not inspect bootloader additions, generated names or live state.
+
+Replayed the section 9.4 PCM comparisons for ten high-rate table entries with flag values 0, 1 and 2. Only exactly 1 doubles the rate at 0xe04f04–0xe04f10.
+
+| Flag | Input rates with a defined PCM setting | Result for 705600 and 768000 Hz |
+|---|---|---|
+| 0 or 2 | All ten | Codes 0x50 and 0x90 |
+| 1 | Eight through 352800 and 384000 | Doubled arguments 1411200 and 1536000 hit the unsupported branch |
+
+This tests the FPGA command argument. Transport clock doubling alone does not demonstrate sample conversion. A read of /sys/module/es9038pro_dual/parameters/soc_i2s_use_one_line on the matching stock system would distinguish the live cases.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
