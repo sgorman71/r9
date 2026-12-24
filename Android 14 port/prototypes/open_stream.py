@@ -5,8 +5,8 @@ from math import isfinite
 
 TOKEN = 'android.hardware.audio@6.0::IDevice'
 OPEN = 17
-CONFIG = struct.Struct('<IIi4xIIiiI4xq??2xIIiiii4xQ')
-TRACK = struct.Struct('<iif')
+CONFIG = struct.Struct('<III4xIIIiI4xq??2xIIiiii4xQ')
+TRACK = struct.Struct('<iIf')
 SLOT = struct.Struct('<QIB3x')
 assert CONFIG.size == 88 and TRACK.size == 12 and SLOT.size == 16
 

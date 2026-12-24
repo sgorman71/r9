@@ -21,3 +21,7 @@ String and vector headers have an eight-byte pointer slot, uint32 count at 8 and
 ## Native service checkpoint
 
 The [ARM32 harness](prototypes/fiio_stub.py) enters the unmodified onTransact at 0x3941c, follows case 17 to the generated stub, runs both common embedded readers and invokes the original callback through the closure built by the stub. The service implementation, Parcel primitives, status support, logger, allocator, object lifetime and Binder transport are simulated. No audio endpoint is opened. Smoke tests reached completion for empty and populated metadata. A missing callback reached the firmware assertion. A second callback reached its assertion after one completion.
+
+## ARM64 client checkpoint
+
+The [client harness](prototypes/fiio_client.py) runs the stock beta BpHwDevice proxy at 0x46be8 and its response closure at 0x55fc0. It transfers the emitted Parcel operations to the ARM32 emulator and translates successful service completions back into simulated reply reads. Neither an Android 14 client nor an actual Binder driver participates. A read failure may suppress delivery even if the proxy returns zero in this harness. Require exactly one application callback before accepting a stream.
