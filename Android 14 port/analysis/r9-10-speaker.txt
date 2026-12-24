@@ -1,0 +1,68 @@
+[    3.326169][   T54] SPK create caller=2426 rc=0
+[    3.603288][   T58] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    3.725417][   T55] PASS FMQ epoch=1 rate=44100
+[    3.739402][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    3.740247][   T54] SPK join valid=0 rc=3
+[    4.359505][   T57] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    4.372029][   T57] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    4.378786][   T57] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    4.389073][   T57] SPK calibration worker exiting
+[    4.392367][   T54] SPK join valid=1 rc=0
+[    5.396983][   T54] SPK create caller=2426 rc=0
+[    5.561861][   T63] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    5.654384][   T55] PASS FMQ epoch=2 rate=96000
+[    5.662320][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    5.662567][   T54] SPK join valid=0 rc=3
+[    6.429359][   T62] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    6.438830][   T62] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    6.442063][   T62] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    6.449246][   T62] SPK calibration worker exiting
+[    6.467050][   T54] SPK join valid=1 rc=0
+[    7.464774][   T54] SPK create caller=2426 rc=0
+[    7.652490][   T68] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    7.759655][   T55] PASS FMQ epoch=3 rate=44100
+[    7.767185][   T54] libc: invalid pthread_t (0) passed to pthread_join
+[    7.767424][   T54] SPK join valid=0 rc=3
+[    8.510018][   T67] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    8.540093][   T67] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    8.544010][   T67] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    8.553601][   T67] SPK calibration worker exiting
+[    8.556333][   T54] SPK join valid=1 rc=0
+[    9.596773][    T1] finished client=0 host=15
+[    3.078499][   T54] SPK create caller=2426 rc=0
+[    4.142899][   T57] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    4.156994][   T57] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    4.160120][   T57] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    4.175290][   T57] SPK calibration worker exiting
+[    4.178548][   T55] CLIENT worker observed
+[    4.353146][   T58] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    4.362273][   T58] SPK create caller=25f8 rc=0
+[    4.367932][   T59] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_failure_detect_thread: Failed to open Cirrus Playback IOCTL (-1)
+[    4.654349][   T55] PASS FMQ epoch=1 rate=44100
+[    4.668082][   T54] SPK join valid=1 rc=0
+[    4.669103][   T54] SPK join valid=1 rc=0
+[    5.758617][   T54] SPK create caller=2426 rc=0
+[    6.816755][   T63] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    6.830963][   T63] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    6.835755][   T63] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    6.844523][   T63] SPK calibration worker exiting
+[    6.853166][   T55] CLIENT worker observed
+[    6.976539][   T64] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    6.981174][   T64] SPK create caller=25f8 rc=0
+[    6.986042][   T65] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_failure_detect_thread: Failed to open Cirrus Playback IOCTL (-1)
+[    7.252787][   T55] PASS FMQ epoch=2 rate=96000
+[    7.259543][   T54] SPK join valid=1 rc=0
+[    7.260243][   T54] SPK join valid=1 rc=0
+[    8.270715][   T54] SPK create caller=2426 rc=0
+[    9.318127][   T69] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    9.330082][   T69] SPK dev=0 channels=8 rate=48000 format=400 period=320 count=4
+[    9.333698][   T69] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_run_calibration: Failed to open Cirrus Playback IOCTL (-1)
+[    9.342130][   T69] SPK calibration worker exiting
+[    9.343249][   T55] CLIENT worker observed
+[    9.447416][   T70] SPK dev=40 channels=2 rate=48000 format=4 period=320 count=4
+[    9.451057][   T70] SPK create caller=25f8 rc=0
+[    9.454497][   T71] LOG 6 audio_hw_cirrus_playback audio_extn_cirrus_failure_detect_thread: Failed to open Cirrus Playback IOCTL (-1)
+[    9.744252][   T55] PASS FMQ epoch=3 rate=44100
+[    9.751514][   T54] SPK join valid=1 rc=0
+[    9.753560][   T54] SPK join valid=1 rc=0
+[   10.790120][    T1] finished client=0 host=15

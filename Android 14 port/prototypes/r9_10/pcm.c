@@ -60,9 +60,9 @@ int pcm_model(unsigned req, void *arg) {
         nz += buf[i] != 0;
       printf("PCM prefix frames=7680 nonzero=%u\n", nz);
     } else {
-      if (w->frames != 512 || packets >= 9)
+      if (w->frames != 512 || packets >= 96)
         return invalid();
-      unsigned epoch = packets / 3 + 1, base = (packets % 3) * 1024, errors = 0;
+      unsigned epoch = packets / 32 + 1, base = (packets % 32) * 1024, errors = 0;
       if (rate != (epoch == 2 ? 96000 : 44100))
         return invalid();
       for (unsigned i = 0; i < 1024; i++) {

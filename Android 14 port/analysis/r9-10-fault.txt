@@ -1,0 +1,10 @@
+[    4.603698][   T58] PCM verify packet=1 rate=44100 samples=1024 mismatches=0
+[    4.614848][   T58] PCM verify packet=2 rate=44100 samples=1024 mismatches=0
+[    4.625422][   T58] libc: Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x80000000 in tid 58 (writer), pid 54 (server)
+[    4.725312][    T1] server exited status=11
+[    4.726090][    T1] finished client=1 host=11
+[    3.745932][   T58] PCM verify packet=32 rate=44100 samples=1024 mismatches=0
+[    3.749281][   T54] LOG 3 audio_hw_primary out_standby: enter: stream (0xf28021a0) usecase(1: low-latency-playback)
+[    3.760438][   T54] libc: Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 54 (server), pid 54 (server)
+[    3.851184][    T1] server exited status=11
+[    3.851607][    T1] finished client=1 host=11

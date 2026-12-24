@@ -15,6 +15,7 @@ using namespace android::hardware;
 #include <dirent.h>
 #include <hwbinder/IPCThreadState.h>
 static int cycle(sp<IBinder> f, unsigned epoch) {
+  unlink("/worker-done");
   printf("ARM64 pid=%d calling factory transaction 2\n", getpid());
   Parcel p, r;
   Status st;
@@ -36,8 +37,16 @@ static int cycle(sp<IBinder> f, unsigned epoch) {
             !b.readInt32(&rc));
     printf("initCheck Result=%d\n", rc);
     REQUIRE(!rc);
-    if (!access("/stream", F_OK))
+    if (!access("/stream", F_OK)) {
+      if (!access("/ordered", F_OK)) {
+        unsigned tries = 0;
+        while (access("/worker-done", F_OK) && tries++ < 500)
+          usleep(10000);
+        REQUIRE(!access("/worker-done", F_OK));
+        puts("CLIENT worker observed");
+      }
       playback(d, epoch);
+    }
     Parcel cp, cr;
     REQUIRE(!cp.writeInterfaceToken("android.hardware.audio@6.0::IDevice"));
     REQUIRE(!d->transact(31, cp, &cr) && !readFromParcel(&st, cr) &&

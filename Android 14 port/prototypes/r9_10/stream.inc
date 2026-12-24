@@ -204,7 +204,7 @@ void playback(sp<IBinder> d, unsigned epoch) {
   CHECK7(s);
   Pipes q;
   prepare(s, q);
-  for (unsigned j = 0; j < 3; j++) {
+  for (unsigned j = 0; j < 32; j++) {
     submit(q, epoch, j * 1024, 4096);
     q.wait(2);
     Reply r;

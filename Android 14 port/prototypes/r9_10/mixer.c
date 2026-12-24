@@ -21,7 +21,7 @@ static int fail(int err) {
 static const char *names[] = {"CVD Version",
                               "App Type Config",
                               "AudStr 0 ChMixer Weight Ch 1",
-                              "Audio Stream Capture 37 App Type Cfg",
+                              "Audio Stream Capture 40 App Type Cfg",
                               "Audio Stream 0 App Type Cfg",
                               "Audio Stream 13 App Type Cfg",
                               "Playback Channel Map13",
@@ -118,6 +118,11 @@ int ioctl(int fd, int request, ...) {
   ssize_t n = readlink(path, target, sizeof(target) - 1);
   if (n > 0) {
     target[n] = 0;
+    extern int feedback(unsigned, unsigned, void *);
+    if (!strcmp(target, "/dev/snd/pcmC0D40c"))
+      return feedback(40, request, arg);
+    if (!strcmp(target, "/dev/snd/pcmC0D0p"))
+      return feedback(0, request, arg);
     extern int pcm_model(unsigned, void *);
     if (!strcmp(target, "/dev/snd/pcmC0D13p"))
       return pcm_model(request, arg);
@@ -147,7 +152,10 @@ int pthread_join(pthread_t t, void **out) {
   if (dladdr(a, &d))
     printf("MODEL join valid_id=%d caller=%s+%#x\n", !!t, d.dli_fname,
            (unsigned)((char *)a - (char *)d.dli_fbase));
-  return real(t, out);
+  int rc = real(t, out);
+  if (d.dli_fname && strstr(d.dli_fname, "cirrus"))
+    printf("SPK join valid=%d rc=%d\n", !!t, rc);
+  return rc;
 }
 // ARM32 nontrivial sp<IPower> return uses a hidden pointer. The guest
 // has no HIDL service manager. Report absence of this optional service.
