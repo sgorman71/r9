@@ -843,6 +843,18 @@ for pc,offset in [(0x1e764,68),(0x1e9cc,76)]:
 
 </details>
 
+## 13. Backend routing and clock requests
+
+### 13.1 Application-rate fallback
+
+**A 48 kHz processing request can coexist with a high-rate PCM stream.** The stock HAL tries audio_io_policy.conf at 0x8a308–0x8a328 and falls back to audio_output_policy.conf at 0x8a370–0x8a390. Only the latter was found in the vendor image (SHA-256 a19b5f63a86d6db26074e005451c479224f395c00cbd4c60fd63108fff021ac5). This separate file describes DSP application types. The section 10.1 XML describes Android ports.
+
+- The deep_buffer entry has flag 8, PCM 16, 48000 Hz and app type 69936. For a matching 16-bit profile the search at 0x8ae40 skips rates below the request. After exhaustion, 0x8ae9c–0x8aedc retries at 48000 and stores 48000. Both 705600 and 768000 take that fallback given this list. The speaker branch can start at 48000 already (0x8afc4).
+- A 32-bit PCM request cannot match that format list. The exact flags check at 0x8b170 excludes the direct profiles. The primary fallback at 0x8b208–0x8b210 and 0x8b288–0x8b290 can copy the default profile (48000, 16, 69937). A missing primary entry has a separate 48000/16 default at 0x8b244. These are application parameters, separate from the PCM width and rate.
+- Before sending, the HAL calls audio_extn_utils_get_app_sample_rate_for_device at 0x8c598. Its jump table at 0x8bcf8 selects the platform rate adjustment at 0x8bda4 for sound device IDs 30, 32 and 64 (HDMI, DisplayPort and USB headset). Local speaker, line and headphone IDs 2, 8 and 9 skip that table. For ordinary high-rate PCM, a speaker device match at 0x8beb8 forces 48000, while a non-speaker can retain stream field +508. The result is read at 0x8bfb4 and stored as word three at 0x8c5f8 before mixer_ctl_set_array at 0x8c70c.
+
+This identifies a potential conversion point. It does not establish the live application profile or the sample processing performed by DSP firmware.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
