@@ -925,6 +925,26 @@ for r in (705600,768000):
 
 </details>
 
+## 14. FiiO playback services and startup order
+
+### 14.1 Service selection and overrides
+
+**Offline finding.** On the ordinary high-rate local PCM path, the HAL requests the stream rate at the serial mixer while retaining format index 0. I found no service write replacing the section 13 application-rate fallback. The fallback applies when that application profile is selected. Neither the fallback nor a serial request establishes the rate inside the DSP.
+
+These are virtual addresses in the section 9.3 stock 32-bit HAL. `get_output_mode` at `0x96988–0x969b0` distinguishes local (0), USB (1) and A2DP (2). The physical selector in section 9.1 has a separate numbering scheme.
+
+- At `0x3b634`, startup initializes processing flags. The reads at `0x9977c/0x997b0/0x997f8/0x9980c` cover All to DSD, DSD to PCM and EQ.
+- Both the open helper (`0x98a40`) and service start (`0x99958`) call `0x98fa8`. For ordinary PCM with PCM-to-DSD, EQ and resampling marks clear, follow `0x9908c` to the unsigned comparison against 96,001 at `0x990a4–0x990b4`. Both 705,600 and 768,000 take `0x99134 → 0x99008 → 0x99018` and return false. A resampling mark can also take an earlier exit. This predicate alone cannot prove bypass.
+- False selects the ordinary hardware update at `0x98ad4` and clears the processing mark at `0x99998` on service start. True sets the mark and starts processing at `0x99988–0x99990`. Worker creation appears at `0x9cf30/0x9cf90`. The write path tests the mark at `0x981ac` before the ring buffer at `0x981c4`.
+- Ordinary PCM, DSD-to-PCM and MQA write format index 0 at `0x96d30/0x974bc/0x9772c`. PCM-to-DSD has its own branch at `0x98a5c`, open format 49 at `0x98a70` and mixer index 4 at `0x97b4c`. This exception does not establish wider native PCM.
+
+**Scope of the service search.** Searching decompressed DEX and native libraries in `system/system/app/FiiOMusic/FiiOMusic.apk` found `setParameters` in classes3.dex and classes4.dex. None contained the literal strings `PRIM_MI2S_RX`, `App Type Cfg`, `mixer_ctl_set_value`, `/dev/snd/` or `tinyalsa`. The dynamic symbols of `vendor/lib/libfiioaqm.so` showed no direct mixer, open, write or ioctl calls. Indirect commands and other processes remain possible.
+
+| Stock file | SHA-256 |
+|---|---|
+| FiiOMusic.apk | `2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4` |
+| libfiioaqm.so | `277d281a1e0a2034d1f1339717e4d04670dae024827ae37f375119f7668a67d9` |
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
