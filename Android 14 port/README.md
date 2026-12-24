@@ -753,6 +753,18 @@ for r in sorted(clock):
 
 </details>
 
+## 12. Negotiating 705.6 and 768 kHz PCM
+
+### 12.1 Android output selection
+
+In the stock policy manager from section 10.1, getOutputForDevices tests for music (stream 3) at 0x6d3d0. Zero flags, direct alone or the offload bit can reach the next check. If the virtual call at 0x6d400 returns a clear low bit, 0x6d414 reads audio.deep_buffer.media (true in the stock properties). This is a preference, subject to the preceding policy checks.
+
+- The direct attempt at 0x6d504 uses the original flags on this path. Return −2 can lead to mixed PCM fallback after the flag and format tests at 0x6d510–0x6d528. The active local direct_pcm profiles describe DSD variants, so there is no fixed ordinary direct PCM profile for these two rates.
+- The fallback enumerates outputs for the selected devices at 0x6d554. When the preference is set, 0x6d594 selects flag 8 and 0x6d5a8 stores it. The call to selectOutput at 0x6d5d8 receives the flags, format, channel mask and requested rate.
+- selectOutput saves the request at 0x51da4. It compares the candidate rate with the request at 0x52324–0x52334. For requests above 48000, the comparison at 0x524bc–0x524c8 skips the rate score at 0x52504 when the candidate is slower. It continues evaluating the candidate. This check neither opens a new output nor forces the selected mixer to run at the requested rate.
+
+For a 705600 Hz request, both 705600 and 768000 clear the high-rate comparison but only 705600 is equal. For 768000 Hz only 768000 clears it among the ten section 11.3 rates. A mixer already at 384000 misses both comparisons for either request. The section 9.2 reconfiguration path remains relevant even with a deep-buffer preference.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
