@@ -95,3 +95,46 @@ if __name__=='__main__':
     assert a.open(stream=False)==-22 and not a.stream
     assert a.open(fault='binder')==-22 and not a.stream
     print('PASS: API 34 open, HAL rejection, null success and Binder write failure')
+
+
+def prepare(client,cached,first,**fault):
+    from prepare34 import Prepare
+    if not client.stream: raise ValueError("open first")
+    if getattr(client,'queues',None): raise ValueError('already prepared')
+    client.order=['token','unit','size']
+    client.tx=None
+    rc=client.call('prepare34',EMIT,cached,first)
+    if rc:raise RuntimeError('prepare request',rc)
+    if not first:
+        assert client.tx is None
+        return None
+    service=Prepare(client.ops,**fault)
+    client.prepared=service
+    status=service.run(client.tx)
+    if status or service.completions!=1:raise RuntimeError('prepare transport',status)
+    client.queues=decode(service.reply,max(cached,first))
+    return client.queues
+
+
+def decode(reply,capacity):
+    if [k for k,v in reply]!=['status','result']+['root','grants','native']*3+['thread']:
+        raise ValueError('prepare reply order')
+    if reply[0][1] or reply[1][1]:raise RuntimeError('HAL rejected',reply[1][1])
+    pid,tid=struct.unpack('<qq',reply[-1][1])
+    if min(pid,tid)<=0:raise ValueError('thread')
+    handles=set()
+    queues=[]
+    for i,(quantum,n) in enumerate([(4,4),(1,capacity),(32,32)]):
+        root,grants,handle=[v for k,v in reply[2+i*3:5+i*3]]
+        _,count,_,_,q,flavor=struct.unpack('<QIIQII',root)
+        regions=list(struct.iter_unpack('<III4xQ',grants))
+        expected=[(0,0,0,8),(0,0,8,8),(0,0,16,n)]
+        if i==1:expected.append((0,0,(16+n+7)&~7,4))
+        if (q,flavor,count)!=(quantum,1,len(expected)) or regions!=expected:
+            raise ValueError('unsupported grantor layout')
+        version,fds,ints,fd=struct.unpack('<iiii',handle)
+        if (version,fds,ints)!=(12,1,0) or fd<0 or fd in handles:
+            raise ValueError('native handle')
+        handles.add(fd)
+        queues.append((root,grants,fd,regions))
+    return queues

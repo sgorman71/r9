@@ -1,0 +1,9 @@
+Empty first write deferred
+tx 30 args [(1, 96)] events ['prepareForWriting', 'token', 'unit', 'size', 'callback', 'complete']
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 4)]
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 96), (0, 0, 112, 4)]
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 32)]
+tx 30 args [(1, 128)] events ['prepareForWriting', 'token', 'unit', 'size', 'callback', 'complete']
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 4)]
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 128), (0, 0, 144, 4)]
+descriptor bytes 32 grantors [(0, 0, 0, 8), (0, 0, 8, 8), (0, 0, 16, 32)]
