@@ -1,0 +1,68 @@
+[    2.572075] R9-06 guest
+[    2.572455] 
+[    2.580887] /dev/ashmem 124
+[    2.746749] start server pid=54
+[    2.806122] start client pid=55
+[    2.812293] pid=55 0 /dev/kmsg
+[    2.812482] pid=55 1 /dev/kmsg
+[    2.812556] pid=55 2 /dev/kmsg
+[    2.812624] pid=55 3 /dev/kmsg
+[    2.812723] pid=55 4 /dev/binderfs/hwbinder
+[    2.812806] pid=55 5 /proc/55/fd
+[    2.831305] pid=54 0 /dev/kmsg
+[    2.831837] pid=54 1 /dev/kmsg
+[    2.831989] pid=54 2 /dev/kmsg
+[    2.832085] pid=54 3 /dev/kmsg
+[    2.832191] pid=54 4 /dev/binderfs/hwbinder
+[    2.832385] pid=54 5 /proc/54/fd
+[    2.844337] baseline fds client=5 server=5
+[    2.894973] prepare server=54 worker=56
+[    2.926535] test (56) used greatest stack depth: 13872 bytes left
+[    2.932059] pid=55 0 /dev/kmsg
+[    2.932413] pid=55 1 /dev/kmsg
+[    2.932553] pid=55 2 /dev/kmsg
+[    2.932697] pid=55 3 /dev/kmsg
+[    2.932840] pid=55 4 /dev/binderfs/hwbinder
+[    2.932985] pid=55 5 /proc/55/fd
+[    2.933666] pid=54 0 /dev/kmsg
+[    2.933773] pid=54 1 /dev/kmsg
+[    2.933847] pid=54 2 /dev/kmsg
+[    2.933915] pid=54 3 /dev/kmsg
+[    2.933984] pid=54 4 /dev/binderfs/hwbinder
+[    2.934233] pid=54 5 socket:[8484]
+[    2.934326] pid=54 6 /proc/54/fd
+[    2.935029] closed=1 fds client=5 server=6
+[    2.970551] closed=2 fds client=5 server=6
+[    3.004083] closed=3 fds client=5 server=6
+[    3.038548] closed=4 fds client=5 server=6
+[    3.071275] closed=5 fds client=5 server=6
+[    3.104212] closed=6 fds client=5 server=6
+[    3.215647] closed=7 fds client=5 server=6
+[    3.259855] closed=8 fds client=5 server=6
+[    3.304178] closed=9 fds client=5 server=6
+[    3.338272] closed=10 fds client=5 server=6
+[    3.370624] closed=11 fds client=5 server=6
+[    3.404092] closed=12 fds client=5 server=6
+[    3.435539] closed=13 fds client=5 server=6
+[    3.468325] closed=14 fds client=5 server=6
+[    3.506378] closed=15 fds client=5 server=6
+[    3.536559] closed=16 fds client=5 server=6
+[    3.566709] closed=17 fds client=5 server=6
+[    3.603077] closed=18 fds client=5 server=6
+[    3.634249] closed=19 fds client=5 server=6
+[    3.665368] closed=20 fds client=5 server=6
+[    3.702413] closed=21 fds client=5 server=6
+[    3.734856] closed=22 fds client=5 server=6
+[    3.767612] closed=23 fds client=5 server=6
+[    3.800932] closed=24 fds client=5 server=6
+[    3.833188] closed=25 fds client=5 server=6
+[    3.833804] PASS streams=25 writes=2500 accepted=5355000 short=25 standby/resume=25
+[    3.850594] test (54) used greatest stack depth: 13040 bytes left
+[    4.092191] binder: 55:55 cannot find target node
+[    4.093426] binder: 55:55 transaction call to 0:0 failed 361/29189/-22, size 36-0 line 3210
+[    4.097937] PASS service death, bounded timeout, DEAD_OBJECT, client cleanup
+[    4.098111] 
+[    4.109064] client status=0
+[    4.110539] kvm: exiting hardware virtualization
+[    4.112794] ACPI: PM: Preparing to enter system sleep state S5
+[    4.114327] reboot: Power down

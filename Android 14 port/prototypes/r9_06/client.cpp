@@ -110,7 +110,27 @@ struct Pipes {
     CHECK6(state & mask);
   }
 };
+
+// Signed 24-bit numeric test vectors, normalized into float32 stereo frames.
+float sample(unsigned epoch, unsigned position) {
+  uint32_t v = (epoch * 3907u + position * 104729u) & 0xffffff;
+  return (int(v) - 8388608) / 8388608.0f;
+}
+int descriptors() {
+  DIR *d = opendir("/proc/self/fd");
+  CHECK6(d);
+  int n = 0;
+  while (auto e = readdir(d))
+    if (e->d_name[0] != '.')
+      ++n;
+  closedir(d);
+  return n - 1;
+}
+constexpr unsigned cycles = 25, writes = 100;
 struct Stream : BHwBinder {
+  unsigned epoch;
+  explicit Stream(unsigned i) : epoch(i) {}
+
   Pipes q;
   Info info{};
   std::atomic<bool> ready{false};
@@ -120,6 +140,7 @@ struct Stream : BHwBinder {
   void run() {
     info.tid = gettid();
     ready = true;
+    unsigned pos = 0, j = 0;
     while (true) {
       q.wait(1);
       if (stop)
@@ -127,12 +148,23 @@ struct Stream : BHwBinder {
       int code;
       CHECK6(q.cmd->read(&code) && code == 0);
       size_t n = q.data->availableToRead();
-      uint8_t buf[4096];
+      if (epoch == cycles + 1)
+        _exit(0); // Fault injected only in this test service.
+      alignas(float) uint8_t buf[4096];
       CHECK6(n > 0 && n <= sizeof buf && q.data->read(buf, n));
-      for (size_t i = 0; i < n; i++)
-        CHECK6(buf[i] == (uint8_t)i);
+      CHECK6(n % 8 == 0);
+      for (unsigned i = 0; i < n / 4; i++) {
+        float actual;
+        memcpy(&actual, buf + 4 * i, 4);
+        CHECK6(actual == sample(epoch, pos + i));
+      }
+      if (j == 50)
+        CHECK6(state == 1);
       state = 2;
-      Reply r{0, code, n, 0, 0};
+      size_t accepted = j == 17 ? n / 2 : n;
+      ++j;
+      pos += accepted / 4;
+      Reply r{0, code, accepted, 0, 0};
       CHECK6(q.status->write(&r));
       OK6(q.ef->wake(2));
     }
@@ -149,8 +181,9 @@ struct Stream : BHwBinder {
       state = 1;
       info.pid = getpid();
       worker = std::thread(&Stream::run, this);
-      while (!ready)
+      for (int i = 0; i < 3000 && !ready; ++i)
         usleep(1000);
+      CHECK6(ready);
       result(*out, 0);
       sendQ(*out, *q.cmd);
       sendQ(*out, *q.data);
@@ -182,6 +215,14 @@ struct Service : BHwBinder {
   unsigned index = 0;
   status_t onTransact(uint32_t code, const Parcel &p, Parcel *out, uint32_t,
                       TransactCallback cb) override {
+    CHECK6(IPCThreadState::self()->getCallingPid() != getpid());
+    // Private harness diagnostics are separate from the audio methods.
+    if (code == 9006) {
+      CHECK6(p.enforceInterface("test.r9.fd"));
+      result(*out, descriptors());
+      cb(*out);
+      return 0;
+    }
     CHECK6(code == 17 && p.enforceInterface(DEVICE));
     auto &f = cases[index++ % 5];
     CHECK6(p.readInt32() == f.handle);
@@ -199,7 +240,7 @@ struct Service : BHwBinder {
     OK6(readEmbeddedFromParcel(m, p, h, 0, &child));
     CHECK6(m.size() == f.n && (!f.n || !memcmp(m.data(), f.tracks, f.n * 12)));
     result(*out, 0);
-    sp<Stream> s = new Stream;
+    sp<Stream> s = new Stream(index);
     OK6(out->writeStrongBinder(s));
     put(*out, c);
     cb(*out);
@@ -246,8 +287,11 @@ void prepare(sp<IBinder> s, Pipes &q) {
   size_t h;
   auto &i = get<Info>(r, h);
   CHECK6(i.pid != getpid() && i.tid != i.pid && i.tid > 0);
-  printf("prepare server=%lld worker=%lld\n", (long long)i.pid,
-         (long long)i.tid);
+  static bool first = true;
+  if (first)
+    printf("prepare server=%lld worker=%lld\n", (long long)i.pid,
+           (long long)i.tid);
+  first = false;
 }
 int control(sp<IBinder> s, int id) {
   Parcel p, r;
@@ -260,33 +304,86 @@ int main(int argc, char **argv) {
   auto ps = ProcessState::self();
   if (argv[1][0] == 's') {
     IPCThreadState::self()->setTheContextObject(new Service);
+    int before = descriptors();
+    {
+      Q<uint8_t> first(16, true);
+      CHECK6(first.isValid());
+    }
+    printf("server fds before and after first local FMQ allocation %d %d\n",
+           before, descriptors());
     ps->becomeContextManager();
     close(open("/ready", O_CREAT | O_WRONLY, 0600));
     IPCThreadState::self()->joinThreadPool();
   }
   auto remote = ps->getContextObject(nullptr);
   CHECK6(remote && remote->remoteBinder());
-  for (auto &f : cases) {
-    auto s = openStream(remote, f);
+  auto serverFD = [&] {
+    Parcel p, r;
+    OK6(p.writeInterfaceToken("test.r9.fd"));
+    return call(remote, 9006, p, r);
+  };
+  int clientBase = descriptors(), serverBase = serverFD();
+  printf("baseline fds client=%d server=%d\n", clientBase, serverBase);
+  unsigned long total = 0;
+  for (unsigned epoch = 1; epoch <= cycles; epoch++) {
+    {
+      auto s = openStream(remote, cases[(epoch - 1) % 5]);
+      Pipes q;
+      prepare(s, q);
+      unsigned pos = 0;
+      for (unsigned j = 0; j < writes; j++) {
+        size_t n =
+            j == 18 ? 2048 : (j == 17 ? 4096 : 4096 - 8 * (j * 37 % 503));
+        float data[1024];
+        for (unsigned i = 0; i < n / 4; i++)
+          data[i] = sample(epoch, pos + i);
+        int cmd = 0;
+        CHECK6(!q.status->availableToRead() && !q.cmd->availableToRead() &&
+               !q.data->availableToRead());
+        CHECK6(q.cmd->write(&cmd) &&
+               q.data->write(reinterpret_cast<uint8_t *>(data), n));
+        OK6(q.ef->wake(1));
+        q.wait(2);
+        Reply r;
+        CHECK6(q.status->read(&r) && !r.result && !r.cmd &&
+               r.bytes == (j == 17 ? n / 2 : n));
+        pos += r.bytes / 4;
+        total += r.bytes;
+        if (j == 49)
+          OK6(control(s, 16));
+      }
+      OK6(control(s, 26));
+      CHECK6(control(s, 26) == 3);
+    }
+    IPCThreadState::self()->flushCommands();
+    int a = descriptors(), b = serverFD();
+    // Binder strong-reference release can trail the transaction.
+    for (int k = 0; k < 100 && b != serverBase; k++) {
+      usleep(1000);
+      b = serverFD();
+    }
+    if (epoch % 5 == 0 || a != clientBase || b != serverBase)
+      printf("closed=%u fds client=%d server=%d\n", epoch, a, b);
+    CHECK6(a == clientBase && b == serverBase);
+  }
+  printf("PASS streams=%u writes=%u accepted=%lu short=%u standby/resume=%u\n",
+         cycles, writes * cycles, total, cycles, cycles);
+  {
+    auto s = openStream(remote, cases[0]);
     Pipes q;
     prepare(s, q);
-    for (int j = 0; j < 12; j++) {
-      uint8_t data[4096];
-      for (int i = 0; i < 4096; i++)
-        data[i] = i;
-      int cmd = 0;
-      size_t n = 4096 - 8 * j;
-      CHECK6(q.cmd->write(&cmd) && q.data->write(data, n));
-      OK6(q.ef->wake(1));
-      q.wait(2);
-      Reply r;
-      CHECK6(q.status->read(&r) && r.result == 0 && r.cmd == 0 && r.bytes == n);
-      if (j == 5)
-        OK6(control(s, 16));
-    }
-    OK6(control(s, 26));
-    CHECK6(control(s, 26) == 3);
+    int cmd = 0;
+    uint8_t frame[8] = {};
+    CHECK6(q.cmd->write(&cmd) && q.data->write(frame, 8));
+    OK6(q.ef->wake(1));
+    uint32_t bits = 0;
+    int rc = q.ef->wait(2, &bits, 250000000LL, true);
+    CHECK6(rc == -ETIMEDOUT && !(bits & 2) && !q.status->availableToRead());
+    Parcel p, r;
+    OK6(p.writeInterfaceToken(STREAM));
+    CHECK6(s->transact(26, p, &r) == DEAD_OBJECT);
   }
-  puts("PASS five fixtures, FMQ and lifecycle");
+  CHECK6(descriptors() == clientBase);
+  puts("PASS service death, bounded timeout, DEAD_OBJECT, client cleanup");
   return 0;
 }

@@ -36,6 +36,8 @@ int main(void) {
     for (int i = 0; i < 3; i++)
       dup2(fd, i);
   setbuf(stdout, NULL);
+  if (fd > 2)
+    close(fd);
   puts("R9-06 guest");
   FILE *fp = fopen("/proc/misc", "r");
   char name[128];
@@ -63,18 +65,26 @@ int main(void) {
   mkdir("/linkerconfig", 0755);
   close(open("/linkerconfig/ld.config.txt", O_CREAT | O_WRONLY, 0644));
   setenv("LD_LIBRARY_PATH", "/system/lib64", 1);
-  pid_t server = start("server");
-  int status = 1;
-  for (int i = 0; i < 500 && access("/ready", F_OK); i++)
-    usleep(10000);
-  if (!access("/ready", F_OK)) {
-    pid_t client = start("client");
-    waitpid(client, &status, 0);
+  for (int trial = 1; trial <= 2; ++trial) {
+    unlink("/ready");
+    pid_t server = start("server");
+    int status = 1, ss = 1;
+    if (server < 0)
+      break;
+    for (int i = 0; i < 500 && access("/ready", F_OK); ++i)
+      usleep(10000);
+    if (!access("/ready", F_OK)) {
+      pid_t client = start("client");
+      if (client > 0)
+        waitpid(client, &status, 0);
+    }
+    if (status)
+      kill(server, SIGKILL);
+    waitpid(server, &ss, 0);
+    printf("trial=%d client status=%d service status=%d\n", trial, status, ss);
+    if (status || ss)
+      break;
   }
-  if (server > 0)
-    kill(server, SIGKILL);
-  waitpid(server, NULL, 0);
-  printf("client status=%d\n", status);
   reboot(RB_POWER_OFF);
   return 0;
 }
