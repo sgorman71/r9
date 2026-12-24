@@ -1061,6 +1061,45 @@ for i, row in enumerate(rows,1):
 assert [i for i in client if client[i] == server[i]] == [1]
 ```
 
+### 15.2 Test a scoped transaction shim
+
+**Pass for dispatch only.** A simulated Android 14 client can address every standard method on this R9 build. Keep ID 1, add six to IDs 2–7 and add eight to IDs 8–41. For example, master volume goes to 8, output open goes to 17 and setVoiceVolume goes to 34. The expected methods come independently from the ELF checks above. Testing both endpoints covers 25 base operations and 16 additional primary operations.
+
+The model assumes a known R9 backend, synchronous device methods and an already validated HIDL 6.0 descriptor represented by its short name. Inherited methods carry the declaring interface token. A real adapter must distinguish objects returned by openDevice and openPrimaryDevice and support inherited calls on primary objects. Keep IBase operations such as interfaceChain on their generated path outside this translator. The ten rejection cases include an IBase ID, a stream object, a one-way call and incorrect tokens. No standard translation lands on a FiiO extension.
+
+```python
+device, primary = 'IDevice', 'IPrimaryDevice'
+def translate(endpoint, token, code, flags=0):
+    if flags != 0 or type(code) is not int:
+        raise ValueError
+    if endpoint == device and not 1 <= code <= 25:
+        raise ValueError
+    if endpoint not in (device,primary) or not 1 <= code <= 41:
+        raise ValueError
+    if token != (device if code <= 25 else primary):
+        raise ValueError
+    return code if code == 1 else code + (6 if code <= 7 else 8)
+
+for endpoint, limit in [(device,25),(primary,41)]:
+    outputs = set()
+    for code in range(1,limit+1):
+        token = device if code <= 25 else primary
+        mapped = translate(endpoint,token,code)
+        assert server[mapped] == client[code]
+        outputs.add(mapped)
+    assert len(outputs) == limit
+    assert set(range(1,limit+9))-outputs == {2,3,4,5,6,7,14,15}
+for bad in [(device,device,0),(device,primary,26),(primary,device,26),
+            (primary,primary,1),(primary,primary,42),(primary,primary,49),
+            ('IStream',device,2),(device,'IStream',2),(device,device,2,1),
+            (device,device,256067662)]:
+    try:
+        translate(*bad)
+    except ValueError:
+        continue
+    raise AssertionError(bad)
+```
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
