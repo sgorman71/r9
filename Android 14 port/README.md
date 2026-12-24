@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. Next trace dynamic profile discovery and the live-state inputs to the one-line I2S flag in the stock files. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. Next check whether policy selection and the DSP frontend accept the highest rates and period sizes. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -690,6 +690,68 @@ An empty mix port starts a capability probe. It gives no guarantee of a playable
 | Rates at VA 0xae5d8 | 32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000 Hz |
 
 The comparison chains at 0x44558–0x44680 and 0x44750–0x44880 skip unknown values. This response path cannot advertise FLAC, ALAC, MP3, AAC, 705600 or 768000. A player can decode to PCM before Android output selection. Fixed XML profiles and dedicated DSD paths require separate checks.
+
+### 11.3 Local playback paths
+
+**The fixed deep-buffer profile has a conditional route to 705.6 and 768 kHz.** The stock system and vendor properties set audio.deep_buffer.media=true. The separate vendor.audio.feature.deepbuffer_as_primary.enable is false. Neither forces a particular track onto this path.
+
+- On the PCM open branch with no higher-priority flag selected, 0x3fdb4 tests flag 8 (deep buffer). The branch at 0x3fdb8 goes to 0x4087c. The packed relocation at 0xaf19c selects pcm_config_deep_buffer, initially 48000 Hz. The copy is followed by a 20 ms period calculation at 0x408c0. For stereo 16- and 32-bit PCM the section below checks all ten rates against the arithmetic at 0x3d7a8–0x3d7d4. The two highest yield 14112 and 15360 frames at this step. Later period updates are possible.
+- A nonzero period takes 0x408f4 to 0x40f5c. On the local branch with negative USB card ID, 0x40fbc loads the config rate and 0x40fc8–0x40fcc overwrite both +240 and +176. Thus the 48 kHz template does not fix the final rate. On a subsequent ordinary request for the same rate with both fields intact and overrides inactive, 0x99ba0 can skip conversion. A change that enters the ordinary helper instead reduces 705600 to 176400 and 768000 to 192000.
+- The fixed XML list avoids the dynamic response ceiling. It does not prove Android chose that rate when opening the output. The equality check cannot recover a rate already lost in the player, mixer or DSP.
+
+| Expected stock policy path | Local reachability |
+|---|---|
+| Primary and raw | Fixed PCM profiles through 192 kHz |
+| Deep buffer | Eight ordinary candidates through 384 kHz. Two additional candidates require matching configuration and no doubling |
+| compressed_offload | Local routes exist. The traced dynamic reply cannot advertise the top two rates. Actual decoder support remains unresolved |
+| hifi_playback and compress_passthrough | USB and HDMI respectively. Neither routes to the local analog sinks |
+| direct_pcm and dsd_compress_passthrough | DSD-specific profiles. The latter lists 2.8224 and 5.6448 MHz on Wired Headset, Wired Headphones and Line. PCM clock tests do not validate DSD |
+
+**Verification boundary.** These are static paths and arithmetic tests on Android 12. No hardware playback, DSP negotiation, live flag read or Android 14 boot was performed. To confirm the highest rates, correlate an actual selected profile, track and mixer rates, PCM frontend constraints and backend clock with an independent measurement. A software rate event alone cannot confirm native playback.
+
+<details>
+<summary>Reproduce the route, table, parameter and period checks</summary>
+
+Continue the section 10.3 Python session with the decompressed stock kernel named kernel. The flag comparison uses the section 9.4 clock set. The period model uses bytes per stereo frame.
+
+```python
+kernel=read('kernel','100109d9749238d43ffdffbaaa6a5d1c7fe646c8fb24a22d749a295ce6920920')
+base=0xffffff8008080000
+for i,(field,dest) in enumerate([(0,0x15fe4c4),(16,0x11889a0),(32,0x2ac7ff0)]):
+    assert struct.unpack_from('<QQQ',kernel,0x1d22d18+i*24)==(
+        base+0x1ada468+field,1027,base+dest)
+assert struct.unpack_from('<H',kernel,0x1ada468+24)[0]==0o644
+def table(va,count):
+    for i in range(count):
+        p,n=struct.unpack_from('<II',hal,va-8192+8*i)
+        yield hal[p:hal.index(b'\0',p)].decode(),n
+assert list(table(0xae5d8,9))==[(str(r),r) for r in rates[2:11]]
+formats=['PCM_16_BIT','PCM_24_BIT_PACKED','PCM_32_BIT','AC3','E_AC3',
+         'E_AC3_JOC','DOLBY_TRUEHD','DTS','DTS_HD','IEC61937']
+assert [s for s,n in table(0xae588,10)]==['AUDIO_FORMAT_'+s for s in formats]
+def word(pc):return struct.unpack_from('<I',hal,pc-4096)[0]
+def branch(pc):
+    w=word(pc)
+    return pc+8+4*(((w&0xffffff)^0x800000)-0x800000)
+assert word(0x3fdb4)==0xe3170008 and branch(0x3fdb8)==0x4087c
+assert branch(0x408f4)==0x40f5c and branch(0x99ba0)==0x99ae4
+assert [word(p) for p in (0x40fbc,0x40fc8,0x40fcc)]==[0xe5941000,0xe58b10f0,0xe58b10b0]
+root=ET.parse('vendor/etc/audio/audio_policy_configuration.xml')
+routes=root.find('.//module[@name="primary"]').findall('./routes/route')
+def sinks(port):return {r.get('sink') for r in routes if port in r.get('sources').split(',')}
+assert sinks('hifi_playback')=={'USB Device Out','USB Headset Out'}
+assert sinks('compress_passthrough')=={'HDMI'}
+assert sinks('dsd_compress_passthrough')=={'Wired Headset','Wired Headphones','Line'}
+assert sinks('dsd_compress_passthrough')<=sinks('deep_buffer')
+assert [len([r for r in clock if r<<(flag==1) in clock]) for flag in (0,1,2)]==[10,8,10]
+for r in sorted(clock):
+    for frame in (4,8):
+        period=(((20*r*frame*0x10624dd3)>>38)+32*frame-1)//(32*frame)*32
+        assert period==((r+1599)//1600)*32
+    print(r,period,convert(r),rates[index(r)])
+```
+
+</details>
 
 ## Data appendix
 
