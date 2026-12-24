@@ -1,0 +1,116 @@
+Lcom/android/systemui/fiio/OutputModeVolumeControler; getCurrentOutputModeGain ()I
+0x0 iget-object v2, v2, Lcom/android/systemui/fiio/OutputModeVolumeControler;->mContext Landroid/content/Context;
+0x4 invoke-virtual v2, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0xa move-result-object v2
+0xc const-string v0, "po_bah_gain"
+0x10 const/4 v1, 2
+0x12 invoke-static v2, v0, v1, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver; Ljava/lang/String; I)I
+0x18 move-result v2
+0x1a return v2
+Lcom/android/systemui/fiio/OutputModeVolumeControler; setCurrentOutputModeGain (I)V
+0x0 iget-object v1, v1, Lcom/android/systemui/fiio/OutputModeVolumeControler;->mContext Landroid/content/Context;
+0x4 invoke-virtual v1, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0xa move-result-object v1
+0xc const-string v0, "po_bah_gain"
+0x10 invoke-static v1, v0, v2, Landroid/provider/Settings$System;->putInt(Landroid/content/ContentResolver; Ljava/lang/String; I)Z
+0x16 const/4 v1, 2
+0x18 invoke-static v1, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+0x1e return-void 
+Lcom/android/systemui/qs/tiles/BalSettingTile; setOutputType ()V
+0x0 iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x4 invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0xa move-result-object v0
+0xc const-string v1, "balance_output_value"
+0x10 const/4 v2, 0
+0x12 invoke-static v0, v1, v2, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver; Ljava/lang/String; I)I
+0x18 move-result v0
+0x1a const/4 v3, 1
+0x1c if-nez v0, +004h
+0x20 move v0, v3
+0x22 goto +2h
+0x24 move v0, v2
+0x26 iput v0, v5, Lcom/android/systemui/qs/tiles/BalSettingTile;->mOutputType I
+0x2a iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x2e invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0x34 move-result-object v0
+0x36 const-string v4, "line_vol_ctl"
+0x3a invoke-static v0, v4, v2, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver; Ljava/lang/String; I)I
+0x40 move-result v0
+0x42 iget v2, v5, Lcom/android/systemui/qs/tiles/BalSettingTile;->mOutputType I
+0x46 if-ne v2, v3, +008h
+0x4a if-nez v0, +006h
+0x4e invoke-direct v5, Lcom/android/systemui/qs/tiles/BalSettingTile;->setDevSwitchNoticeDialogForQs()V
+0x54 goto +15h
+0x56 const/4 v0, 5
+0x58 add-int/lit8 v2, v2, 3
+0x5c invoke-static v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+0x62 iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x66 invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0x6c move-result-object v0
+0x6e iget v2, v5, Lcom/android/systemui/qs/tiles/BalSettingTile;->mOutputType I
+0x72 invoke-static v0, v1, v2, Landroid/provider/Settings$System;->putInt(Landroid/content/ContentResolver; Ljava/lang/String; I)Z
+0x78 invoke-direct v5, Lcom/android/systemui/qs/tiles/BalSettingTile;->updateAudioSettings()V
+0x7e return-void 
+Lcom/android/systemui/qs/tiles/GainSettingTile; changeGainValue (I)V
+0x0 iget-object v0, v2, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x4 invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0xa move-result-object v0
+0xc const-string v1, "po_bah_gain"
+0x10 invoke-static v0, v1, v3, Landroid/provider/Settings$System;->putInt(Landroid/content/ContentResolver; Ljava/lang/String; I)Z
+0x16 const/4 v0, 2
+0x18 invoke-static v0, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+0x1e iget-object v2, v2, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x22 new-instance v3, Landroid/content/Intent;
+0x26 const-string v0, "fiio.intent.action.FIIO_GAIN_CHANGED"
+0x2a invoke-direct v3, v0, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+0x30 sget-object v0, Landroid/os/UserHandle;->ALL Landroid/os/UserHandle;
+0x34 invoke-virtual v2, v3, v0, Landroid/content/Context;->sendBroadcastAsUser(Landroid/content/Intent; Landroid/os/UserHandle;)V
+0x3a return-void 
+Lcom/android/systemui/qs/tiles/LineSettingTile; setOutputType ()V
+0x0 iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x4 invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0xa move-result-object v0
+0xc const-string v1, "headset_output_value"
+0x10 const/4 v2, 0
+0x12 invoke-static v0, v1, v2, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver; Ljava/lang/String; I)I
+0x18 move-result v0
+0x1a iput v0, v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->mOutputType I
+0x1e const/4 v3, 1
+0x20 add-int/2addr v0, v3
+0x22 rem-int/lit8 v0, v0, 3
+0x26 iput v0, v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->mOutputType I
+0x2a iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x2e invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0x34 move-result-object v0
+0x36 const-string v4, "line_vol_ctl"
+0x3a invoke-static v0, v4, v2, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver; Ljava/lang/String; I)I
+0x40 move-result v0
+0x42 iget v2, v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->mOutputType I
+0x46 if-ne v2, v3, +008h
+0x4a if-nez v0, +006h
+0x4e invoke-direct v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->setDevSwitchNoticeDialogForQs()V
+0x54 goto +13h
+0x56 const/4 v0, 5
+0x58 invoke-static v0, v2, Landroid/media/AudioSystem;->setCodecParam(I I)I
+0x5e iget-object v0, v5, Lcom/android/systemui/qs/tileimpl/QSTileImpl;->mContext Landroid/content/Context;
+0x62 invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0x68 move-result-object v0
+0x6a iget v2, v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->mOutputType I
+0x6e invoke-static v0, v1, v2, Landroid/provider/Settings$System;->putInt(Landroid/content/ContentResolver; Ljava/lang/String; I)Z
+0x74 invoke-direct v5, Lcom/android/systemui/qs/tiles/LineSettingTile;->updateAudioSettings()V
+0x7a return-void 
+Lcom/android/settings/fiio/audio/GainPreferenceController; changeGainValue (I)V
+0x0 const/4 v0, 2
+0x2 invoke-static v0, v3, Landroid/media/AudioSystem;->setCodecParam(I I)I
+0x8 iget-object v0, v2, Lcom/android/settingslib/core/AbstractPreferenceController;->mContext Landroid/content/Context;
+0xc invoke-virtual v0, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+0x12 move-result-object v0
+0x14 const-string v1, "po_bah_gain"
+0x18 invoke-static v0, v1, v3, Landroid/provider/Settings$System;->putInt(Landroid/content/ContentResolver; Ljava/lang/String; I)Z
+0x1e iget-object v2, v2, Lcom/android/settingslib/core/AbstractPreferenceController;->mContext Landroid/content/Context;
+0x22 new-instance v3, Landroid/content/Intent;
+0x26 const-string v0, "fiio.intent.action.FIIO_GAIN_CHANGED"
+0x2a invoke-direct v3, v0, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+0x30 sget-object v0, Landroid/os/UserHandle;->ALL Landroid/os/UserHandle;
+0x34 invoke-virtual v2, v3, v0, Landroid/content/Context;->sendBroadcastAsUser(Landroid/content/Intent; Landroid/os/UserHandle;)V
+0x3a return-void 
