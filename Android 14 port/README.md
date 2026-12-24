@@ -385,6 +385,21 @@ Decoded the stock services.jar switch tables and invoke instructions. These are 
 - On the ordinary local branch at 0x3b620a the applied index is integer division of (stored index + 5) by 10. The muted branch at 0x3b6190 uses zero if mIsMuted or mIsMutedInternally is true. Absolute-volume and full-volume routes have separate branches. The stored index and applied value can differ.
 - At 0x3b6826–0x3b6856 only stream 3 reaches the DAC setter, with device mask d satisfying (d & 2), (d & 4), d = 0 or d = 8. The method then calls the standard stream setter. This proves neither that every turn changes the DAC nor that an applied zero guarantees analog silence.
 
+### 8.3 Native bridge and mixer
+
+Static trace for the verified Android 12 files. Addresses are ELF virtual addresses. Virtual calls identify a possible implementation path, conditional on the runtime objects.
+
+| Boundary | Evidence |
+|---|---|
+| Java to audio client | libandroid_runtime.so moves the index to w0 and calls AudioSystem::setMasterVolumeDac at 0x16fdc0. In libaudioclient.so the entry at 0xb9c40 branches to 0x65ad0, obtains AudioFlinger and calls virtual offset 96 at 0x65b28. |
+| Framework Binder | AudioFlingerClientAdapter at 0xa2838 checks the sign bit before forwarding. In audioflinger-aidl-cpp.so the setter writes int32 at 0x171c0 and uses transaction 7 at 0x1728c. Server case 7 reads int32 at 0x29310 and selects virtual offset 80. AudioFlingerServerAdapter calls offset 96 at 0xaac34. |
+| AudioFlinger | The constructor installs the table at 0x108db0. Offset 96 points to 0x38640. The method checks device availability and settingsAllowed, stores the index at 0x386d8 and loops over audio devices. It passes the index to virtual offset 64 at 0x38810. The loop does not propagate that individual call's return value. |
+| Audio HAL 6.0 | In libaudiohal@6.0.so the table entry at 0x2d1f8 points to 0x14f9c. The adapter forwards the integer at 0x14ffc and identifies the operation as setMasterVolumeDac. Stock hardware Binder uses transaction 2 with uint32. Framework transaction 7 and hardware transaction 2 belong to separate interfaces. |
+| 32-bit vendor | In android.hardware.audio@6.0-impl.so, PrimaryDevice forwards at 0x18244. Device loads the legacy function pointer at byte offset 168 and calls it at 0x13f5c when present. |
+| Primary mixer | In audio.primary.sdm660.so the HMI open function at 0x4a5a0 installs 0x4eedc at offset 168 via the store at 0x4a908. The function looks up DAC Playback Volume at 0x4eef0 and passes the unchanged index to mixer_ctl_set_value for element 0 at 0x4ef08. Lookup or write failure returns −38. |
+
+The stock AudioSystem path sets its return value to zero at 0x65b68 after dispatch. A successful Java call cannot confirm that the mixer changed. The two vendor files above have SHA-256 values `ae93a74175603e31aa1e44452ec5943ac159f25605476e1ffe4cfee3d9156e73` and `cfd5fb10824485e06bb1cf9d2d890741c8b57670809478be7ab3e2d0b2e60e78` respectively.
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
