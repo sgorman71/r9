@@ -481,6 +481,85 @@ Front PO covers 6.35 mm, 4.4 mm and four-pin XLR headphone jacks. Rear outputs i
 
 **Android 14 control.** The corresponding GSI client lacks the config_audio_params symbol, FiiO route-change property and retrack log markers. Its AudioFlinger lacks the matching updateParams and input-config log markers. This establishes a difference in the tested builds. It does not rule out independent direct playback paths on Android 14.
 
+### 9.3 Vendor rate selection and mixer labels
+
+In the section 8.3 ARM32 primary HAL, the sampling_rate parameter is parsed at 0x43950–0x43960. USB has its own helper at 0x43990. The other branch calls audio_hw_convert_rample_rate at 0x43b70 (spelling in the binary). It checks P2D, EQ, resampling and route state. An explicit resample rate can replace the requested rate at 0x99bf4. The conversion helper selects a configuration rate. This does not measure the PCM samples.
+
+**Offline test.** Evaluated the integer branches of convert_audio_sample_rate at 0x9bbfc with 19 input rates and three flag combinations, 57 cases total. All matched the expectations in the test below. Values are Hz. The columns model helper arguments, not complete player modes.
+
+| Input | Both flags off | EQ flag only |
+|---|---:|---:|
+| 8000, 16000 | 48000 | 48000 |
+| 11025, 22050 | 44100 | 44100 |
+| 32000 | 96000 | 96000 |
+| 44100, 48000, 88200, 96000, 176400, 192000 | unchanged | unchanged |
+| 64000, 128000 | 192000 | 192000 |
+| 352800, 384000 | unchanged | 176400, 192000 respectively |
+| 705600, 768000 | 176400, 192000 respectively | 176400, 192000 respectively |
+| 1411200, 1536000 | 48000 | 48000 |
+
+The P2D flag alone returned 176400 in all 19 cases. The last row is a helper test, not a claim of playable formats.
+
+**Mixer cross-check.** update_hw_pcm_config_params selects a rate index at 0x96b20–0x96c44 and passes it to mixer_ctl_set_value at 0x96cc8 for PRIM_MI2S_RX SampleRate. The 12 direct choices from 44100 to 1536000 match indices 3–14 in audio_machine_sdm660.ko. This is a separate check from the conversion helper. Other paths include offload and dedicated MQA, DSD and USB handling.
+
+**Label discrepancy.** The module's primary RX control relocation at .rodata+0x1cb0 selects the enum at +0x578. It lists seven labels. Indices 5 and 6 are labeled KHZ_96 and KHZ_192, but mi2s_rx_sample_rate_put calls mi2s_get_sample_rate at .text+0x480, whose 15-entry table maps them to 88200 and 96000. Indices 7–14 have no corresponding label in that enum. Do not rely on mixer display text as a rate measurement. Runtime acceptance of those indices remains unknown.
+
+<details>
+<summary>Reproduce the rate checks in Python 3 without loading vendor code</summary>
+
+Use the extracted vendor tree and a copy of vendor/lib/modules/audio_machine_sdm660.ko named machine.ko. Run with assertions enabled. This small interpreter reads only the two pinned ARM instruction ranges and the module table. It does not run a device service. It models positive test rates, not arbitrary ARM programs.
+
+```python
+import struct,hashlib,pathlib
+def read(path,digest):
+    raw=pathlib.Path(path).read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==digest
+    return raw
+hal=read('vendor/lib/hw/audio.primary.sdm660.so','cfd5fb10824485e06bb1cf9d2d890741c8b57670809478be7ab3e2d0b2e60e78')
+ko=read('machine.ko','f7a163aa28cabc348c5c99b7ce2cf0456492f6b0b18c8aefcc9313e264165eee')
+rates=struct.unpack_from('<15I',ko,0x96a0+0x5d74)
+def evaluate(pc,end,rate,p2d=0,eq=0):
+    r={0:rate,1:p2d,2:eq}
+    diff=0
+    for _ in range(100):
+        if pc==end:return r[8]
+        if not (0x9bbfc<=pc<0x9be20 or 0x96b20<=pc<0x96c44):
+            raise ValueError(hex(pc))
+        w=struct.unpack_from('<I',hal,pc-4096)[0]
+        pc+=4
+        if not {0:diff==0,1:diff!=0,10:diff>=0,12:diff>0,13:diff<=0,14:True}[w>>28]:continue
+        op=(w>>20)&255
+        dst=(w>>12)&15
+        src=(w>>16)&15
+        imm=w&255
+        shift=((w>>8)&15)*2
+        value=((imm>>shift)|(imm<<(32-shift)))&0xffffffff
+        if w&0xfffffff==0x12fff1e:return r[0]
+        if op>>4==10:pc+=4+4*(((w&0xffffff)^0x800000)-0x800000)
+        elif op==0x30:r[dst]=(src<<12)|(w&4095)
+        elif op==0x34:r[dst]=(r[dst]&65535)|(((src<<12)|(w&4095))<<16)
+        elif op==0x3a:r[dst]=value
+        elif op==0x1a and w&0xff0==0:r[dst]=r[w&15]
+        elif op==0x35:diff=r[src]-value
+        elif op==0x15 and w&0xff0==0:diff=r[src]-r[w&15]
+        else:raise ValueError(hex(w))
+    raise ValueError('no return')
+def index(rate):return evaluate(0x96b20,0x96c44,rate)
+def convert(rate,p=0,e=0):return evaluate(0x9bbfc,None,rate,p,e)
+for r in sorted((*rates,11025,22050,64000,128000)):
+    print(r,convert(r),convert(r,0,1),convert(r,1),index(r),rates[index(convert(r))])
+inputs=sorted((*rates,11025,22050,64000,128000))
+expected=[48000,44100,48000,44100,96000,44100,48000,192000,88200,96000,
+          192000,176400,192000,352800,384000,176400,192000,48000,48000]
+assert [convert(r) for r in inputs]==expected
+assert [convert(r,0,1) for r in inputs]==expected[:13]+[176400,192000]+expected[15:]
+assert all(convert(r,1)==176400 for r in inputs)
+assert [index(r) for r in rates[3:]]==list(range(3,15))
+assert [rates[index(convert(r))] for r in inputs]==expected
+```
+
+</details>
+
 ## Data appendix
 
 Expand a section to view the original CSV rows. To reuse a table, copy its code block into a file with the indicated name. Earlier tables record narrower checks. A blank Android 14 field in the initial dependency inventory means that comparison had not yet been performed. The final two tables describe the same 11 scenarios, with one row per scenario and one row per unresolved reference respectively.
