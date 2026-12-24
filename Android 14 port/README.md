@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [Volume, mute and stream requests](#76-volume-mute-and-stream-parcels) failed the device interface check. [Effects](#77-effects-dispatch) and [callback IDs](#78-reverse-callbacks-and-milestone-decision) matched. Next trace the stock knob event through AudioService to the DAC index, including mute and output transitions. Map sample-rate bypass separately. Keep testing offline.
+- **Resume here** — [The stock knob-to-DAC trace](#8-stock-volume-path) reaches both DAC clients. [Generic Android 14 requests](#76-volume-mute-and-stream-parcels) remain incompatible. Next map sample-rate bypass and independently confirm how numeric output modes correspond to physical connectors. Keep hardware trials on hold.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -440,6 +440,17 @@ for gain, start in enumerate((0x15fdb3c, 0x15fdd20, 0x15fdf04, 0x15fe0e8, 0x15fe
 ```
 
 </details>
+
+### 8.5 Output changes, mute and the two DAC clients
+
+**Output mode 2 bypasses the normal index lookup.** At 0xe03338–0xe03358 the driver starts both channels at raw code 4 in this mode, then continues through balance and write conditions. The ordinary index-zero table value of 255 does not describe this branch. Do not assume that setting the Android index to zero mutes this output. The numeric mode has not been independently tied to a physical connector.
+
+- **Kernel transition.** The output-mode worker passes event type 2 and the selected mode to the notifier chain. At 0xd8b700 this precedes an OUTPUT_TYPE uevent at 0xd8b73c. Another path at 0xd8b6e0 skips that uevent. Event type 2 identifies a configuration change and is distinct from the mode value.
+- **Codec sequence.** The ES9038PRO notifier at 0xe03ef0 stores the new mode. At 0xe03fc8–0xe03ff0 it requests the table's first value on both channels, calls mute_all, recalculates volume and requests the first value again. Later branches can request a fade at 0xe04110 or apply calculated channel values at 0xe04160. These are conditional calls. Their timing and audible result are unknown.
+- **SystemUI.** In stock SystemUI.apk classes.dex, OutputModeVolumeControler observes OUTPUT_TYPE and updates the saved mode and gain via codec selector 2. For local output it retrieves a saved volume. Modes 0, 1 and 3/4 use output_mode_po_pre, output_mod_pre and output_mode_po respectively. At 0x3e4a4a mode 2 skips the setStreamVolume call used by the other modes. The controller also consults local output state at startup. A port needs to account for this separate source of volume changes.
+- **Hardware boundary.** The normal update can return without a write depending on GPIO state and a software flag. Otherwise it calls es9038pro_dual_set_volume_db at 0xe03524. That function can swap channels and checks GPIO state again. It routes one value to even registers 16–22 and the other to odd registers 17–23. With both clients present, es9038pro_dual_regmap_write calls i2c_smbus_write_byte_data at 0xe036a4 and, if successful, at 0xe036bc for the second client.
+
+**Milestone result.** The offline trace reaches the two I²C write sites. No knob movement, mixer write, bus transfer, physical mute, gain level or safe return from a route change was observed. Keep the stock firmware in place. The Android 14 device-interface conflict in section 7.6 remains unresolved.
 
 ## Data appendix
 
