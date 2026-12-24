@@ -23,6 +23,40 @@ extern void manager(Proxy *,const Ref &) asm(MANAGER "C1ERKNS_2spINS_8hardware7I
 extern Result lookup(Proxy *,const String &,const String &) asm(MANAGER "3getERKNS_8hardware11hidl_stringES7_");
 extern Ref binder(void *) asm(HW "10IInterface8asBinderEPKS1_");
 
+struct Scalar { int exception; char status[32]; unsigned value; };
+static_assert(__builtin_offsetof(Scalar,value)==36);
+using Open=std::function<void(int,const Ref &)>;
+static_assert(sizeof(Open)==48);
+#define FACTORY AUDIO "18BpHwDevicesFactory"
+extern void factory(Proxy *,const Ref &) asm(FACTORY "C1ERKNS_2spINS0_7IBinderEEE");
+extern Result open_device(Proxy *,const String &,Open)
+    asm(FACTORY "10openDeviceERKNS0_11hidl_stringENSt3__18functionIFvNS2_6ResultERKNS_2spINS2_7IDeviceEEEEEE");
+extern Result open_primary(Proxy *,Open)
+    asm(FACTORY "17openPrimaryDeviceENSt3__18functionIFvNS2_6ResultERKNS_2spINS2_14IPrimaryDeviceEEEEEE");
+extern Scalar volume(void *,float) asm(AUDIO "10BpHwDevice15setMasterVolumeEf");
+extern Scalar mute(void *,bool) asm(AUDIO "17BpHwPrimaryDevice13setMasterMuteEb");
+
+static void devices(const Ref &remote) {
+    Proxy f{};
+    factory(&f,remote);
+    int callbacks=0;
+    auto first=open_device(&f,str("primary"),[&](int result,const Ref &dev) {
+        CHECK(!result && dev.ptr);
+        auto set=volume(dev.ptr,0.375f);
+        CHECK(!set.exception && !set.value);
+        ++callbacks;
+    });
+    CHECK(!first.exception && callbacks==1);
+    auto second=open_primary(&f,[&](int result,const Ref &dev) {
+        CHECK(!result && dev.ptr);
+        auto set=mute(dev.ptr,true);
+        CHECK(!set.exception && !set.value);
+        ++callbacks;
+    });
+    CHECK(!second.exception && callbacks==2);
+    dprintf(1,"Generated openDevice and openPrimaryDevice PASS\n");
+}
+
 static int launch(const char *path) {
     int ready[2];
     CHECK(!pipe(ready));
@@ -59,6 +93,7 @@ extern "C" void _start() {
     Ref remote=binder(static_cast<char *>(found.value)+8);
     CHECK(remote.ptr && remote.ptr!=context.ptr);
     dprintf(1,"Generated IServiceManager::get PASS\n");
+    devices(remote);
     for (int pid : {service,registry}) {
         int status;
         CHECK(!kill(pid,15) && waitpid(pid,&status,0)==pid && status==15);

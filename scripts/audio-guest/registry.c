@@ -25,7 +25,6 @@ static void transfer(unsigned cmd, unsigned code, Parcel *prefix, unsigned node,
     destroy(prefix);
 }
 
-#ifdef BUILD_REGISTRY
 static inline void status(Parcel *p) {
     construct(p);
     CHECK(!put_int(p,0)); // HIDL Status::ok()
@@ -41,6 +40,7 @@ static const char *string_field(Parcel *req) {
     return name;
 }
 
+#ifdef BUILD_REGISTRY
 void _start(void) {
     connect_driver();
     CHECK(!ioctl(fd,BINDER_SET_CONTEXT_MGR,0));
@@ -104,10 +104,35 @@ void _start(void) {
     dprintf(1,"Duplicate factory registration rejected\n");
     CHECK(write(9,"R",1)==1);
     for (;;) {
-        Parcel request;
+        Parcel request,reply;
         unsigned code=receive(BR_TRANSACTION,&request);
-        dprintf(1,"Unexpected object %u code %u\n",(unsigned)endpoint,code);
-        _exit(4);
+        const char *iface=get_string(&request);
+        CHECK(iface);
+        status(&reply);
+        CHECK(!put_int(&reply,0)); // audio Result::OK
+        if (endpoint==FACTORY_NODE) {
+            CHECK(!strcmp(iface,FACTORY) && (code==1 || code==2));
+            if (code==1) CHECK(!strcmp(string_field(&request),"primary"));
+            CHECK(!available(&request));
+            dprintf(1,"Factory method %u returning device node %u\n",code,code==1 ? DEVICE : PRIMARY);
+            transfer(BC_REPLY,0,&reply,code==1 ? DEVICE : PRIMARY,0);
+        } else {
+            CHECK(!strcmp(iface,"android.hardware.audio@6.0::IDevice"));
+            if (endpoint==DEVICE && code==8) {
+                float volume;
+                CHECK(!get_float(&request,&volume) && volume==0.375f);
+            } else if (endpoint==PRIMARY && code==12) {
+                _Bool mute;
+                CHECK(!get_bool(&request,&mute) && mute);
+            } else {
+                dprintf(1,"Unexpected endpoint %u code %u\n",(unsigned)endpoint,code);
+                _exit(4);
+            }
+            CHECK(!available(&request));
+            dprintf(1,"Device node %u: validated control %u\n",(unsigned)endpoint,code);
+            send_parcel(BC_REPLY,0,&reply);
+        }
+        destroy(&request);
     }
 }
 #endif
