@@ -291,7 +291,7 @@ Repeated the section 7.2 comparison for four more interfaces. The GSI and stock 
 | IStreamIn | 1–35 | 35 | Table 0x5ea22 |
 | IStreamOut | 1–49 | 49 | Table 0x6a46e |
 
-**Signature control.** Compared demangled BpHw proxy `_hidl_` method signatures across all six interfaces separately for ARM32 and ARM64 using nm -DC. Within each architecture all 101 stock proxy signatures matched vendor. All 93 GSI signatures were present in vendor. The eight additional FiiO signatures are IDevice methods 2–7 and 14–15. This explains how shared signatures can coexist with incorrect dispatch numbers. The comparison does not verify parcel contents, callback implementations, shared memory layouts or playback.
+**Signature control.** Compared demangled BpHw proxy `_hidl_` method signatures across all six interfaces separately for ARM32 and ARM64 using nm -DC. Within each architecture all 109 stock proxy signatures (2 + 33 + 16 + 26 + 9 + 23) matched vendor. All 101 GSI signatures (2 + 25 + 16 + 26 + 9 + 23) were present in vendor. The eight additional FiiO signatures are IDevice methods 2–7 and 14–15. This explains how shared signatures can coexist with incorrect dispatch numbers. The comparison does not verify parcel contents, callback implementations, shared memory layouts or playback.
 
 **Restart point.** Recheck the three library hashes in section 7.2 before reusing addresses. Compare request and reply serialization for volume, mute and stream opening offline. Check the effects and callback interfaces separately. Retain the section 6 stop conditions. No device session, DSU install, slot change or listening test occurred.
 
