@@ -50,7 +50,7 @@ static int fd;
 
 static void connect_driver(void) {
     struct binder_version version = {0};
-    fd = open("/dev/hwbinder", 2);
+    fd = open("/dev/hwbinder", 2 | 02000000);
     CHECK(fd >= 0 && !ioctl(fd,BINDER_VERSION,&version) && version.protocol_version == 8);
     CHECK(mmap(0,1048576,1,2,fd,0) != (void *)-1);
     dprintf(1,"Android HIDL %d-bit Binder v%d\n",(int)sizeof(void*)*8,version.protocol_version);
@@ -93,6 +93,10 @@ static unsigned receive(unsigned expected, Parcel *p) {
             unsigned cmd=buf[off/4];
             off+=4;
             if (cmd==BR_NOOP || cmd==BR_TRANSACTION_COMPLETE) continue;
+            if (expected==BR_DEAD_REPLY) {
+                CHECK(cmd==BR_DEAD_REPLY && off==wr.read_consumed);
+                return cmd;
+            }
             CHECK(cmd==expected && off+sizeof(struct binder_transaction_data)==wr.read_consumed);
             struct binder_transaction_data tx;
             __builtin_memcpy(&tx,(char *)buf+off,sizeof(tx));
@@ -176,8 +180,8 @@ static void typed_client(void) {
     dprintf(1,"Typed PASS: 8 volume/mute, 2 stream buffer echoes, 2 rejected configs\n");
 }
 
-void _start(void) {
-    int ready[2], status=-1;
+static int launch_service(void) {
+    int ready[2];
     CHECK(!pipe(ready));
     int pid=fork();
     CHECK(pid>=0);
@@ -192,10 +196,24 @@ void _start(void) {
     close(ready[1]);
     char signal;
     CHECK(read(ready[0],&signal,1)==1 && signal=='R');
+    close(ready[0]);
+    return pid;
+}
+
+void _start(void) {
     connect_driver();
-    exercise();
-    typed_client();
-    CHECK(waitpid(pid,&status,0)==pid && !status);
+    for (int run=0; run<2; ++run) {
+        int pid=launch_service(), status=-1;
+        exercise();
+        typed_client();
+        Parcel req;
+        construct(&req);
+        CHECK(!token(&req,base));
+        send_parcel(BC_TRANSACTION,translate(1),&req);
+        CHECK(receive(BR_DEAD_REPLY,0)==BR_DEAD_REPLY);
+        CHECK(waitpid(pid,&status,0)==pid && !status);
+        dprintf(1,"Service %d: pending call returned BR_DEAD_REPLY\n",pid);
+    }
     dprintf(1,"R9 GUEST PASS\n");
     asm volatile("mov x8,#142; ldr x0,=0xfee1dead; ldr x1,=0x28121969; ldr x2,=0x4321fedc; svc 0" ::: "x0","x1","x2","x8");
     _exit(1);
@@ -265,6 +283,12 @@ void _start(void) {
         }
     }
     typed_server();
+    // Intentional exit while a synchronous initCheck request is pending.
+    Parcel last;
+    CHECK(receive(BR_TRANSACTION,&last)==1);
+    const char *iface=get_string(&last);
+    CHECK(iface && !strcmp(iface,base) && !available(&last));
+    destroy(&last);
     _exit(0);
 }
 #endif
