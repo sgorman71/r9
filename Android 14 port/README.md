@@ -7,7 +7,7 @@
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. The [Binder guest](#16-isolated-android-14-binder-guest) confirmed the translation with a recording service. Next verify generated client bindings and factory discovery. DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
+- **Resume here** — [The selector map](#91-physical-selector-map) identifies four positions and startup state 4. [Stock rate matching](#92-stock-android-rate-matching) is conditional. [Vendor tests](#93-vendor-rate-selection-and-mixer-labels) and [the PCM clock path](#94-primary-playback-and-pcm-clock-selection) explain why displayed rates alone cannot establish bypass. The [native-rate tests](#103-native-rate-candidates) cover policy, mixer and clock selection. [High-resolution routes](#113-local-playback-paths) separate dynamic discovery from fixed deep-buffer setup. [Negotiation checks](#123-dsp-request-and-boundary-tests) pass the regular host frontend at 705.6 and 768 kHz. [Backend checks](#131-application-rate-fallback) found a 48 kHz application-rate fallback and [a separate serial clock request](#133-primary-mi2s-and-dac-interface). The [service trace](#141-service-selection-and-overrides) and [startup order](#142-mixer-and-clock-order) show how the serial template changes before first open. [Local PCM checks](#143-local-pcm-checks) cover the four-channel transport. The [host shim test](#152-test-a-scoped-transaction-shim) resolved the dispatch mismatch in simulation. The [Binder guest](#16-isolated-android-14-binder-guest) confirmed the translation with a recording service. The [generated client](#17-generated-audio-bindings-in-the-guest) discovered a registered guest factory and used both stream references. Next check framework and vendor VINTF compatibility. DSP investigation is deferred. Keep the [Android 14 device-interface failure](#76-volume-mute-and-stream-parcels) as a stop before hardware trials.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -1186,7 +1186,7 @@ The recording process occupies Binder handle zero directly in this private guest
 
 ### 16.2 Offline replay
 
-Use a fresh directory outside Git on Debian 13 x86-64 with Bash, Python 3, coreutils, findutils, dpkg-deb, xz, Linux UAPI headers, libLLVM19 and the distribution runtime libraries. The [package list](../scripts/audio-guest/packages.sha256) records SHA-256 and Debian archive paths for the additional tools and kernel. Supply the original .deb basenames in a flat cache. Package hashes were checked against signed Debian trixie indexes. Use the section 7.1 Google image extracted with system/lib, system/lib64 and system/system_ext/apex under its root. The [runtime list](../scripts/audio-guest/runtime.sha256) pins all 26 guest files. Keep all extracted files outside the checkout.
+Use a fresh directory outside Git on Debian 13 x86-64 with Bash, Python 3, coreutils, findutils, dpkg-deb, xz, Linux UAPI headers, libLLVM19 and the distribution runtime libraries. The [package list](../scripts/audio-guest/packages.sha256) records SHA-256 and Debian archive paths for the additional tools and kernel. Supply the original .deb basenames in a flat cache. Package hashes were checked against signed Debian trixie indexes. Use the section 7.1 Google image extracted with system/lib, system/lib64 and system/system_ext/apex under its root. The [runtime list](../scripts/audio-guest/runtime.sha256) pins all 30 guest files including the section 17 libraries. Keep all extracted files outside the checkout.
 
 ```bash
 guest=/absolute/path/to/r9/scripts/audio-guest
@@ -1196,7 +1196,49 @@ bash "$guest/run.sh"
 
 [Preparation](../scripts/audio-guest/prepare.sh) unpacks locally without installing packages. The [runner](../scripts/audio-guest/run.sh) verifies the runtime, kernel and module, builds both test binaries, boots a temporary ramdisk and requires the R9 GUEST PASS marker. Repeat only the runner for subsequent boots. No network access or root privileges are needed for replay.
 
-**Next decision.** Keep the device trial on hold. Test the generated Android 14 audio client with a private translated binding and a registered mock factory. Verify both factory return paths and real stream Binder references before investing in playback tests. The remaining section 15.4 checks still apply.
+Section 17 follows up on the generated client, registration and stream references.
+
+## 17. Generated audio bindings in the guest
+
+**The guest client discovered the registered factory and used both returned streams.** The Android 14 proxy sent master volume to the wrong R9 handler without translation. The private binding corrected that call and completed both stream paths. This supports continuing with a scoped client adapter. The full Android system and the FiiO service remain untested.
+
+### 17.1 Registration and discovery
+
+Three processes used the section 16 guest kernel. The ARM64 [client](../scripts/audio-guest/client.cpp) called the GSI's generated HIDL service manager 1.0 and audio 6.0 proxy methods. Two separate ARM32 processes ran the [test registry and recording factory](../scripts/audio-guest/registry.c). Only the registry held context handle zero. The kernel transferred the factory, device and stream references between processes.
+
+1. The factory sent an IServiceManager add request with an embedded default instance name and a strong local Binder node. The fixture constructs this wire request manually. The registry issued a nested IBase interfaceChain call and checked IDevicesFactory followed by IBase before accepting the handle. The fixture rejected a duplicate registration by design.
+2. The generated BpHwServiceManager::get returned null for the missing instance and a non-null remote object for android.hardware.audio@6.0::IDevicesFactory/default. The client used that object's Binder reference to construct the factory proxy.
+3. Generated openDevice("primary") and openPrimaryDevice callbacks supplied distinct device proxies. The client called the generated control and stream methods while their callback references were live.
+
+### 17.2 Control and stream results
+
+| Path | Guest observation |
+|---|---|
+| Original GSI control | The 0.375 volume request reached ID 2, assigned to setMasterVolumeDac on the R9. The mock deliberately returned an error. This establishes the collision only. |
+| Translated IDevice | ID 8 decoded volume 0.375. ID 17 carried the output open to device node 102. |
+| Translated IPrimaryDevice | Inherited ID 12 decoded mute true. ID 18 carried the input open to primary node 103. |
+| Output | Node 105 received IStream getSampleRate at ID 4 and close at ID 26. The proxy returned the fixture's 48000 Hz. |
+| Input | Node 104 received the same two operations and returned the fixture's 44100 Hz. |
+
+The generated clients serialized device strings, a 48-byte address, an 88-byte config and a nonempty metadata vector. The service checked a 12-byte output track or 64-byte input track, then returned a strong stream node and echoed the config. The client checked both callback results and used the returned proxies for the query and close. Rates are test values. No samples were transferred.
+
+### 17.3 Replay and limitations
+
+Start with section 16.2 preparation in a fresh directory. The updated lists include the four GSI binding libraries and three compile-time header packages. Older prepared directories lack these files. Run all three modes in the prepared directory.
+
+```bash
+bash "$guest/run.sh" control
+bash "$guest/run.sh" bindings
+bash "$guest/run.sh" baseline
+```
+
+All three boots passed. Control requires evidence of the expected rejection. Bindings requires successful callbacks on both paths. Baseline reruns section 16, including service death and replacement. Check the runner exit status because the generic guest completion line alone does not distinguish the two generated-client outcomes.
+
+The [binding builder](../scripts/audio-guest/bindings.py) verifies the section 7.2 GSI hash and each original transaction instruction. In the temporary guest copy it remaps 40 device constants by method name and confirms the changed instruction set. ID 1, factory and stream methods stay unchanged. The guest variant SHA-256 was `5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23`. The extracted original stays intact. No modified binary is checked in.
+
+The client uses build-specific C++ ABI declarations and pins its top-level references until guest exit. This tests generated methods against a small registry and mock service. It does not establish compatibility with production hwservicemanager, VINTF, SELinux, the Android linker namespaces or the vendor HAL. The section 16 linker warning is still present. Stream close does not establish reference cleanup, queue operation or playback.
+
+**Next decision.** Keep physical testing on hold. Check the full Android 14 framework and vendor VINTF manifests and matrices, including the declared audio instance and other mandatory HALs. Resolve platform blockers before investing in audio data transfer or a production adapter.
 
 ## Data appendix
 
