@@ -2,6 +2,23 @@
 
 [README.md](README.md) records current evidence. Check an item only after its acceptance criteria have been met. Keep offline results separate from hardware results.
 
+## Android 14 port
+
+[ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
+
+- [x] Verify the [stock and Google comparison inputs](Android%2014%20port/README.md#71-input-and-baseline-checks) and reproduce the generic audio transaction mismatch.
+- [x] Check the [scoped translation](Android%2014%20port/README.md#152-test-a-scoped-transaction-shim) against all 41 standard device methods.
+- [x] Exercise [cross-process Binder and service restart](Android%2014%20port/README.md#161-results-per-service) and [generated factory and stream proxies](Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) in the guest.
+- [x] Run [bidirectional VINTF and kernel checks](Android%2014%20port/README.md#18-framework-and-vendor-vintf-compatibility), including negative controls.
+- [ ] M1 — Reproduce the input and component inventory from a clean checkout and separately supplied firmware.
+- [ ] M2 — Compile combined policy and resolve critical service, library, graphics and storage dependencies.
+- [ ] M3 — Pin the AOSP build environment and reproduce a reference build.
+- [ ] M4 — Build and verify the first offline image.
+- [ ] M5 — Test an integrated Android guest and record hardware-only gaps.
+- [ ] M6 — Complete the recovery review and record a go/no-go decision.
+- [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.
+- [ ] M8 — Validate feature parity and stability against the Android 12 baseline.
+
 ## Prototype milestones
 
 - [x] Identify both lighting controls and verify presets 0 through 8 on the knob and strip.
@@ -39,7 +56,8 @@
 - [x] Verify media-session covers with Symfonium and Apple Music, including track changes and switching away from a paused player.
 - [x] Test stale artwork rejection, priority, manual override and duplicate suppression on the host.
 - [ ] Exercise notification-only artwork, missing or delayed covers, permission revocation and reconnection on hardware.
-- [ ] Compare dominant, vibrant and secondary colors on representative covers. Support knob only, strip only and both, with separate color choices per zone.
+- [x] Support knob only, strip only and both, with separate color choices per zone. See [RGB Lab controls](app/README.md).
+- [ ] Compare dominant, vibrant and secondary colors on representative covers.
 - [ ] Test background playback and track changes with the screen off. Verify a manual FiiO change persists until the next intentional trigger. Avoid polling and automatic reassertion.
 
 ## P2 — Prepare for other R9 owners
