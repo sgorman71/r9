@@ -1,13 +1,13 @@
 # FiiO R9 · Android 14 port
 
-**Audio compatibility check failed · December 2026.** See [the transaction comparison](#72-audio-hidl-60-transaction-comparison--failed). Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
+**Audio compatibility check failed · December 2026.** See [the transaction comparison](#72-audio-hidl-60-transaction-comparison-failed). Stay on the working [Android 12 RGB build](../README.md). Revisit only when a concrete Android 12 limitation justifies the audio and recovery risks. No Android 14 image was installed or booted. This folder contains research only.
 
 ## Where to pick up
 
 The stock vendor audio service has a different transaction layout from the generic Android 14 client. Resolve that interface mismatch before testing gain, routing or sample-rate switching. Keep the existing vendor stack and RGB kernel as the starting point. Use Android 14’s native framework and investigate porting individual FiiO features. Replacing the core Binder library resolved the older files’ imports in one simulation but left 172 unmatched references in newer components.
 
 - **Baseline** — One unlocked R9 on slot B, Android 12 beta `eng.FiiO.20241105.121144`, Linux `4.19.157-perf`, RGB Lab 0.4. Symfonium playback and both lights worked on this build. See the [hardware log](../docs/hardware-findings.md).
-- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Next compare IDevicesFactory, IStream, IStreamOut and IStreamIn using the same pinned inputs. Check method numbers, request types and reply layouts. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
+- **Resume here** — [Section 7](#7-offline-follow-up-tests) records the verified inputs, failed audio transaction comparison, USB simulation and framework call sites. Factory and stream method IDs matched in [section 7.5](#75-factory-and-stream-controls). Next check request and reply layouts, effects and callbacks. Trace physical knob events, mute and sample-rate bypass separately. Keep hardware trials on hold.
 - **Before any device trial** — Recheck the target image, full vendor compatibility and [recovery limits](../docs/recovery.md). Slot A previously held Android 10. Switching back after the Android 12 migration remains untested.
 - **Evidence** — [Platform checks](#1-platform-checks) · [Audio comparison](#5-audio-comparison) · [Trial prerequisites](#6-trial-prerequisites) · [Six data tables](#data-appendix)
 
@@ -100,7 +100,7 @@ Tested from repository revision `ece76c6`. Fresh downloads matched both pinned S
 
 Recounted all 2,394 direct imports against the 12 component summaries and all 728 unmatched references against the 11 scenarios. Counts agreed by component and consumer build. The expanded vendor table totals 31 binaries, 294 edges and 2,764 imports with zero recorded misses. This checks the consistency of the six tables. It does not rerun the prior linker simulation or establish Binder compatibility.
 
-### 7.2 Audio HIDL 6.0 transaction comparison — failed
+### 7.2 Audio HIDL 6.0 transaction comparison failed
 
 **Stop before a generic Android 14 audio trial.** The 64-bit GSI client and 32-bit FiiO service assign different meanings to the same Binder transaction numbers. Even standard volume, mute and stream operations are affected. A wrong request may be rejected during decoding or interpreted as a different operation. No request was sent to hardware.
 
@@ -279,6 +279,21 @@ Decoded direct DEX invocations of android.media.AudioSystem in APKs and JARs on 
 | SystemUI.apk | classes.dex | 0x46f1cc | `LineSettingTile.setOutputType` | setCodecParam |
 
 </details>
+
+### 7.5 Factory and stream controls
+
+Repeated the section 7.2 comparison for four more interfaces. The GSI and stock clients both matched the 32-bit vendor dispatch for these method IDs. The stream rows overlap. For example, setSampleRate is ID 6 on IStream, while setVolume is ID 28 on IStreamOut. The device interface must still open a stream before these controls can be used.
+
+| Interface | IDs checked | Matching methods | Vendor dispatch location |
+|---|---|---:|---|
+| IDevicesFactory | 1–2 | 2 | Cases 0x42262 and 0x42272 |
+| IStream | 1–26 | 26 | Table 0x5666e |
+| IStreamIn | 1–35 | 35 | Table 0x5ea22 |
+| IStreamOut | 1–49 | 49 | Table 0x6a46e |
+
+**Signature control.** Compared demangled BpHw proxy `_hidl_` method signatures across all six interfaces separately for ARM32 and ARM64 using nm -DC. Within each architecture all 101 stock proxy signatures matched vendor. All 93 GSI signatures were present in vendor. The eight additional FiiO signatures are IDevice methods 2–7 and 14–15. This explains how shared signatures can coexist with incorrect dispatch numbers. The comparison does not verify parcel contents, callback implementations, shared memory layouts or playback.
+
+**Restart point.** Recheck the three library hashes in section 7.2 before reusing addresses. Compare request and reply serialization for volume, mute and stream opening offline. Check the effects and callback interfaces separately. Retain the section 6 stop conditions. No device session, DSU install, slot change or listening test occurred.
 
 ## Data appendix
 
