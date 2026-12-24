@@ -1,0 +1,126 @@
+[    0.957377][    T1] R9-08 guest
+[    0.957864][    T1] 
+[    0.969485][    T1] /dev/ashmem 125
+[    1.264867][   T53] resolved /system/lib/android.hardware.audio@6.0-impl.so
+[    1.265355][   T53] resolved /system/lib/android.hardware.audio@6.0.so
+[    1.266048][   T53] R9 ARM32 host pid=53 bits=32 open=108 write=64
+[    1.328880][   T53] resolved /vendor/lib/hw/audio.primary.sdm660.so
+[    1.329426][   T53] RTLD_NOW HMI id=audio name=QCOM Audio HAL version=1
+[    1.336922][   T53] BnHwDevicesFactory ready
+[    1.337166][   T53] 
+[    1.528570][   T54] ARM64 pid=54 calling factory transaction 2
+[    1.542914][   T53] LOG 6 cutils-trace Error opening trace file: No such file or directory (2)
+[    1.553398][   T53] LOG 3 vndksupport Loading /vendor/lib/hw/audio.primary.default.so from current namespace instead of sphal namespace.
+[    1.557259][   T53] LOG 3 audio_hw_primary adev_open: enter
+[    1.558389][   T53] LOG 3 audio_log_utils registered, module hal
+[    1.560992][   T53] LOG 5 audio_hw_utils vndk_fwk_init: failed to dlopen VNDK_FWK_LIB No such file or directory
+[    1.561469][   T53] LOG 5 audio_hw_utils audio_extn_utils_get_vendor_enhanced_info: default to vendor_enhanced_info 0x0
+[    1.562204][   T53] LOG 3 audio_hw_extn snd_mon_feature_init: Called with feature NOT Enabled
+[    1.562856][   T53] LOG 5 audio_hw_extn :: snd_mon_feature_init: ---- Feature SND_MONITOR is disabled ----
+[    1.563661][   T53] LOG 5 audio_hw_extn :: compr_cap_feature_init: ---- Feature COMPRESS_CAPTURE is disabled ----
+[    1.564123][   T53] LOG 3 audio_hw_extn dsm_feedback_feature_init: Called with feature NOT Enabled
+[    1.564486][   T53] LOG 5 audio_hw_extn :: dsm_feedback_feature_init: ---- Feature DSM_FEEDBACK is disabled ----
+[    1.564993][   T53] LOG 5 audio_hw_extn :: ssrec_feature_init: ---- Feature SSREC is disabled ----
+[    1.565297][   T53] LOG 5 audio_hw_extn :: src_trkn_feature_init: ---- Feature SOURCE_TRACKING is disabled ----
+[    1.565671][   T53] LOG 3 audio_hw_extn hdmi_edid_feature_init: HDMI_EDID feature NOT Enabled
+[    1.566148][   T53] LOG 5 audio_hw_extn :: hdmi_edid_feature_init: ---- Feature HDMI_EDID is disabled ----
+[    1.568561][   T53] LOG 3 audio_hw_extn :: keep_alive_feature_init: ---- Feature KEEP_ALIVE is  NOT ENABLED ----
+[    1.568957][   T53] LOG 3 audio_hw_extn :: hifi_audio_feature_init: ---- Feature HIFI_AUDIO is  NOT ENABLED ----
+[    1.569280][   T53] LOG 3 audio_hw_extn :: ras_feature_init: ---- Feature RAS_FEATURE is  NOT ENABLED ----
+[    1.569623][   T53] LOG 3 audio_hw_extn :: kpi_optimize_feature_init: ---- Feature KPI_OPTIMIZE is  NOT ENABLED ----
+[    1.569949][   T53] LOG 3 audio_hw_extn usb_offload_feature_init: Called with feature NOT Enabled
+[    1.570221][   T53] LOG 3 audio_hw_extn usb_offload_burst_mode_feature_init: Called with feature NOT Enabled
+[    1.570710][   T53] LOG 3 audio_hw_extn usb_offload_sidetone_volume_feature_init: Called with feature NOT Enabled
+[    1.571088][   T53] LOG 3 audio_hw_extn a2dp_offload_feature_init: Called with feature NOT Enabled
+[    1.571423][   T53] LOG 5 audio_hw_extn :: a2dp_offload_feature_init: ---- Feature A2DP_OFFLOAD is disabled ----
+[    1.571795][   T53] LOG 3 audio_hw_extn :: vbat_feature_init: ---- Feature VBAT is  NOT ENABLED ----
+[    1.574006][   T53] LOG 3 audio_hw_extn :: display_port_feature_init: ---- Feature DISPLAY_PORT is  NOT ENABLED ----
+[    1.577594][   T53] LOG 3 audio_hw_extn :: fluence_feature_init: ---- Feature FLUENCE is  NOT ENABLED ----
+[    1.578030][   T53] LOG 3 audio_hw_extn :: custom_stereo_feature_init: ---- Feature CUSTOM_STEREO is  NOT ENABLED ----
+[    1.578764][   T53] LOG 3 audio_hw_extn :: anc_headset_feature_init: ---- Feature ANC_HEADSET is NOT ENABLED----
+[    1.579402][   T53] LOG 3 audio_hw_extn spkr_prot_feature_init: Called with feature NOT Enabled, vendor_enhanced_info 0x0
+[    1.579824][   T53] LOG 5 audio_hw_extn :: spkr_prot_feature_init: ---- Feature SPKR_PROT is disabled ----
+[    1.580123][   T53] LOG 3 audio_hw_extn fm_feature_init: ---- Feature FM_POWER_OPT is NOT ENABLED----
+[    1.581909][   T53] LOG 3 audio_hw_extn external_qdsp_feature_init: Called with feature NOT Enabled
+[    1.582313][   T53] LOG 5 audio_hw_extn :: external_qdsp_feature_init: ---- Feature EXTERNAL_QDSP is disabled ----
+[    1.582965][   T53] LOG 3 audio_hw_extn external_speaker_feature_init: Called with feature NOT Enabled
+[    1.583275][   T53] LOG 5 audio_hw_extn :: external_speaker_feature_init: ---- Feature EXTERNAL_SPKR is disabled ----
+[    1.584377][   T53] LOG 3 audio_hw_extn external_speaker_tfa_feature_init: Called with feature NOT Enabled
+[    1.584841][   T53] LOG 5 audio_hw_extn :: external_speaker_tfa_feature_init: ---- Feature EXTERNAL_SPKR_TFA is disabled ----
+[    1.585184][   T53] LOG 3 audio_hw_extn hwdep_cal_feature_init: Called with feature NOT Enabled
+[    1.585612][   T53] LOG 5 audio_hw_extn :: hwdep_cal_feature_init: ---- Feature HWDEP_CAL is disabled ----
+[    1.586031][   T53] LOG 3 audio_hw_extn hfp_feature_init: Called with feature NOT Enabled
+[    1.586933][   T53] LOG 5 audio_hw_extn :: hfp_feature_init: ---- Feature HFP is disabled ----
+[    1.587588][   T53] LOG 3 audio_hw_extn icc_feature_init: Called with feature NOT Enabled
+[    1.589850][   T53] LOG 5 audio_hw_extn :: icc_feature_init: ---- Feature ICC is disabled ----
+[    1.590205][   T53] LOG 3 audio_hw_extn ext_hw_plugin_feature_init: Called with feature NOT Enabled
+[    1.591399][   T53] LOG 5 audio_hw_extn :: ext_hw_plugin_feature_init: ---- Feature EXT_HW_PLUGIN is disabled ----
+[    1.591862][   T53] LOG 3 audio_hw_extn record_play_concurency_feature_init: ---- Feature RECORD_PLAY_CONCURRENCY is NOT ENABLED----
+[    1.592249][   T53] LOG 3 audio_hw_extn hdmi_passthrough_feature_init: Called with feature NOT Enabled
+[    1.595732][   T53] LOG 5 audio_hw_extn :: hdmi_passthrough_feature_init: ---- Feature HDMI_PASSTHROUGH is disabled ----
+[    1.596128][   T53] LOG 3 audio_hw_extn concurrent_capture_feature_init: ---- Feature CONCURRENT_CAPTURE is NOT ENABLED----
+[    1.596726][   T53] LOG 3 audio_hw_extn compress_in_feature_init: ---- Feature COMPRESS_IN is NOT ENABLED----
+[    1.597080][   T53] LOG 5 audio_hw_extn :: battery_listener_feature_init: ---- Feature BATTERY_LISTENER is disabled ----
+[    1.597802][   T53] LOG 3 audio_hw_extn maxx_audio_feature_init: Called with feature NOT Enabled
+[    1.598190][   T53] LOG 5 audio_hw_extn :: maxx_audio_feature_init: ---- Feature MAXX_AUDIO is disabled ----
+[    1.598782][   T53] LOG 3 audio_hw_extn audiozoom_feature_init: Called with feature NOT Enabled
+[    1.599078][   T53] LOG 5 audio_hw_extn :: audiozoom_feature_init: ---- Feature AUDIOZOOM is disabled ----
+[    1.599394][   T53] LOG 3 audio_hw_extn auto_hal_feature_init: Called with feature NOT Enabled
+[    1.599855][   T53] LOG 5 audio_hw_extn :: auto_hal_feature_init: ---- Feature AUTO_HAL is disabled ----
+[    1.600194][   T53] LOG 3 audio_hw_extn synth_feature_init: Called with feature NOT Enabled
+[    1.600578][   T53] LOG 5 audio_hw_extn :: synth_feature_init: ---- Feature Synth is disabled ----
+[    1.600886][   T53] LOG 3 audio_hw_extn power_policy_feature_init: Called with feature NOT Enabled
+[    1.601178][   T53] LOG 5 audio_hw_extn :: power_policy_feature_init: ---- Feature Power Policy Client is disabled ----
+[    1.601794][   T53] LOG 3 voice_extn :: dynamic_ecns_feature_init: ---- Feature DYNAMIC_ECNS is NOT ENABLED ----
+[    1.603581][   T53] LOG 3 msm8974_platform platform_init: enter
+[    2.025602][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 1
+[    2.446771][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 2
+[    2.863616][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 3
+[    3.283550][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 4
+[    3.708434][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 5
+[    4.134269][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 6
+[    4.569458][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 7
+[    5.013064][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 8
+[    5.439077][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 9
+[    5.864965][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 10
+[    6.287052][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 11
+[    6.711344][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 12
+[    7.173817][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 13
+[    7.600292][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 14
+[    8.021690][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 15
+[    8.454851][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 16
+[    8.879755][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 17
+[    9.303640][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 18
+[    9.727029][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 19
+[   10.153140][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 20
+[   10.573220][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 21
+[   11.001837][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 22
+[   11.425093][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 23
+[   11.843683][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 24
+[   12.261133][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 25
+[   12.680725][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 26
+[   13.107543][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 27
+[   13.531740][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 28
+[   13.951303][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 29
+[   14.372330][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 30
+[   14.792957][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 31
+[   15.217020][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 32
+[   15.639790][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 33
+[   16.057800][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 34
+[   16.480176][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 35
+[   16.899439][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 36
+[   17.324227][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 37
+[   17.750728][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 38
+[   18.168881][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 39
+[   18.588911][   T53] LOG 3 audio_hw_utils audio_extn_utils_open_snd_mixer: retry, retry_num 40
+[   18.589476][   T53] LOG 6 audio_hw_utils audio_extn_utils_open_snd_mixer: Unable to find correct sound card, aborting.
+[   18.590196][   T53] LOG 6 msm8974_platform platform_init: Unable to find correct sound card
+[   18.594203][   T53] LOG 6 audio_hw_primary adev_open: Failed to init platform data, aborting.
+[   18.595933][   T53] LOG 6 DevicesFactoryHAL loadAudioInterface couldn't open audio hw device in audio.primary (Invalid argument)
+[   18.602235][   T54] factory transport=0
+[   18.603788][   T54] openPrimaryDevice Result=1 device=0
+[   18.620922][   T54] client (54) used greatest stack depth: 12752 bytes left
+[   18.632260][    T1] client wait status=0
+[   18.639316][   T53] server (53) used greatest stack depth: 12720 bytes left
+[   18.640164][    T1] finished client=0 host=15
+[   18.643827][    T1] reboot: Power down
