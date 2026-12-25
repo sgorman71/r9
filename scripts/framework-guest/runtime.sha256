@@ -1,0 +1,12 @@
+0c57da85c644612106cba32d3528151c73b752ad72eb0f20b898f677406e5e65  boot/vmlinuz-6.12.117+deb13-arm64
+7d93682be37cf6ed46699f6fff546b80bf133cf8ec342c2d04bc23387f78bc34  usr/bin/busybox
+60dc6cacb0e81424b677591bcc230a27c22626b21f6ed88512ea2ef9516e220e  usr/bin/cpio
+2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5  usr/bin/qemu-system-aarch64
+5e0a592483635996b18a64436f68f3ebff0e27e897a399f013c0b1b1dc9aef25  usr/lib/modules/6.12.117+deb13-arm64/kernel/crypto/crc32c_generic.ko.xz
+8e37151ac08df9225b3952be6ce29cc88eb84c0f0aa8d47cb9ad815316432dd8  usr/lib/modules/6.12.117+deb13-arm64/kernel/drivers/android/binder_linux.ko.xz
+04746849b2c0fe51eeb7e6f64150f9e32e64dee26a1a9a4fb1464b113e93cc92  usr/lib/modules/6.12.117+deb13-arm64/kernel/drivers/block/virtio_blk.ko.xz
+857549579a91e7db026c2182e6cbaf921c2e7e6f6a4cc0b719b4b4dbd1a75d36  usr/lib/modules/6.12.117+deb13-arm64/kernel/drivers/virtio/virtio_mmio.ko.xz
+9989bd77287be4bbab6b3e697d0045cd794f90ae6b3186b55950949da8876286  usr/lib/modules/6.12.117+deb13-arm64/kernel/fs/ext4/ext4.ko.xz
+f1942ce9675c929cfd75f50e1015cf548e93e20553b29264d34dabbfedcd36be  usr/lib/modules/6.12.117+deb13-arm64/kernel/fs/jbd2/jbd2.ko.xz
+7bca30dec8627ff5362f918191b1d352e9c6e22f9b0c06189004c271361a3f0f  usr/lib/modules/6.12.117+deb13-arm64/kernel/fs/mbcache.ko.xz
+601bf30ea5aa2ee67a79e7be103da863e65fcf8e1b0ae44468eb45aaa1e28424  usr/lib/modules/6.12.117+deb13-arm64/kernel/lib/crc16.ko.xz

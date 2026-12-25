@@ -1,0 +1,10 @@
+b2609977c66837ca24dcbf66f197686e8a00ea2df2dcc03e3b8c7b073500ba39  usr/lib/modules/6.12.117+deb13-arm64/kernel/drivers/net/dummy.ko.xz
+f87bc564a924fd2f6391663a59c1cc40c3b6e54d0ccd309b357ff6fe83db6201  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/xfrm/xfrm_algo.ko.xz
+b8d2b30bb13eac539b95ff3fb2a74788c7f8296903522db1f1f127f73b67b1a8  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/xfrm/xfrm_user.ko.xz
+1847ed344b4d4734cbb9d5b2448f37da06e904046ddf7f3612e39ba848b75372  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/ipv4/inet_diag.ko.xz
+3c3aa6a0105a6fca2c15fe66099872c8607c8bd9a4f6d2e329e2eee31b3768ee  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/ipv4/tcp_diag.ko.xz
+6c9b01c22d120bf582ff241689bf6299ebee3e2159ed7908a7345fba613058d1  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/ipv4/udp_diag.ko.xz
+d5d942fe04bc4d2a333d81613e3f681312dca2dea292548062f174d8daea26fc  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/netfilter/nfnetlink.ko.xz
+58f2e50f793b2459ee6d523bba19ee568e1a50e101eb7e389d90a0a2322c19a9  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/netfilter/nfnetlink_log.ko.xz
+d56412c821c7572dad59c5ae396bdcf0c8dc2044ab32f8123c5f1a8003e53fa9  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/netfilter/nf_conntrack_netlink.ko.xz
+0bd5e67c2b548fb71031c5651530837b80ed1adc16351a6ca28722cf02d4ac08  usr/lib/modules/6.12.117+deb13-arm64/kernel/net/netfilter/xt_NFLOG.ko.xz

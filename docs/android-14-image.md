@@ -25,7 +25,7 @@ The [service guest](../scripts/service-guest/run.sh) mounted all four images rea
 
 Separate Binder regressions used the packaged runtime. The generic control reached the wrong volume handler. The verified private variant passed factory discovery, device opening and stream operations against the recording service. The VINTF profiles exercised the packaged XML, stock comparisons, 227 applicable kernel configuration checks and negative controls.
 
-**M5 remains open.** The test kernel booted an isolated initramfs. The probe supplied its library search path and read the preload setting from the image. Android init, production linker namespaces, enforcing SELinux, audioserver, the FiiO HAL and the full framework have yet to run together. The guest reported missing generated linker configuration. Verify these first, then graphics, storage, app startup, audio queues, failure handling and optional vendor dependencies. No audio playback or physical tests occurred.
+The M4 component probe supplied its library search path and read the preload setting from the image. The subsequent [M5 integrated guest](android-14-framework.md) generated linker configuration under Android init and reached AudioFlinger. Full boot and playback remain unverified.
 
 ## Replay
 

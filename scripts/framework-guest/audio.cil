@@ -1,0 +1,6 @@
+; Guest experiment for anonymous files created by the audio HAL on Linux 6.12.
+(type r9_lab_audio_tmpfs)
+(roletype object_r r9_lab_audio_tmpfs)
+(typeattributeset file_type (r9_lab_audio_tmpfs))
+(typetransition hal_audio_default tmpfs_31_0 file r9_lab_audio_tmpfs)
+(allow hal_audio_default r9_lab_audio_tmpfs (file (read write getattr map)))
