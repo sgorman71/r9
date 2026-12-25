@@ -16,7 +16,7 @@
 #undef _start
 
 struct AIBinder { void *data; int refs, dead, invalid; };
-struct AParcel { int n, words[64], nfds, fds[2]; Binder *object; };
+struct AParcel { int n, cursor, words[64], nfds, fds[2]; Binder *object; };
 static Binder ref;
 static unsigned releases;
 
@@ -39,8 +39,8 @@ int AParcel_writeInt32(Parcel *p, int value) {
     return 0;
 }
 int AParcel_readInt32(const Parcel *in, int *v) {
-    if (!in->n) return -22;
-    *v = in->words[0];
+    if (in->cursor >= in->n) return -22;
+    *v = in->words[((Parcel *)in)->cursor++];
     return 0;
 }
 Binder *AIBinder_new(const Class *cls, void *data) {
@@ -74,6 +74,66 @@ int AParcel_readString(const Parcel *in, void *context, bool (*allocate)(void *,
 int AParcel_writeString(Parcel *p, const char *s, int length) {
     assert(length == 3 && !strcmp(s, "abc"));
     return AParcel_writeInt32(p, length);
+}
+int AIBinder_getCallingPid(void) { return 123; }
+int AParcel_readFloat(const Parcel *in, float *v) {
+    int bits;
+    TRY(AParcel_readInt32(in, &bits));
+    memcpy(v, &bits, sizeof(bits));
+    return 0;
+}
+static int panel_request(unsigned code, Parcel in) {
+    Parcel out = {0};
+    int rc = transact(aidl, code, &in, &out);
+    if (in.object) assert(!in.object->refs);
+    if (rc) assert(out.n == 0);
+    else {
+        assert(!out.words[0] && out.n == (code == 48 ? 2 : 1));
+        if (code == 48) assert(out.words[1] == 1);
+    }
+    return rc;
+}
+static Parcel brightness_request(float sdr, float level) {
+    Parcel in = {.object = token, .n = 6, .words = {1, 20}};
+    float values[] = {sdr, -1, level, -1};
+    memcpy(in.words + 2, values, sizeof(values));
+    return in;
+}
+static void test_backlight(void) {
+    Binder panel = {0}, other = {0};
+    token = &panel;
+    Parcel power = {.object = token, .n = 1, .words = {2}};
+    assert(panel_request(48, (Parcel){0}) == -22);
+    assert(panel_request(48, (Parcel){.object = &other}) == -22);
+    assert(!panel_request(48, (Parcel){.object = token}));
+    assert(!panel_request(49, brightness_request(.25f, .75f)));
+    assert(!backlight.effective && backlight.requested.level == .75f);
+    for (int mode = 4; mode >= 0; --mode) {
+        power.words[0] = mode;
+        assert(!panel_request(9, power) && backlight.mode == mode);
+        assert(backlight.effective == (mode ? .75f : 0));
+    }
+    power.words[0] = 2;
+    assert(!panel_request(9, power) && backlight.effective == .75f);
+    power.words[0] = 5;
+    assert(panel_request(9, power) == -22 && backlight.mode == 2);
+    Parcel invalid = brightness_request(.25f, .5f);
+    invalid.n--;
+    assert(panel_request(49, invalid) == -22);
+    invalid.n++;
+    invalid.words[1] = 16;
+    assert(panel_request(49, invalid) == -22);
+    invalid.words[1] = 20;
+    invalid.words[0] = 0;
+    assert(panel_request(49, invalid) == -22);
+    assert(panel_request(49, brightness_request(-.5f, .5f)) == -22);
+    assert(panel_request(49, brightness_request(.5f, 1.01f)) == -22);
+    assert(panel_request(49, brightness_request(.5f, __builtin_nanf(""))) == -22);
+    assert(backlight.effective == .75f && backlight.requested.sdr == .25f);
+    assert(!panel_request(49, brightness_request(1, 1)) && backlight.effective == 1);
+    assert(!panel_request(49, brightness_request(0, 0)) && !backlight.effective);
+    assert(!panel_request(49, brightness_request(-1, -1)) && !backlight.effective);
+    token = 0;
 }
 static void test_layers(void) {
     Parcel in = {0}, out = {0};
@@ -177,8 +237,10 @@ static void test_connection(void) {
     assert(e.timing.lines[0].deadline > due && e.timing.lines[0].expected == due + PERIOD);
     assert(connection(&ref, 2, &rate, 0) == -22);
     rate.n = 1;
+    rate.cursor = 0;
     rate.words[0] = -1;
     assert(connection(&ref, 2, &rate, 0) == -22);
+    rate.cursor = 0;
     rate.words[0] = 2;
     assert(connection(&ref, 2, &rate, 0) == 0);
     due = c->next;
@@ -187,6 +249,7 @@ static void test_connection(void) {
     assert(frame_timeout(due + 9 * PERIOD) == 17);
     assert(receive_event(fd).value == 3);
     assert(recv(fd, &e, sizeof(e), 0) == -1 && errno == EAGAIN);
+    rate.cursor = 0;
     rate.words[0] = 0;
     assert(!connection(&ref, 2, &rate, 0));
     assert(frame_timeout(due + 12 * PERIOD) == -1);
@@ -222,5 +285,6 @@ int main(void) {
     for (int i = 0; i < 100; ++i) test_connection();
     assert(releases == 100);
     test_layers();
+    test_backlight();
     return 0;
 }

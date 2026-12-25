@@ -16,6 +16,15 @@ if [ -f /modules ]; then
 fi
 sleep 1
 for disk in /dev/vd?; do
+    sysdisk=/sys/block/${disk##*/}
+    if [ "$(cat "$sysdisk/serial" 2>/dev/null || :)" = r9lab-persistent ]; then
+        [ -z "${persistent:-}" ] && [ "$(cat "$sysdisk/size")" = 2048 ] &&
+            [ "$(cat "$sysdisk/ro")" = 0 ] || exit 1
+        # The virtual overlay labels only vda. Fail closed if QEMU reordered it.
+        [ "$disk" = /dev/vda ] || exit 1
+        persistent=1
+        continue
+    fi
     label=$(dd if="$disk" bs=1 skip=1144 count=16 2>/dev/null | tr -d '\000')
     case "$label" in
         system) mount -t ext4 -o ro "$disk" /new ;;
@@ -48,6 +57,13 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                         mount -o bind /new/debug_ramdisk/libaudiohal@6.0.so /new/system/lib64/libaudiohal@6.0.so
                         if [ -f /new/debug_ramdisk/virtual ]; then
                             mount -o bind /new/debug_ramdisk/virtual /new/system/bin/surfaceflinger
+                            [ -n "${persistent:-}" ] || exit 1
+                            mount -o bind /new/debug_ramdisk/vendor_file_contexts /new/vendor/etc/selinux/vendor_file_contexts
+                            mount -o bind /new/debug_ramdisk/ueventd.rc /new/system/etc/ueventd.rc
+                            mount -o bind /new/debug_ramdisk/device.xml /new/vendor/etc/vintf/manifest.xml
+                            mount -o bind /new/debug_ramdisk/boot.xml /new/vendor/etc/vintf/manifest/android.hardware.boot@1.1.xml
+                            mount -o bind /new/debug_ramdisk/boot.rc /new/vendor/etc/init/android.hardware.boot@1.1-service.rc
+                            echo 'R9LAB disposable persistent block ready'
                             echo 'R9LAB profile=virtual'
                         elif [ -f /new/debug_ramdisk/composition ]; then
                             mount -o bind /new/debug_ramdisk/composition /new/system/bin/surfaceflinger

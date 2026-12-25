@@ -158,7 +158,7 @@ static int display_call(unsigned code, Parcel *out) {
               68, 0, 1, 12, W, H, DPI, DPI, 0, FPS, 0, 0, 0, 0, PERIOD, 0, 0,
               0, FPS, 1, 0, 0, 1, 20, 0, 0, 0, 0, 0, 0, 0);
         break;
-    case 19: case 22: case 33: case 38: case 39: case 48: case 54:
+    case 19: case 22: case 33: case 38: case 39: case 54:
         WORDS(0, 0); break;
     case 47:
         WORDS(0, 1, 92, 0, 0);

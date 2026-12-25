@@ -51,9 +51,12 @@ if framework:
     events += ("dalvik.vm.usejit", "ro.hardware.audio.primary", "init.svc.numservice")
     events += tuple("pensir.check.file." + key for key in ("sn", "wifi", "bt", "nb"))
     if virtual:
-        events += ("ro.hw_timeout_multiplier", "pm.dexopt.first-boot")
-        actions = actions.replace(" -s Zygote", " -s artd ArtService dex2oat dex2oat64 Zygote")
-    delays = "20" + " 30" * (58 if virtual else 8)
+        events += ("ro.hw_timeout_multiplier", "pm.dexopt.first-boot", "ro.frp.pst")
+        actions = actions.replace("echo R9CHECK-START;", "echo R9CHECK-START; ls -lZ /dev/block/vda;")
+        actions = actions.replace(" -s Zygote", " -s vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
+                                  "DefaultPermGrantPolicy StorageManagerService PackageInstallerSession "
+                                  "PersistentDataBlockService TestHarnessModeService artd ArtService dex2oat dex2oat64 Zygote")
+    delays = "20" + " 30" * (77 if virtual else 8)
     actions = actions.replace("20 30 30 30", delays)
     actions = actions.replace(" Zygote AndroidRuntime", " R9Display WindowManager Watchdog Zygote ZygoteProcess SystemServerTiming AndroidRuntime "
                               "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
@@ -159,6 +162,24 @@ def fiio(add):
     add("/numservice.sh", meta, (here / "numservice.sh").read_bytes())
 
 
+def single_slot_manifest(add):
+    # The QEMU disks have no boot slots. Do not advertise a HAL that waits
+    # for slot metadata while vold holds its storage lock.
+    for path, target, version in (
+            ("/etc/vintf/manifest.xml", "/device.xml", b"1.0"),
+            ("/etc/vintf/manifest/android.hardware.boot@1.1.xml", "/boot.xml", b"1.1")):
+        meta, xml = source("vendor", path)
+        blocks = [m for m in re.findall(rb'<hal format="hidl">.*?</hal>', xml, re.S)
+                  if b"<name>android.hardware.boot</name>" in m]
+        if len(blocks) != 1 or b"@" + version + b"::IBootControl/default" not in blocks[0]:
+            raise ValueError("Unexpected boot control manifest")
+        add(target, meta, xml.replace(blocks[0], b""))
+    meta, rc = source("vendor", "/etc/init/android.hardware.boot@1.1-service.rc")
+    if rc.count(b"service vendor.boot-hal-1-1 ") != 1 or rc.count(b"    class early_hal") != 1:
+        raise ValueError("Unexpected boot control service")
+    add("/boot.rc", meta, rc.replace(b"    class early_hal", b"    disabled\n    class early_hal"))
+
+
 def populate(add, _):
     meta, data = source("system", "/init.environ.rc")
     add("", (0o40755, 0, 0, meta[3]))
@@ -171,6 +192,15 @@ def populate(add, _):
             prop = prop.replace(b"ro.sf.lcd_density=xhdpi", b"ro.sf.lcd_density=320")
             prop += b"\nro.hardware.audio.primary=default\n"
         if virtual:
+            single_slot_manifest(add)
+            original = b"ro.frp.pst=/dev/block/bootdevice/by-name/frp"
+            assert prop.count(original) == 1
+            prop = prop.replace(original, b"ro.frp.pst=/dev/block/vda")
+            attrs, contexts = source("vendor", "/etc/selinux/vendor_file_contexts")
+            add("/vendor_file_contexts", attrs, contexts +
+                b"\n/dev/block/vda u:object_r:frp_block_device:s0\n")
+            attrs, rules = source("system", "/system/etc/ueventd.rc")
+            add("/ueventd.rc", attrs, rules + b"\n/dev/block/vda 0600 system system\n")
             # Watchdog.run uses Build.HW_TIMEOUT_MULTIPLIER. Keep the watchdog
             # and first-boot package verification active under software emulation.
             prop += b"\nro.hw_timeout_multiplier=10\n"

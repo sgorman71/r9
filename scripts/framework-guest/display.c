@@ -18,6 +18,7 @@ static void destroy(void *arg) { (void)arg; }
 #ifdef R9_VIRTUAL
 #include "virtual-display.h"
 #include "tunnel.h"
+#include "backlight.h"
 #include "layers.h"
 #ifndef R9_HOST
 #include "display-probe.h"
@@ -26,6 +27,8 @@ static void destroy(void *arg) { (void)arg; }
 static int transact(Binder *b, unsigned code, const Parcel *in, Parcel *out) {
 #ifdef R9_COMPOSITION
 #ifdef R9_VIRTUAL
+    if (b == aidl && (code == POWER_MODE || code == BRIGHTNESS_SUPPORT || code == SET_BRIGHTNESS))
+        return backlight_call(code, in, out);
     if (b == aidl && code == 3) {
         WORDS(0);
         return write_handle(out, client_class);

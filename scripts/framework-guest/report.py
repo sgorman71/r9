@@ -46,7 +46,7 @@ def summarize(raw):
             r"init: Service '([\w@.-]+)' \(pid \d+\) (received signal|exited with status) (\d+)", text):
         if num != "0":
             failures[f"{name} {kind} {num}"] += 1
-    properties = re.findall(r"\[\s*\d+\.\d+\] R9LAB ([\w.-]+)=([\w.-]+)$", text, re.M)
+    properties = re.findall(r"\[\s*\d+\.\d+\] R9LAB ([\w.-]+)=([\w./-]+)$", text, re.M)
     forked = re.findall(r"I/Zygote\s*\(\s*\d+\): System server process (\d+) has been created", text)
     entered = re.findall(r"I/SystemServer\s*\(\s*(\d+)\): Entered the Android system server!", text)
     terminated = re.findall(r"Exit zygote because system server \(pid (\d+)\) has terminated", text)
@@ -56,12 +56,36 @@ def summarize(raw):
     passed = set(re.findall(r"Service 'r9eventcheck' \(pid (\d+)\) exited with status 0\b", text))
     tunnel_checks = set(re.findall(
         r"I/R9Display\s*\(\s*(\d+)\): tunnel callback check status=0\b", text))
+    # Serial output can interrupt a timing line. Android also records the
+    # phase in SystemServiceManager before dispatching per-service callbacks.
     phases = [(pid, int(number)) for pid, number in re.findall(
-        r"D/SystemServerTiming\s*\(\s*(\d+)\): OnBootPhase_(\d+)\b", text)]
-    beyond = {pid for i, (pid, phase) in enumerate(phases)
-              if phase > 100 and (pid, 100) in phases[:i] and pid in entered and pid in forked}
-    beyond_200 = {pid for i, (pid, phase) in enumerate(phases)
-                    if phase > 200 and (pid, 200) in phases[:i] and pid in entered and pid in forked}
+        r"(?:D/SystemServerTiming|I/SystemServiceManager)\s*\(\s*(\d+)\): "
+        r"(?:OnBootPhase_|Starting phase )(\d+)\b", text)]
+    servers = set(forked) & set(entered)
+
+    def later_phase(base):
+        return {pid for i, (pid, phase) in enumerate(phases)
+                if phase > base and (pid, base) in phases[:i] and pid in servers}
+
+    beyond, beyond_200, beyond_500 = (later_phase(n) for n in (100, 200, 500))
+    support = set(re.findall(r"I/R9Display\s*\(\s*\d+\): backlight support pid=(\d+)\b", text))
+    panel = re.findall(
+        r"I/R9Display\s*\(\s*\d+\): backlight (power|brightness) pid=(\d+) mode=([0-4]) "
+        r"requested=(-?\d+\.\d+) effective=(\d+\.\d+)", text)
+    panel_pids = servers & support
+    for action in ("power", "brightness"):
+        panel_pids &= {pid for op, pid, *_ in panel if op == action}
+    # These calls follow the phase 500 dispatch but precede the next phase.
+    ready_steps = re.findall(
+        r"D/SystemServerTiming\s*\(\s*(\d+)\): "
+        r"(OnBootPhase_500_com.android.server.testharness.TestHarnessModeService|"
+        r"MakeWindowManagerServiceReady|MakePackageManagerServiceReady)\b", text)
+    after_callbacks = {pid for pid in panel_pids if (pid, 500) in phases and
+                       [step for process, step in ready_steps if process == pid] ==
+                       ["OnBootPhase_500_com.android.server.testharness.TestHarnessModeService",
+                        "MakeWindowManagerServiceReady", "MakePackageManagerServiceReady"]}
+    light_errors = re.findall(
+        r"E/AndroidRuntime\s*\(\s*(\d+)\):\s+at android\.hardware\.light\.ILights\$Stub\$Proxy\.setLightState\(", text)
     window_steps = re.findall(
         r"D/SystemServerTiming\s*\(\s*(\d+)\): "
         r"(OnBootPhase_200|SetWindowManagerService|WindowManagerServiceOnInitReady|MakeDisplayReady)\b", text)
@@ -82,6 +106,11 @@ def summarize(raw):
         "libgui_receiver": bool(receivers & passed),
         "tunnel_callback": bool(tunnel_checks & receivers & passed),
         "window_service": bool(re.search(r"^\s*\d+\s+window:\s*\[android.view.IWindowManager\]", text, re.M)),
+        "disposable_block": ("R9LAB disposable persistent block ready" in text and
+                             ("ro.frp.pst", "/dev/block/vda") in properties),
+        "virtual_backlight": bool(panel_pids),
+        "after_phase_500_callbacks": bool(after_callbacks),
+        "past_phase_500": bool(beyond_500),
         "past_phase_200": bool(beyond_200),
         "past_phase_100": bool(beyond),
         "software_primary_open": ("ro.hardware.audio.primary", "default") in properties and primary_open(text),
@@ -111,6 +140,15 @@ def summarize(raw):
                 window_ready_pids=sorted(window_ready),
                 watchdog_kill_pids=re.findall(
                     r"W/Watchdog\s*\(\s*(\d+)\): \*\*\* WATCHDOG KILLING SYSTEM PROCESS", text),
+                after_phase_500_callback_pids=sorted(after_callbacks),
+                backlight_pids=sorted(panel_pids),
+                backlight_requests=Counter(op for op, *_ in panel),
+                backlight_modes=sorted({int(mode) for op, _, mode, *_ in panel if op == "power"}),
+                backlight_levels=sorted({float(level) for op, _, _, level, _ in panel if op == "brightness"}),
+                block_checksum_failure_pids=re.findall(
+                    r"E/AndroidRuntime\s*\(\s*(\d+)\): Caused by: java.lang.IllegalStateException: invalid checksum", text),
+                lights_failure_pids=sorted(set(light_errors)),
+                past_phase_500_pids=sorted(beyond_500),
                 past_phase_200_pids=sorted(beyond_200),
                 headless_layers=len(re.findall(r"I/R9Display.*created headless layer id=\d+", text)),
                 surface_init_failure_pids=re.findall(

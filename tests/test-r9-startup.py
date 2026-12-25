@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 guest = root / "scripts/framework-guest"
@@ -123,6 +124,52 @@ D/SystemServerTiming( 601): OnBootPhase_480
         self.assertEqual(result["past_phase_200_pids"], ["601"])
         self.assertEqual((result["tunnel_adds"], result["tunnel_removes"]), (1, 1))
         self.assertFalse(result["observed"]["boot_completed"])
+
+    def test_backlight_requires_framework_calls_and_separate_phase_evidence(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+I/R9Display( 508): backlight support pid=601
+I/SystemServiceManager( 601): Starting phase 500
+I/R9Display( 508): backlight power pid=601 mode=2 requested=0.000000 effective=0.000000
+I/R9Display( 508): backlight brightness pid=602 mode=2 requested=0.500000 effective=0.500000
+D/SystemServerTiming( 601): OnBootPhase_500_com.android.server.testharness.TestHarnessModeService
+D/SystemServerTiming( 601): MakeWindowManagerServiceReady
+D/SystemServerTiming( 601): MakePackageManagerServiceReady
+D/SystemServerTiming( 601): OnBootPhase_520_com.android.server.Test
+D/SystemServerTiming( 602): OnBootPhase_520
+"""
+        result = summarize(data)
+        self.assertFalse(result["observed"]["virtual_backlight"])
+        self.assertFalse(result["observed"]["past_phase_500"])
+        data = data.replace(b"pid=602", b"pid=601")
+        result = summarize(data)
+        self.assertEqual(result["after_phase_500_callback_pids"], ["601"])
+        self.assertFalse(result["observed"]["past_phase_500"])
+        result = summarize(data + b"""
+D/SystemServerTiming( 601): OnBootPhase_520
+E/AndroidRuntime( 601):   at android.hardware.light.ILights$Stub$Proxy.setLightState(ILights.java:148)
+""")
+        self.assertEqual(result["backlight_pids"], ["601"])
+        self.assertEqual(result["past_phase_500_pids"], ["601"])
+        self.assertEqual(result["backlight_modes"], [2])
+        self.assertEqual(result["backlight_levels"], [0.5])
+        self.assertEqual(result["lights_failure_pids"], ["601"])
+        self.assertFalse(result["observed"]["boot_completed"])
+
+    def test_persistent_block_requires_guest_disk_and_path(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+R9LAB disposable persistent block ready
+[ 12.0] R9LAB ro.frp.pst=/dev/block/vda
+E/AndroidRuntime( 1217): Caused by: java.lang.IllegalStateException: invalid checksum
+"""
+        result = summarize(data)
+        self.assertTrue(result["observed"]["disposable_block"])
+        self.assertEqual(result["block_checksum_failure_pids"], ["1217"])
+        for marker in (b"/dev/block/vda", b"disposable persistent block ready"):
+            self.assertFalse(summarize(data.replace(marker, b"other"))["observed"]["disposable_block"])
 
     def test_work_after_display_wait_is_not_a_numbered_phase(self):
         data = b"""R9LAB profile=virtual
@@ -244,6 +291,33 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                 if result["profile"] == "virtual":
                     disk = files(path)
                     binary = disk["/virtual"]
+                    if b"backlight support pid=" in binary:
+                        self.assertFalse(result["lights_failure_pids"])
+                        self.assertIn(2, result["backlight_modes"])
+                        self.assertTrue(any(0 < v <= 1 for v in result["backlight_levels"]))
+                        self.assertTrue(set(result["backlight_pids"]) & set(result["window_ready_pids"]))
+                    if "/boot.xml" in disk:
+                        for xml in ("/device.xml", "/boot.xml"):
+                            root_node = ET.fromstring(disk[xml])
+                            self.assertEqual(root_node.get("type"), "device")
+                            self.assertNotIn(b"android.hardware.boot", disk[xml])
+                        self.assertIn(b"    disabled\n    class early_hal", disk["/boot.rc"])
+                        self.assertNotIn("vendor.boot-hal-1-1", result["starts"])
+                        self.assertNotIn(b"ctl.interface_start for 'android.hardware.boot@", path.read_bytes())
+                        self.assertTrue(set(result["past_phase_500_pids"]) &
+                                        set(result["after_phase_500_callback_pids"]))
+                    if b"ro.frp.pst=/dev/block/vda" in disk["/build.prop"]:
+                        self.assertIn(b"backlight support pid=", binary)
+                        self.assertIn(b"/dev/block/vda u:object_r:frp_block_device:s0",
+                                      disk["/vendor_file_contexts"])
+                        self.assertIn(b"/dev/block/vda 0600 system system", disk["/ueventd.rc"])
+                        self.assertIn(b"brw------- 1 system system u:object_r:frp_block_device:s0", path.read_bytes())
+                        self.assertEqual(path.with_name("persistent.raw").read_bytes(), bytes(1048576))
+                        self.assertTrue(result["observed"]["disposable_block"])
+                        self.assertFalse(result["block_checksum_failure_pids"])
+                        self.assertTrue(set(result["after_phase_500_callback_pids"]) &
+                                        set(result["backlight_pids"]) &
+                                        set(result["window_ready_pids"]))
                     if b"ro.hw_timeout_multiplier=10" in disk["/build.prop"]:
                         self.assertIn(b"android.gui.ITunnelModeEnabledListener", binary)
                         self.assertIn(b"android.gui.ISurfaceComposerClient", binary)

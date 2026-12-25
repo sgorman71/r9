@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**M5 remains open.** The [virtual display guest](android-14-display.md) published Window Manager and reached phase 500 with VNDK 31. The backlight request failed in ILights.setLightState. Stable boot, rendered graphics, app launch and audio behavior remain unverified. Physical testing remains on hold.
+**M5 remains open.** The [virtual display guest](android-14-display.md) applied virtual brightness and reached phase 550 with VNDK 31. The watchdog stopped system_server during the default runtime permissions callback wait. Stable boot, rendered graphics, app launch and audio behavior remain unverified. Physical testing remains on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
