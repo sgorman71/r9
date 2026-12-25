@@ -1,6 +1,6 @@
 # M2 offline SELinux checks
 
-**Integration is blocked.** The Android 12 stock control compiles. All three Android 14 combinations fail with the shipped CIL inputs. This experiment checks the published policies together on a Linux host. It cannot establish how an Android init process would load policy or which services would run.
+**Original failure controls.** The [rebased candidate](android-14-candidate.md) now compiles. Integrated testing remains on hold. The Android 12 stock control compiles. All three Android 14 combinations fail with the shipped CIL inputs. This experiment checks the published policies together on a Linux host. It cannot establish how an Android init process would load policy or which services would run.
 
 ## Reproduce the matrix
 

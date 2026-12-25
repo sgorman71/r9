@@ -35,7 +35,7 @@ def inputs(profile):
                     ("plat_pub_versioned.cil", "vendor_sepolicy.cil")]
 
 
-def extract(root, out):
+def extract(root, out, inspect_file=None):
     pins = json.loads((HERE / "r9-inputs.json").read_text())
     wanted = {name for profile in PROFILES for name in inputs(profile)}
     wanted.update([RC, "stock/vendor/etc/selinux/plat_sepolicy_vers.txt"])
@@ -51,6 +51,8 @@ def extract(root, out):
                 for path, data, label, link in M1["Ext4"](mm).walk(prefix):
                     key = source + path
                     labels[key] = label
+                    if inspect_file is not None:
+                        inspect_file(source, path, data, link)
                     if key in wanted or ("/etc/selinux/" in path and path.endswith("service_contexts")):
                         require(not link, f"unexpected link {key}")
                         target = out / key
