@@ -2,6 +2,8 @@
 
 The [pinned GSI reference](android-14-gsi.md) remains the comparison control. The [resolver](../scripts/r9-resolve.py) generates a separate offline staging directory. It does not build a filesystem, boot a guest or change a device.
 
+See the [partition rebuild, stock review and guest results](android-14-partitions.md) for follow-up evidence.
+
 ## Replay
 
 Use the M1 images, M2 candidate, compact M3 reference and pinned Debian compiler from the [candidate guide](android-14-candidate.md#replay). Keep every generated file under the ignored inbox. The result includes proprietary files. Reserve 500 MiB per run.
