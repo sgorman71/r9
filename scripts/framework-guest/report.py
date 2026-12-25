@@ -33,7 +33,7 @@ def primary_open(text):
 
 def summarize(raw):
     text = raw.decode(errors="replace")
-    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition)$", text, re.M)
+    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual)$", text, re.M)
     if len(profile) != 1 or "R9 LAB enforcing=1" not in text:
         raise ValueError("Missing unique guest profile or SELinux enforcement marker")
     if "permissive=1" in text or "Kernel panic" in text:
@@ -50,7 +50,26 @@ def summarize(raw):
     forked = re.findall(r"I/Zygote\s*\(\s*\d+\): System server process (\d+) has been created", text)
     entered = re.findall(r"I/SystemServer\s*\(\s*(\d+)\): Entered the Android system server!", text)
     terminated = re.findall(r"Exit zygote because system server \(pid (\d+)\) has terminated", text)
+    # Require client-side delivery and init success. A send or registration
+    # alone cannot establish that Android consumed any events.
+    receivers = set(re.findall(r"I/R9Display\s*\(\s*(\d+)\): libgui receiver check status=0\b", text))
+    passed = set(re.findall(r"Service 'r9eventcheck' \(pid (\d+)\) exited with status 0\b", text))
+    phases = [(pid, int(number)) for pid, number in re.findall(
+        r"D/SystemServerTiming\s*\(\s*(\d+)\): OnBootPhase_(\d+)\b", text)]
+    beyond = {pid for i, (pid, phase) in enumerate(phases)
+              if phase > 100 and (pid, 100) in phases[:i] and pid in entered and pid in forked}
+    startup = re.findall(r"D/SystemServerTiming\s*\(\s*(\d+)\): "
+                         r"(WaitForDisplay|OnBootPhase_100|StartPackageManagerService)\b", text)
+    continued = {pid for pid in set(forked) & set(entered)
+                 if [name for process, name in startup if process == pid] ==
+                 ["WaitForDisplay", "OnBootPhase_100", "StartPackageManagerService"]}
     checks = {
+        "package_scan_after_display_wait": any(
+            re.search(r"I/PackageManager\s*\(\s*" + pid + r"\): /system/.*collecting certs", text)
+            for pid in continued),
+        "display_service": bool(re.search(r"\bdisplay:\s*\[android.hardware.display.IDisplayManager\]", text)),
+        "libgui_receiver": bool(receivers & passed),
+        "past_phase_100": bool(beyond),
         "software_primary_open": ("ro.hardware.audio.primary", "default") in properties and primary_open(text),
         "matched_system_server_entry": bool(set(forked) & set(entered)),
         "fiio_stop_dispatched": bool(re.search(
@@ -74,13 +93,18 @@ def summarize(raw):
                 system_server_forks=forked, system_server_entries=entered,
                 system_server_terminations=terminated,
                 display_control=profile[0] in ("nodisplay", "composition"),
+                package_manager_start_pids=sorted(continued),
+                past_phase_100_pids=sorted(beyond),
+                display_requests=Counter(re.findall(r"I/R9Display.*virtual request (\d+)", text)),
+                received_events=Counter(re.findall(r"I/R9Display.*client received (hotplug|vsync) sequence=", text)),
                 display_metadata=Counter(re.findall(r"I/R9Display.*headless metadata (\d+)", text)),
                 unsupported_display_calls=Counter(re.findall(r"I/R9Display.*unsupported transaction (\d+)", text)),
                 secondary_socket_failure="Failed to connect to Zygote through socket zygote_secondary" in text,
                 socket_listeners=sorted(set(re.findall(
                     r"I/Zygote\s*\(\s*(\d+)\): Accepting command socket connections", text))),
-                boot_phases=sorted({int(n) for n in re.findall(
-                    r"D/SystemServerTiming\s*\(\s*\d+\): OnBootPhase_(\d+)\b", text)}),
+                boot_phases=sorted({phase for _, phase in phases}),
+                tunnel_listener_failure_pids=re.findall(
+                    r"E/AndroidRuntime\s*\(\s*(\d+)\): java.lang.RuntimeException: Couldn't addTunnelModeEnabledListener", text),
                 display_event_errors=Counter(re.findall(
                     r"Failed to initialize display event receiver\.\s+status=(-?\d+)", text)),
                 display_constructor_failure="Failed to create service com.android.server.display.DisplayManagerService" in text,

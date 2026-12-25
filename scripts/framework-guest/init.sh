@@ -46,7 +46,10 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                         mount -o bind /new/debug_ramdisk/audioserver.rc /new/system/etc/init/audioserver.rc
                         mount -o bind /new/debug_ramdisk/hw /new/system/lib64/hw
                         mount -o bind /new/debug_ramdisk/libaudiohal@6.0.so /new/system/lib64/libaudiohal@6.0.so
-                        if [ -f /new/debug_ramdisk/composition ]; then
+                        if [ -f /new/debug_ramdisk/virtual ]; then
+                            mount -o bind /new/debug_ramdisk/virtual /new/system/bin/surfaceflinger
+                            echo 'R9LAB profile=virtual'
+                        elif [ -f /new/debug_ramdisk/composition ]; then
                             mount -o bind /new/debug_ramdisk/composition /new/system/bin/surfaceflinger
                             echo 'R9LAB profile=composition'
                         elif [ -f /new/debug_ramdisk/display ]; then

@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**M5 remains open.** The [startup tests](android-14-startup.md) reached boot phase 100, dispatched a FiiO trigger and opened a software primary output with VNDK 31. Display event initialization failed. Stable boot, graphics, app launch and audio behavior remain unverified. Physical testing remains on hold.
+**M5 remains open.** The [virtual display guest](android-14-display.md) received hotplug and VSYNC events and reached phase 200 with VNDK 31. Window Manager failed during tunnel mode listener registration. Stable boot, rendered graphics, app launch and audio behavior remain unverified. Physical testing remains on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
@@ -47,7 +47,7 @@ The selected [32 GiB GSI workflow](android-14-gsi.md) uses the prebuilt Google p
 | Milestone | Evidence needed to finish |
 |---|---|
 | [M4 · First offline ROM](android-14-image.md) · Verified | Build an ext4 system image with the scoped audio integration. Record hashes, build logs, AVB metadata and expanded sizes for every partition in the dynamic group. Verify against the [R9 limits](../Android%2014%20port/README.md#1-platform-checks). Repeat the build and explain any differences. |
-| [M5 · Integrated guest](android-14-startup.md) · Open | Boot a full Android framework where emulation permits. Verify service discovery, graphics, app startup, audio callbacks, queues, cleanup and failure handling. List hardware-only gaps and persistent crashes. |
+| [M5 · Integrated guest](android-14-display.md) · Open | Boot a full Android framework where emulation permits. Verify service discovery, graphics, app startup, audio callbacks, queues, cleanup and failure handling. List hardware-only gaps and persistent crashes. |
 | M6 · Recovery review | Verify stock artifacts, image trust and rollback constraints. Document a recovery path independent of Android and ADB. Record a go/no-go decision against the [trial prerequisites](../Android%2014%20port/README.md#6-trial-prerequisites). Treat post-migration slot fallback as unverified. |
 | M7 · Approved hardware trials | Requires separate explicit authorization. Establish boot, display, touch, storage, networking and a safe return path first. Obtain separate approval for controlled audio tests with output safety checks. |
 | M8 · Feature validation | Compare gain, routing, native rates, USB DAC, digital outputs, controls, RGB, FiiO apps, thermals and stability against the Android 12 baseline. Review licensing and privacy before any distribution. |

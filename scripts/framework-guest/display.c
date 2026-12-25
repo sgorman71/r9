@@ -15,8 +15,17 @@ static Binder *aidl;
 #endif
 static void *create(void *arg) { return arg; }
 static void destroy(void *arg) { (void)arg; }
+#ifdef R9_VIRTUAL
+#include "virtual-display.h"
+#ifndef R9_HOST
+#include "display-probe.h"
+#endif
+#endif
 static int transact(Binder *b, unsigned code, const Parcel *in, Parcel *out) {
 #ifdef R9_COMPOSITION
+#ifdef R9_VIRTUAL
+    if (b == aidl && code != 34) return display_call(code, out);
+#endif
     // Pinned GSI libgui: BpSurfaceComposer::getCompositionPreference (34)
     // and getPhysicalDisplayIds (6). Never answer legacy calls as AIDL.
     if (b == aidl && (code == 34 || code == 6)) {
@@ -47,8 +56,25 @@ static void publish(const char *descriptor, const char *name) {
     __android_log_print(4, "R9Display", "%s registration %d", name, status);
 }
 void _start(void) {
+#ifdef R9_VIRTUAL
+#ifndef R9_HOST
+    if (getenv("R9_DISPLAY_PROBE")) run_probe();
+#endif
+    struct pollfd fd = {.events = 1};
+    if (ABinderProcess_setupPolling(&fd.fd)) __builtin_trap();
+    events = AIBinder_Class_define("android.gui.IDisplayEventConnection", create, release, connection);
+    token = AIBinder_new(AIBinder_Class_define("r9.display.Token", create, destroy, transact), 0);
+#endif
     publish("android.gui.ISurfaceComposer", "SurfaceFlingerAIDL");
     publish("android.ui.ISurfaceComposer", "SurfaceFlinger");
+#ifdef R9_VIRTUAL
+    for (;;) {
+        int rc = poll(&fd, 1, frame_timeout(now_ns()));
+        if (rc < 0 && errno != 4) break;
+        if (rc > 0 && ABinderProcess_handlePolledCommands()) break;
+    }
+#else
     ABinderProcess_joinThreadPool();
+#endif
     __builtin_trap();
 }

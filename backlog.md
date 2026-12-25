@@ -19,6 +19,8 @@
 - [x] M4 — Build and verify the [first offline image](docs/android-14-image.md) twice, including all four partitions and the scoped audio binding.
 - [x] Run [seven M5 guest profiles](docs/android-14-framework.md) and record framework startup, crashes and hardware gaps.
 - [x] Confirm [system server entry, FiiO property dispatch and software primary output initialization](docs/android-14-startup.md) in the guest.
+- [x] Resolve DisplayEventReceiver initialization with a [guest display and VSYNC source](docs/android-14-display.md) and verify phase 200 after package scanning.
+- [ ] Support tunnel mode listener registration and removal in the isolated guest and verify Window Manager startup.
 - [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.

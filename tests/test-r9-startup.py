@@ -64,6 +64,50 @@ E/AndroidRuntime( 1165): java.lang.RuntimeException: Failed to initialize displa
         self.assertEqual(report["unsupported_display_calls"], {"2": 1})
         self.assertFalse(report["observed"]["boot_completed"])
 
+    def test_receiver_and_boot_are_independent(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/R9Display( 102): sent hotplug id=1
+I/R9Display( 103): libgui receiver check status=0
+[ 22.1] init: Service 'r9eventcheck' (pid 99) exited with status 0
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+D/SystemServerTiming( 601): OnBootPhase_100
+D/SystemServerTiming( 602): OnBootPhase_200
+"""
+        result = summarize(data)
+        self.assertFalse(result["observed"]["libgui_receiver"])
+        self.assertFalse(result["observed"]["past_phase_100"])
+        result = summarize(data + b"""[ 24.0] init: Service 'r9eventcheck' (pid 103) exited with status 0
+D/SystemServerTiming( 601): OnBootPhase_200
+E/AndroidRuntime( 601): java.lang.RuntimeException: Couldn't addTunnelModeEnabledListener
+""")
+        self.assertTrue(result["observed"]["libgui_receiver"])
+        self.assertTrue(result["observed"]["past_phase_100"])
+        self.assertEqual(result["tunnel_listener_failure_pids"], ["601"])
+        self.assertFalse(result["display_event_errors"])
+        self.assertFalse(result["observed"]["boot_completed"])
+
+    def test_work_after_display_wait_is_not_a_numbered_phase(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+D/SystemServerTiming( 601): WaitForDisplay
+D/SystemServerTiming( 601): OnBootPhase_100
+D/SystemServerTiming( 601): StartPackageManagerService
+I/PackageManager( 601): /system/app/Settings changed; collecting certs
+16 display: [android.hardware.display.IDisplayManager]
+"""
+        result = summarize(data)
+        self.assertTrue(result["observed"]["display_service"])
+        self.assertTrue(result["observed"]["package_scan_after_display_wait"])
+        self.assertFalse(result["observed"]["past_phase_100"])
+        self.assertFalse(result["observed"]["boot_completed"])
+        for marker in (b"WaitForDisplay", b"StartPackageManagerService", b"collecting certs"):
+            self.assertFalse(summarize(data.replace(marker, b"unrelated"))
+                             ["observed"]["package_scan_after_display_wait"])
+
     def test_output_evidence_is_scoped(self):
         data = b"""R9LAB profile=direct
 R9 LAB enforcing=1
@@ -124,6 +168,10 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             self.assertNotIn(b"usb.config", disk["/numservice.sh"])
             self.assertEqual("/display" in disk, profile == "nodisplay")
             self.assertEqual("/composition" in disk, profile == "composition")
+            self.assertEqual("/virtual" in disk, profile == "virtual")
+            if profile == "virtual":
+                self.assertIn(b"R9_DISPLAY_PROBE", disk["/surfaceflinger.rc"])
+                self.assertIn(b"android.gui.IDisplayEventConnection", disk["/virtual"])
             if profile == "composition":
                 self.assertIn(b"dalvik.vm.extra-opts -Xint", disk["/init.environ.rc"])
                 self.assertIn(b"headless metadata", disk["/composition"])
@@ -157,7 +205,19 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                     self.assertGreater(result["display_metadata"]["34"], 0)
                     self.assertFalse(result["display_constructor_failure"])
                     self.assertGreaterEqual(len(result["socket_listeners"]), 2)
-                if result["profile"] in ("direct", "nodisplay", "composition"):
+                if result["profile"] == "virtual":
+                    self.assertTrue(result["observed"]["libgui_receiver"])
+                    self.assertGreaterEqual(result["received_events"]["hotplug"], 1)
+                    self.assertGreaterEqual(result["received_events"]["vsync"], 3)
+                    self.assertFalse(result["display_event_errors"])
+                    self.assertFalse(result["display_constructor_failure"])
+                    self.assertTrue(result["observed"]["display_service"])
+                    self.assertTrue(result["observed"]["package_scan_after_display_wait"])
+                    self.assertTrue(set(result["past_phase_100_pids"]) &
+                                    set(result["package_manager_start_pids"]))
+                    for request in ("2", "6", "7", "12", "13", "47"):
+                        self.assertGreater(result["display_requests"][request], 0, request)
+                if result["profile"] in ("direct", "nodisplay", "composition", "virtual"):
                     self.assertEqual(result["audio_adapter_errors"], 0)
                     self.assertEqual(result["audio_rpc_errors"], 0)
                     self.assertTrue(result["observed"]["software_primary_open"])

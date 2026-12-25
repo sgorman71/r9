@@ -56,4 +56,4 @@ The [startup checks](../tests/test-r9-startup.py) distinguish fork, Java entry, 
 
 ## Remaining work
 
-The next guest needs an Android 14 compatible virtual display and event source. Require a default display and stable system server before testing app startup. Recheck media.audio_flinger and media.audio_policy registration, volume ranges and queue teardown after the display stage. Keep the Qualcomm device path separate from the software control. Preserve VNDK 31 and enforcing SELinux. No physical trials are authorized.
+The [virtual display guest](android-14-display.md) resolved event receiver initialization and reached package scanning. Require a stable system server before testing app startup. Recheck media.audio_flinger and media.audio_policy registration, volume ranges and queue teardown after the display stage. Keep the Qualcomm device path separate from the software control. Preserve VNDK 31 and enforcing SELinux. No physical trials are authorized.

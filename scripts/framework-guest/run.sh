@@ -11,7 +11,9 @@ verify_images() (
 )
 verify_images
 (cd "$tools" && sha256sum -c "$src/runtime.sha256" --strict)
-if [[ $4 == nodisplay || $4 == composition ]]; then (cd "$tools" && sha256sum -c "$src/compiler.sha256" --strict); fi
+if [[ $4 == nodisplay || $4 == composition || $4 == virtual ]]; then (cd "$tools" && sha256sum -c "$src/compiler.sha256" --strict); fi
+libc=
+if [[ $4 == virtual ]]; then libc=$(realpath "${5:?provide GSI ARM64 libc.so}"); fi
 mkdir "$3"
 cd "$3"
 export PATH="$tools/usr/bin:$PATH" LD_LIBRARY_PATH="$tools/usr/lib/x86_64-linux-gnu"
@@ -23,7 +25,7 @@ done
 extras=()
 case "$4" in
     netfilter|audio) extras=(netfilter) ;;
-    virt|framework|direct|nodisplay|composition) extras=(netfilter netlink) ;;
+    virt|framework|direct|nodisplay|composition|virtual) extras=(netfilter netlink) ;;
 esac
 for group in "${extras[@]}"; do
     (cd "$tools" && sha256sum -c "$src/$group.sha256" --strict)
@@ -42,14 +44,15 @@ for part in system vendor system_ext product; do
 done
 case "$4" in
     ab) slot=androidboot.slot_suffix=_a ;;
-    single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition) slot= ;;
+    single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual) slot= ;;
     *) exit 2 ;;
 esac
-python3 -B "$src/lab.py" "$parts" "$tools" "$4" >lab-build.log 2>&1
+python3 -B "$src/lab.py" "$parts" "$tools" "$4" "$libc" >lab-build.log 2>&1
 drives+=(-drive "if=none,id=lab,readonly=on,format=raw,file=$PWD/lab.img" -device virtio-blk-device,drive=lab)
 # Bound a stalled boot without treating the observation timeout as a pass.
 limit=240
-if [[ $4 == framework || $4 == direct || $4 == nodisplay || $4 == composition ]]; then limit=390; fi
+if [[ $4 == framework || $4 == direct || $4 == nodisplay || $4 == composition || $4 == virtual ]]; then limit=390; fi
+if [[ $4 == virtual ]]; then limit=900; fi
 if [[ $4 == ab ]]; then limit=100; fi
 set +e
 timeout -k 10 "$limit" qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 3 -m 4096M \

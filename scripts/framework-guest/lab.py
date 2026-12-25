@@ -10,7 +10,8 @@ import subprocess
 
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
-composition = sys.argv[3] == "composition"
+virtual = sys.argv[3] == "virtual"
+composition = virtual or sys.argv[3] == "composition"
 display = composition or sys.argv[3] == "nodisplay"
 direct = display or sys.argv[3] == "direct"
 framework = direct or sys.argv[3] == "framework"
@@ -49,7 +50,8 @@ service r9checks /system/bin/sh -c "for delay in 20 30 30 30; do sleep $$delay; 
 if framework:
     events += ("dalvik.vm.usejit", "ro.hardware.audio.primary", "init.svc.numservice")
     events += tuple("pensir.check.file." + key for key in ("sn", "wifi", "bt", "nb"))
-    actions = actions.replace("20 30 30 30", "20 30 30 30 30 30 30 30 30")
+    delays = "20" + " 30" * (21 if virtual else 8)
+    actions = actions.replace("20 30 30 30", delays)
     actions = actions.replace(" -s Zygote", " -s R9Display Watchdog Zygote ZygoteProcess SystemServerTiming "
                               "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
                               "DeviceHAL DevicesFactoryHAL AudioHwDevice FactoryHal "
@@ -88,13 +90,24 @@ def display_control(add):
             if hashlib.sha256(gui).hexdigest() != "5082485c81332d057f6c445fd932715e7278b8290843c721f8eaae982688843d":
                 raise ValueError("Unexpected display interface")
             flags.append("-DR9_COMPOSITION")
+        if virtual:
+            flags.append("-DR9_VIRTUAL")
+            binder = root / "libbinder.so"
+            binder.write_bytes(source("system", "/system/lib64/libbinder.so")[1])
+            libc = Path(sys.argv[4])
+            if hashlib.sha256(libc.read_bytes()).hexdigest() != "711c6ebf1330f991d45eccd2c5b44b02eaa04ea5b2590bec08c7ed97c0ab3785":
+                raise ValueError("Unexpected Android 14 libc")
+            libgui = root / "libgui.so"
+            libgui.write_bytes(gui)
+            libs.extend([binder, libgui, libc])
         binary = root / "display"
         subprocess.run([tools / "usr/bin/clang-19", "--target=aarch64-linux-android34",
                         "-O2", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-nostdlib",
                         "-fuse-ld=lld-19", "-fPIE", "-pie",
                         "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
                         *flags, here / "display.c", *libs, "-o", binary], check=True)
-        add("/composition" if composition else "/display", source("system", "/system/bin/surfaceflinger")[0], binary.read_bytes())
+        name = "/virtual" if virtual else "/composition" if composition else "/display"
+        add(name, source("system", "/system/bin/surfaceflinger")[0], binary.read_bytes())
 
 
 def audio_adapter(add):
@@ -174,6 +187,9 @@ def populate(add, _):
             assert rc.startswith(b"service ") and rc.count(b"    class ") == 1
             if display and part == "system":
                 rc = b"service r9display /system/bin/surfaceflinger\n    class core\n    user system\n    oneshot\n"
+                if virtual:
+                    rc += (b"\nservice r9eventcheck /system/bin/surfaceflinger\n    class main\n"
+                           b"    user system\n    setenv R9_DISPLAY_PROBE 1\n    oneshot\n    timeout_period 35\n")
             else:
                 rc = rc.replace(b"    class ", b"    disabled\n    class ")
             add("/" + Path(path).name, meta, rc)
