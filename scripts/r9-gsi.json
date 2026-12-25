@@ -1,0 +1,27 @@
+{
+  "product": "fiio_r9_gsi",
+  "board": {
+    "platform": "sdm660",
+    "first_api": 29,
+    "vendor_api": 31,
+    "system_api": 34,
+    "vndk": 31,
+    "fcm": 4,
+    "abis": ["arm64", "arm"],
+    "filesystem": "ext4",
+    "policy_version": 30,
+    "kernel": "4.19.157-perf"
+  },
+  "group": {
+    "name": "qti_dynamic_partitions",
+    "bytes": 5314772992,
+    "partitions": ["system", "product", "vendor", "system_ext"]
+  },
+  "inputs": {
+    "r9-inputs.json": "ad259fbcc1bbd44b24ed2165c9c2978210ddfed8a851ac74a607dcf5b13ec0c6",
+    "components.jsonl": "9d3900b4c26dbcce03d3147b8a557b9094fb846d5870d8662b81bed547837436",
+    "report.json": "892b22eb995420b579f26775caab66a7a7d71a7c8285b89e68333f9fe2cb17c4",
+    "audio-guest/bindings.py": "4658d626b4351f965e300371ce4ec03c3aafdfc3e3cfc0700d855a74c3c60d6e",
+    "test_binding": "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23"
+  }
+}

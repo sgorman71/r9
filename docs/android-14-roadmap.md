@@ -1,12 +1,12 @@
 # FiiO R9 Android 14 development plan
 
-**Resume at M2.** Use the [reproduced M1 inventory](android-14-inventory.md) for policy and service checks while preparing the M3 build host. The first ROM deliverable is a reproducible, offline-only system image. No R9 Android 14 ROM has been built or booted. Physical testing remains on hold.
+**Resume at M2.** Use the [M1 inventory](android-14-inventory.md) and [M3 GSI reference](android-14-gsi.md) for the remaining service and partition checks. The first ROM deliverable is a reproducible, offline-only system image. No R9 Android 14 ROM has been built or booted. Physical testing remains on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
 ## Handover
 
-Start from the research checkpoint [1114be5](https://github.com/sgorman71/r9/commit/1114be5). Preserve the working Android 12 beta `eng.FiiO.20241105.121144` and its separate [RGB build](../kernel/android-12/README.md). The port targets ARM64 AOSP with 32-bit vendor support, the existing R9 vendor stack and the 4.19.157 kernel family. Keep stock and RGB kernel results separate. The Google UQ1A.231205.015 GSI is the comparison fixture. Choose and pin the source revision independently in M3.
+Start from the research checkpoint [1114be5](https://github.com/sgorman71/r9/commit/1114be5). Preserve the working Android 12 beta `eng.FiiO.20241105.121144` and its separate [RGB build](../kernel/android-12/README.md). The port targets ARM64 AOSP with 32-bit vendor support, the existing R9 vendor stack and the 4.19.157 kernel family. Keep stock and RGB kernel results separate. The Google UQ1A.231205.015 GSI is the comparison fixture. The GSI route pins the Google binary. Choose a source revision independently if a source build becomes necessary.
 
 | Question settled offline | Evidence | Remaining limit |
 |---|---|---|
@@ -32,11 +32,13 @@ The [rebased offline candidate](android-14-candidate.md) compiles and restores t
 - [ ] Validate init triggers, executable paths, linker namespaces and ABI-specific dependencies. Test missing-service behavior for [QCC, Sigma Miracast and Quectel](../Android%2014%20port/README.md#183-other-services-and-feature-risks). Distinguish optional feature loss from a boot dependency.
 - [ ] Check graphics startup, storage mounts, file-based encryption, key services and data migration. Record a disposition for every critical failure before promotion to an integrated build.
 
-## M3 — Make the build reproducible
+## M3 — Reproduce the GSI reference
 
-- [ ] Pin AOSP projects, toolchain, host packages and build commands. Record actual host capacity. Budget at least 400 GB of disk and aim for 64 GB RAM initially, then measure a clean build.
-- [ ] Define the product, board, overlays, init and policy under `device/fiio/r9/` in the build tree. Generate vendor makefiles and a proprietary file list under `vendor/fiio/r9/` from M1. Track source manifests and patches in Git.
-- [ ] Build an unmodified reference target and verify that a second clean workspace can resolve the same revisions. Document what is missing from the [available R9 sources](../Android%2014%20port/README.md#4-sources-and-alternatives).
+The selected [32 GiB GSI workflow](android-14-gsi.md) uses the prebuilt Google platform. A full AOSP source build is deferred. Its former 400 GB disk estimate applies only to that separate route.
+
+- [x] Pin the GSI, stock OTA, M1 and M2 inputs, host tools and offline build commands. Record measured capacity and reference partition sizes.
+- [x] Generate the host product and board configuration, init, overlay and policy staging tree under `device/fiio/r9/` and the vendor file and link lists under `vendor/fiio/r9/`.
+- [x] Reproduce the unchanged GSI and staging tree in separate clean workspaces. Document source gaps and conflicting embedded partition paths.
 
 ## M4–M8 — Delivery gates
 

@@ -13,7 +13,7 @@
 - [x] M1 — Reproduce the [input and component inventory](docs/android-14-inventory.md) from a clean checkout and separately supplied firmware.
 - [x] Compile the [M2 offline candidate](docs/android-14-candidate.md) and stage the missing FiiO service targets.
 - [ ] M2 — Validate service behavior, labels, linker namespaces, graphics, storage and migration before integration.
-- [ ] M3 — Pin the AOSP build environment and reproduce a reference build.
+- [x] M3 — Reproduce the [offline GSI reference and staging tree](docs/android-14-gsi.md) on the 32 GiB host. Full AOSP compilation is deferred.
 - [ ] M4 — Build and verify the first offline image.
 - [ ] M5 — Test an integrated Android guest and record hardware-only gaps.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
