@@ -1,6 +1,6 @@
 # M3 partition rebuild and ARM64 service tests
 
-The [M3 resolution](android-14-resolution.md) supplies the ownership decisions and service replacements. Both filesystems and the guest are private lab artifacts. Keep M4 on hold pending review of the integration gaps below.
+The [M3 resolution](android-14-resolution.md) supplies the ownership decisions and service replacements. Both filesystems and the guest are private lab artifacts. The [M4 image report](android-14-image.md) covers subsequent assembly and the remaining integration gaps.
 
 ## Filesystem evidence
 

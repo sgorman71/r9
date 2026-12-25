@@ -16,7 +16,7 @@
 - [x] M3 — Reproduce the [offline GSI reference and staging tree](docs/android-14-gsi.md) on the 32 GiB host. Full AOSP compilation is deferred.
 - [x] Resolve [partition ownership and six service command restrictions](docs/android-14-resolution.md) offline while retaining VNDK 31.
 - [x] [Rebuild product and system_ext, review all 974 exclusions and exercise six scripts in an isolated ARM64 guest](docs/android-14-partitions.md). Framework integration remains open.
-- [ ] M4 — Build and verify the first offline image.
+- [x] M4 — Build and verify the [first offline image](docs/android-14-image.md) twice, including all four partitions and the scoped audio binding.
 - [ ] M5 — Test an integrated Android guest and record hardware-only gaps.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.

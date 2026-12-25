@@ -19,9 +19,13 @@ SIZES = {"product": 320, "system_ext": 1344}
 
 
 def check(stage):
+    listed = set()
     for line in verified(stage / "SHA256SUMS", INDEX).read_text().splitlines():
         digest, name = line.split(" *")
         verified(stage / name, digest)
+        listed.add(stage / name)
+    for p in (stage / "overlay").rglob("*"):
+        require(not p.is_symlink() and (p.is_dir() or p in listed), f"unverified overlay entry {p}")
 
 
 def entries(fs, number=2, name=""):
@@ -55,10 +59,38 @@ def entries(fs, number=2, name=""):
                 yield from entries(fs, child, name + "/" + part)
 
 
-def build(fs, source, stage, part, out, work, tools):
+def build(fs, source, stage, part, out, work, tools, identity=None):
     owners = json.loads((stage / "owners.json").read_text())
     prefix = "/" + part
     overlay = stage / "overlay" / part
+
+    def populate(add, expected):
+        for name, meta, inode in entries(fs, source):
+            if meta[0] >> 12 == 4:
+                add(name, meta)
+            else:
+                row = owners[prefix + name]
+                data = fs.content(inode)
+                require(hashlib.sha256(data).hexdigest() == row["sha256"], name)
+                add(name, meta, data)
+        require(all(p[len(prefix):] in expected for p in owners if p.startswith(prefix + "/")), part)
+        for p in sorted(overlay.rglob("*")):
+            if not p.is_file():
+                continue
+            name = "/" + str(p.relative_to(overlay))
+            if name in expected:
+                verified(p, expected[name][1])
+                continue
+            require(name.startswith("/etc/selinux/") and name.endswith(".cil"), name)
+            for d in ("/etc/selinux", "/etc/selinux/mapping"):
+                if d not in expected:
+                    add(d, expected["/etc"][0])
+            add(name, (0o100644, 0, 0, {"selinux": b"u:object_r:system_file:s0\0"}), p.read_bytes())
+
+    return write_ext4(part, out, work, tools, SIZES[part], populate, identity)
+
+
+def write_ext4(part, out, work, tools, size, populate, identity=None):
     expected = {}
     commands = ["rmdir /lost+found"]
     values = {}
@@ -85,37 +117,20 @@ def build(fs, source, stage, part, out, work, tools):
             commands.append(f"ea_set -f {file.name} {path} security.{key}")
         expected[name] = meta, None if data is None else hashlib.sha256(data).hexdigest()
 
-    for name, meta, inode in entries(fs, source):
-        if meta[0] >> 12 == 4:
-            add(name, meta)
-        else:
-            row = owners[prefix + name]
-            data = fs.content(inode)
-            require(hashlib.sha256(data).hexdigest() == row["sha256"], name)
-            add(name, meta, data)
-    require(all(p[len(prefix):] in expected for p in owners if p.startswith(prefix + "/")), part)
-    for p in sorted(overlay.rglob("*")):
-        if not p.is_file():
-            continue
-        name = "/" + str(p.relative_to(overlay))
-        if name in expected:
-            verified(p, expected[name][1])
-            continue
-        require(name.startswith("/etc/selinux/") and name.endswith(".cil"), name)
-        for d in ("/etc/selinux", "/etc/selinux/mapping"):
-            if d not in expected:
-                add(d, expected["/etc"][0])
-        add(name, (0o100644, 0, 0, {"selinux": b"u:object_r:system_file:s0\0"}), p.read_bytes())
+    populate(add, expected)
 
     def run(tool, *args):
         env = dict(os.environ, LD_LIBRARY_PATH=str(tools / 'usr/lib/x86_64-linux-gnu'),
                    MKE2FS_CONFIG=str(tools / 'etc/mke2fs.conf'))
+        if identity:
+            env["E2FSPROGS_FAKE_TIME"] = "1701734400"
         subprocess.run([tools / "usr/sbin" / tool, *args], cwd=work, env=env, check=True)
 
     img = out / (part + ".img")
-    run("mke2fs", "-q", "-t", "ext4", "-b", "4096", "-I", "256", "-N", "8192",
+    options = ["-U", identity, "-E", "hash_seed=" + identity] if identity else []
+    run("mke2fs", *options, "-q", "-t", "ext4", "-b", "4096", "-I", "256", "-N", "8192",
         "-O", "^has_journal,^orphan_file,^metadata_csum_seed,^64bit", "-m", "0",
-        "-L", part, img, f"{SIZES[part]}M")
+        "-L", part, img, f"{size}M")
     (work / "commands").write_text("\n".join(commands) + "\n")
     run("debugfs", "-w", "-f", "commands", img)
     run("e2fsck", "-fn", img)
@@ -127,7 +142,9 @@ def build(fs, source, stage, part, out, work, tools):
             if digest is not None:
                 require(hashlib.sha256(result.content(inode)).hexdigest() == digest, name)
         require(not expected, "incomplete partition")
-        print(part, "free bytes", M["u32"](mm, 1024+12)*4096)
+        free = M["u32"](mm, 1024+12)*4096
+        print(part, "free bytes", free)
+        return free
 
 
 def main():

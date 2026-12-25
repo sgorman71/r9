@@ -11,16 +11,43 @@ for mod in crc32c_generic crc16 mbcache jbd2 ext4 virtio_mmio virtio_blk binder_
     insmod "/$mod.ko"
 done
 sleep 1
-for disk in /dev/vda /dev/vdb; do
+for disk in /dev/vd?; do
     label=$(dd if="$disk" bs=1 skip=1144 count=16 2>/dev/null | tr -d "\000")
-    case "$label" in product|system_ext) mount -t ext4 -o ro "$disk" "/$label";; *) exit 1;; esac
+    case "$label" in
+        system) mount -t ext4 -o ro "$disk" /gsi; mount -o bind /gsi/system /system ;;
+        product|system_ext|vendor) mount -t ext4 -o ro "$disk" "/$label" ;;
+        *) exit 1 ;;
+    esac
 done
 ln -s /system_ext/apex /apex
-ln -s /product /system/product
-ln -s /system_ext /system/system_ext
-ln -s /apex/com.android.runtime/bin/linker64 /system/bin/linker64
-ln -s toybox /system/bin/sleep
 export LD_LIBRARY_PATH=/apex/com.android.runtime/lib64/bionic:/system/lib64
+if [ -f /image-test ]; then
+    test -s /vendor/lib/hw/audio.primary.sdm660.so
+    test -s /vendor/lib/hw/android.hardware.audio@6.0-impl.so
+    test "$(readlink /system/vendor)" = /vendor
+    test "$(readlink /system/system_ext)" = /system_ext
+    test "$(readlink /system/product)" = /product
+    # The utility library needs the standard audio SONAME. Exercise both resolutions.
+    scoped=$(awk '$1=="setenv" && $2=="LD_PRELOAD" {print $3}' /system/etc/init/audioserver.rc)
+    base=/system/lib64/android.hardware.audio@6.0.so
+    util=/system/lib64/android.hardware.audio@6.0-util.so
+    test "$scoped" = /system/lib64/r9/android.hardware.audio@6.0.so
+    LD_PRELOAD="$util" /system/bin/sh -c 'cat /proc/$$/maps; :' >/control
+    LD_PRELOAD="$scoped:$util" /system/bin/sh -c 'cat /proc/$$/maps; :' >/selected
+    grep -Fq "$base" /control
+    if grep -Fq "$scoped" /control; then exit 1; fi
+    grep -Fq "$scoped" /selected
+    if grep -Fq "$base" /selected; then exit 1; fi
+    echo 'PASS four mounts and scoped audio loader control'
+else
+    ln -s /product /system/product
+    ln -s /system_ext /system/system_ext
+    ln -s /apex/com.android.runtime/bin/linker64 /system/bin/linker64
+    ln -s toybox /system/bin/sleep
+    ln -s toolbox /system/bin/getprop
+    ln -s toolbox /system/bin/setprop
+    ln -s toolbox /vendor/bin/setprop
+fi
 test -s /system/product/etc/build.prop
 test -s /system/system_ext/apex/com.android.vndk.v31.apex
 for abi in lib lib64; do
@@ -29,9 +56,6 @@ done
 echo 'Mounted both images and verified VNDK 31'
 mkdir -p /dev/socket /mnt/vendor/persist /data/misc/r9-logs
 chmod 700 /data/misc/r9-logs
-ln -s toolbox /system/bin/getprop
-ln -s toolbox /system/bin/setprop
-ln -s toolbox /vendor/bin/setprop
 cp /ready.prop /dev/__properties__
 /recorder >/events &
 sleep 1

@@ -12,7 +12,17 @@ export PATH="$tools/usr/bin:$PATH" LD_LIBRARY_PATH="$tools/usr/lib/x86_64-linux-
 cd "$work"
 mkdir -p root/{dev,sys,proc,product,system_ext,bin}
 (cd "$parts" && sha256sum -c SHA256SUMS --strict)
-python3 -B "$src/prepare.py" "$images" "$stage" "$work/root"
+extra=()
+if [[ ${6:-} == image ]]; then
+    mkdir root/{gsi,system,vendor}
+    for part in system vendor; do
+        extra+=(-drive "if=none,id=$part,readonly=on,format=raw,file=$parts/$part.img"
+                -device "virtio-blk-device,drive=$part")
+    done
+    touch root/image-test
+else
+    python3 -B "$src/prepare.py" "$images" "$stage" "$work/root"
+fi
 cp "$tools/usr/bin/busybox" root/bin/
 for mod in crc32c_generic crc16 mbcache jbd2 ext4 virtio_mmio virtio_blk binder_linux; do
     xz -dc "$(find "$tools/usr/lib/modules" -name "$mod.ko.xz")" > "root/$mod.ko"
@@ -28,6 +38,7 @@ install -m 755 "$src/init.sh" root/init
 timeout 100 qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a57 -m 768M \
     -nodefaults -nic none -display none -monitor none -serial stdio -no-reboot \
     -kernel "$tools"/boot/vmlinuz-*arm64 -initrd initrd -append 'console=ttyAMA0 quiet panic=-1' \
+    "${extra[@]}" \
     -drive "if=none,id=p,readonly=on,format=raw,file=$parts/product.img" -device virtio-blk-device,drive=p \
     -drive "if=none,id=s,readonly=on,format=raw,file=$parts/system_ext.img" -device virtio-blk-device,drive=s \
     | stdbuf -o0 tr -d '\r' | tee log
