@@ -53,7 +53,22 @@ if framework:
     if virtual:
         events += ("ro.hw_timeout_multiplier", "pm.dexopt.first-boot", "ro.frp.pst")
         actions = actions.replace("echo R9CHECK-START;", "echo R9CHECK-START; ls -lZ /dev/block/vda;")
-        actions = actions.replace(" -s Zygote", " -s vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
+        filters = " -s "
+        if sys.argv[5:] == ["--permission-probe"]:
+            # Android init consumes one layer of quoting before passing -c to sh.
+            check = Path(__file__).with_name("permission-check.sh").read_text()
+            check = " ".join(line.strip() for line in check.splitlines() if line and not line.startswith("#"))
+            if '"' in check or "\\" in check:
+                raise ValueError("Unsupported init quoting in guest check")
+            check = check.replace("$", "$$")
+            actions = actions.replace("echo R9CHECK-END;", check + "; echo R9CHECK-END;")
+            actions = actions.replace("system_server|zygote", "permissioncontr|systemui|system_server|zygote")
+            filters = (" -b events -s am_proc_start am_proc_bound am_proc_died am_kill am_crash "
+                       "am_anr am_process_start_timeout PermissionControllerManager PermissionControllerService "
+                       "ServiceConnector ActivityThread ActivityTaskManager "
+                       "PermissionController PackageManagerService AndroidFuture UserController ")
+        actions = actions.replace(" -s Zygote", filters +
+                                  "vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
                                   "DefaultPermGrantPolicy StorageManagerService PackageInstallerSession "
                                   "PersistentDataBlockService TestHarnessModeService artd ArtService dex2oat dex2oat64 Zygote")
     delays = "20" + " 30" * (77 if virtual else 8)

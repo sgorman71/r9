@@ -158,6 +158,68 @@ E/AndroidRuntime( 601):   at android.hardware.light.ILights$Stub$Proxy.setLightS
         self.assertEqual(result["lights_failure_pids"], ["601"])
         self.assertFalse(result["observed"]["boot_completed"])
 
+    def test_permission_start_is_guarded_and_one_shot(self):
+        # Use only mock dumps and a recorded command. Never invoke Android tools.
+        component = "com.android.permissioncontroller/.permission.service.PermissionControllerServiceImpl"
+        pending = "Pending ServiceRecord{a u0 " + component + "}"
+        held = "OnHold Norm # 1: ProcessRecord{a 0:com.android.permissioncontroller/u0a92}"
+        ready = "mProcessesReady=true mSystemReady=true mBooted=false"
+        script = (guest / "permission-check.sh").read_text()
+        joined = " ".join(line.strip() for line in script.splitlines() if line and not line.startswith("#"))
+        mock = """
+checked=
+pidof() { [ "$ui" = running ]; }
+timeout() {
+    case "$2:$4" in
+        dumpsys:services) echo "$bind" ;;
+        dumpsys:processes) echo "$hold"; echo "$flags" ;;
+        cmd:start-activity) echo "$*"; return 1 ;;
+        *) exit 99 ;;
+    esac
+}
+ui=$1; bind=$2; hold=$3; flags=$4
+""" + joined + "\n" + joined
+        def run(ui="running", bind=pending, hold=held, flags=ready):
+            return subprocess.check_output(["sh", "-c", mock, "check", ui, bind, hold, flags], text=True)
+        self.assertEqual(run().splitlines(), ["R9-PERMISSION held-ready",
+                         "45 cmd activity start-activity --user 0 -a android.intent.action.MANAGE_PERMISSIONS -p com.android.permissioncontroller",
+                         "R9-PERMISSION start-status=1"])
+        self.assertEqual(run(ui="absent"), "")
+        self.assertEqual(run(bind=pending.replace("u0 ", "u1 ")), "")
+        self.assertEqual(run(bind=""), "")
+        self.assertEqual(run(hold=held.replace("0:", "123:")), "")
+        self.assertEqual(run(hold=held.replace("u0a", "u1a")), "")
+        self.assertEqual(run(flags=ready.replace("true", "false")), "")
+        self.assertEqual(run(flags=ready.replace("false", "true")), "")
+
+    def test_permission_callback_wait_is_not_phase_progress(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+I/SystemServiceManager( 601): Starting phase 550
+D/SystemServerTiming( 601): Permission_callback_waiting-0
+I/ActivityManager( 601): Start proc 712:com.android.systemui/u0a81 for service
+W/Watchdog( 602):     at com.android.server.policy.PermissionPolicyService.grantOrUpgradeDefaultRuntimePermissionsIfNeeded(Unknown)
+D/SystemServerTiming( 602): OnBootPhase_600
+"""
+        result = summarize(data)
+        self.assertEqual(result["permission_wait_pids"], ["601"])
+        self.assertFalse(result["permission_controller_pids"])
+        self.assertFalse(result["permission_watchdog_pids"])
+        self.assertFalse(result["observed"]["past_phase_550"])
+        stalled = summarize(data.replace(b"Watchdog( 602", b"Watchdog( 601"))
+        self.assertEqual(stalled["permission_watchdog_pids"], ["601"])
+        result = summarize(data + b"""
+I/ActivityManager( 601): Start proc 713:com.android.permissioncontroller/u0a82 for service
+I/am_proc_bound( 601): [0,713,com.android.permissioncontroller]
+D/SystemServerTiming( 601): OnBootPhase_600
+""")
+        self.assertEqual(result["permission_controller_pids"], ["713"])
+        self.assertEqual(result["controller_bound_server_pids"], ["601"])
+        self.assertEqual(result["past_phase_550_pids"], ["601"])
+        self.assertFalse(result["observed"]["boot_completed"])
+
     def test_persistent_block_requires_guest_disk_and_path(self):
         data = b"""R9LAB profile=virtual
 R9 LAB enforcing=1
@@ -296,6 +358,11 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                         self.assertIn(2, result["backlight_modes"])
                         self.assertTrue(any(0 < v <= 1 for v in result["backlight_levels"]))
                         self.assertTrue(set(result["backlight_pids"]) & set(result["window_ready_pids"]))
+                    if b"android.intent.action.MANAGE_PERMISSIONS" in disk["/init.environ.rc"]:
+                        self.assertTrue(result["permission_hold_observed"])
+                        self.assertEqual(result["permission_start_statuses"], ["0"])
+                        self.assertTrue(set(result["controller_bound_server_pids"]) &
+                                        set(result["permission_wait_pids"]))
                     if "/boot.xml" in disk:
                         for xml in ("/device.xml", "/boot.xml"):
                             root_node = ET.fromstring(disk[xml])

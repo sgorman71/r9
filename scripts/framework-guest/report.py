@@ -68,6 +68,17 @@ def summarize(raw):
                 if phase > base and (pid, base) in phases[:i] and pid in servers}
 
     beyond, beyond_200, beyond_500 = (later_phase(n) for n in (100, 200, 500))
+    permission_waits = servers & set(re.findall(
+        r"D/SystemServerTiming\s*\(\s*(\d+)\): Permission_callback_waiting-0\b", text))
+    permission_stalls = permission_waits & set(re.findall(
+        r"W/Watchdog\s*\(\s*(\d+)\):\s+at com\.android\.server\.policy\.PermissionPolicyService"
+        r"\.grantOrUpgradeDefaultRuntimePermissionsIfNeeded\(", text))
+    controller_starts = re.findall(
+        r"I/ActivityManager\s*\(\s*(\d+)\): Start proc (\d+):com\.android\.permissioncontroller/", text)
+    bound_events = set(re.findall(
+        r"I/am_proc_bound\s*\(\s*(\d+)\): \[0,(\d+),com\.android\.permissioncontroller\]", text))
+    controller_bound = {pid for pid, child in controller_starts if pid in servers and (pid, child) in bound_events}
+    past_550 = later_phase(550)
     support = set(re.findall(r"I/R9Display\s*\(\s*\d+\): backlight support pid=(\d+)\b", text))
     panel = re.findall(
         r"I/R9Display\s*\(\s*\d+\): backlight (power|brightness) pid=(\d+) mode=([0-4]) "
@@ -110,6 +121,7 @@ def summarize(raw):
                              ("ro.frp.pst", "/dev/block/vda") in properties),
         "virtual_backlight": bool(panel_pids),
         "after_phase_500_callbacks": bool(after_callbacks),
+        "past_phase_550": bool(past_550),
         "past_phase_500": bool(beyond_500),
         "past_phase_200": bool(beyond_200),
         "past_phase_100": bool(beyond),
@@ -148,6 +160,13 @@ def summarize(raw):
                 block_checksum_failure_pids=re.findall(
                     r"E/AndroidRuntime\s*\(\s*(\d+)\): Caused by: java.lang.IllegalStateException: invalid checksum", text),
                 lights_failure_pids=sorted(set(light_errors)),
+                permission_hold_observed="R9-PERMISSION held-ready" in text,
+                permission_start_statuses=re.findall(r"R9-PERMISSION start-status=(\d+)\b", text),
+                controller_bound_server_pids=sorted(controller_bound),
+                permission_wait_pids=sorted(permission_waits),
+                permission_watchdog_pids=sorted(permission_stalls),
+                permission_controller_pids=[child for pid, child in controller_starts if pid in servers],
+                past_phase_550_pids=sorted(past_550),
                 past_phase_500_pids=sorted(beyond_500),
                 past_phase_200_pids=sorted(beyond_200),
                 headless_layers=len(re.findall(r"I/R9Display.*created headless layer id=\d+", text)),

@@ -12,6 +12,10 @@ verify_images() (
 verify_images
 (cd "$tools" && sha256sum -c "$src/runtime.sha256" --strict)
 if [[ $4 == nodisplay || $4 == composition || $4 == virtual ]]; then (cd "$tools" && sha256sum -c "$src/compiler.sha256" --strict); fi
+if (( $# > 5 )) && [[ $4 != virtual || $# != 6 || $6 != --permission-probe ]]; then
+    echo "Only virtual accepts an optional sixth argument (--permission-probe)" >&2
+    exit 2
+fi
 libc=
 if [[ $4 == virtual ]]; then libc=$(realpath "${5:?provide GSI ARM64 libc.so}"); fi
 mkdir "$3"
@@ -47,7 +51,7 @@ case "$4" in
     single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual) slot= ;;
     *) exit 2 ;;
 esac
-python3 -B "$src/lab.py" "$parts" "$tools" "$4" "$libc" >lab-build.log 2>&1
+python3 -B "$src/lab.py" "$parts" "$tools" "$4" "$libc" "${@:6}" >lab-build.log 2>&1
 drives+=(-drive "if=none,id=lab,readonly=on,format=raw,file=$PWD/lab.img" -device virtio-blk-device,drive=lab)
 if [[ $4 == virtual ]]; then
     # A fresh zero disk with writes confined to a temporary QEMU snapshot.

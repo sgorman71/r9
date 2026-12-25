@@ -66,7 +66,7 @@ The virtual overlay now omits the two boot control declarations from its copies 
 
 In the next run vold logged that neither AIDL nor HIDL boot control was available and proceeded without the repeated requests. The same system_server (PID 1011) queried brightness support, requested ON, applied brightness 0.397638 and entered phases 520 and 550. Both SystemServerTiming and SystemServiceManager recorded the two phases. The ILights.setLightState exception did not recur. The guest created 52 layer handles. Activity Manager started a System UI process for ImageWallpaper. There was no evidence of a usable graphical session.
 
-During phase 550 PermissionPolicyService waited on a future in grantOrUpgradeDefaultRuntimePermissionsIfNeeded for user 0. The watchdog reported a blocked main thread for 602 seconds, killed system_server and Zygote exited. The guest was stopped after the failure. Boot completion was never observed. Next, trace the PermissionController binding and callback without changing default permissions.
+During phase 550 PermissionPolicyService waited on a future in grantOrUpgradeDefaultRuntimePermissionsIfNeeded for user 0. The watchdog reported a blocked main thread for 602 seconds, killed system_server and Zygote exited. The guest was stopped after the failure. Boot completion was never observed. The [PermissionController follow-up](android-14-permissions.md) traced the pending service and tested process startup.
 
 All four M4 hashes matched after shutdown and the disposable backing file remained zero. VNDK 31 stayed mounted, SELinux was enforcing and the 32 GiB environment retained 2.1 GiB free. No physical hardware was used.
 

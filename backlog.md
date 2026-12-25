@@ -22,7 +22,8 @@
 - [x] Resolve DisplayEventReceiver initialization with a [guest display and VSYNC source](docs/android-14-display.md) and verify phase 200 after package scanning.
 - [x] Verify [tunnel mode callbacks, headless surface creation and Window Manager startup](docs/android-14-display.md#window-manager-and-phase-500) through entry into phase 500.
 - [x] Verify [virtual backlight power and brightness](docs/android-14-display.md#virtual-backlight) and reach phases 520 and 550 in the single-slot guest.
-- [ ] Trace the [phase 550 permissions callback wait](docs/android-14-display.md#single-slot-storage-and-phase-550) and verify system_server survives it.
+- [x] Trace the [phase 550 controller process hold](docs/android-14-permissions.md) and verify application process attachment in the guest.
+- [ ] Trace PermissionController service binding and callback delivery after process attachment. Verify system_server survives phase 550.
 - [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.
