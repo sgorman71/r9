@@ -2,7 +2,7 @@
 
 The offline candidate compiles with the Google Android 14 platform, R9 system_ext, product and vendor policies after rebasing. Both verified M1 extractions produced the same policy SHA-256, `502d418fd462dc66cb680d22e39d3ac4a1c767d2df4137abdf1f2838c767aad6`. The [original combinations](android-14-policy.md) remain failure controls.
 
-**Hold integrated guest testing.** The output is an offline policy experiment and a private staging directory. The files have no executable mode. The context fragments have yet to be merged into Android's partition-specific context databases or applied to built images. Only the four reviewed USB scripts run in the host simulation, with a shell function recording mixer arguments and external command lookup disabled. No Android binary, startup script or hardware interface runs.
+**Hold integrated guest testing.** The [M3 follow-up](android-14-resolution.md) addresses the six command restrictions in a separate offline staging tree. The output is an offline policy experiment and a private staging directory. The files have no executable mode. The context fragments have yet to be merged into Android's partition-specific context databases or applied to built images. Only the four reviewed USB scripts run in the host simulation, with a shell function recording mixer arguments and external command lookup disabled. No Android binary, startup script or hardware interface runs.
 
 ## Replay
 

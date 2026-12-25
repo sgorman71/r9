@@ -14,6 +14,7 @@
 - [x] Compile the [M2 offline candidate](docs/android-14-candidate.md) and stage the missing FiiO service targets.
 - [ ] M2 — Validate service behavior, labels, linker namespaces, graphics, storage and migration before integration.
 - [x] M3 — Reproduce the [offline GSI reference and staging tree](docs/android-14-gsi.md) on the 32 GiB host. Full AOSP compilation is deferred.
+- [x] Resolve [partition ownership and six service command restrictions](docs/android-14-resolution.md) offline while retaining VNDK 31.
 - [ ] M4 — Build and verify the first offline image.
 - [ ] M5 — Test an integrated Android guest and record hardware-only gaps.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
