@@ -1,0 +1,169 @@
+"""Check M5 property dispatch, system server entry and guest-only audio selection."""
+import hashlib
+import mmap
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+root = Path(__file__).resolve().parents[1]
+guest = root / "scripts/framework-guest"
+summarize = runpy.run_path(str(guest / "report.py"))["summarize"]
+ext4 = runpy.run_path(str(root / "scripts/r9-partitions.py"))["M"]["Ext4"]
+captures = [Path(name) for name in sys.argv[1:]]
+
+
+def files(log):
+    with log.with_name("lab.img").open("rb") as disk, mmap.mmap(disk.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+        return {path: data for path, data, _, _ in ext4(mm).walk()}
+
+
+class StartupTests(unittest.TestCase):
+    def test_distinguish_fork_entry_and_death(self):
+        data = b"""R9LAB profile=framework
+R9 LAB enforcing=1
+I/Zygote  (  399): System server process 636 has been created
+I/SystemServer(  638): Entered the Android system server!
+"""
+        self.assertFalse(summarize(data)["observed"]["matched_system_server_entry"])
+        result = summarize(data + b"""I/SystemServer(  636): Entered the Android system server!
+E/Zygote  (  399): Exit zygote because system server (pid 636) has terminated
+""")
+        self.assertTrue(result["observed"]["matched_system_server_entry"])
+        self.assertEqual(result["system_server_terminations"], ["636"])
+        self.assertFalse(result["observed"]["boot_completed"])
+
+    def test_negative_display_control(self):
+        data = b"""R9LAB profile=nodisplay
+R9 LAB enforcing=1
+I/R9Display(  909): SurfaceFlinger registration 0
+0 SurfaceFlinger: [android.ui.ISurfaceComposer]
+I/AudioHwDevice(  300): openOutputStream(), HAL returned sampleRate 48000, status -19
+"""
+        result = summarize(data)
+        self.assertTrue(result["display_control"])
+        self.assertEqual(result["output_statuses"], {"-19": 1})
+        self.assertFalse(result["observed"]["boot_completed"])
+
+    def test_display_wait_is_not_boot(self):
+        data = b"""R9LAB profile=composition
+R9 LAB enforcing=1
+D/SystemServerTiming( 1165): OnBootPhase_100
+D/SystemServerTiming( 1165): OnBootPhase_100_com.android.server.lights.LightsService
+I/R9Display( 533): headless metadata 34
+I/R9Display( 533): unsupported transaction 2
+E/AndroidRuntime( 1165): java.lang.RuntimeException: Failed to initialize display event receiver.  status=-19
+"""
+        report = summarize(data)
+        self.assertEqual(report["boot_phases"], [100])
+        self.assertEqual(report["display_event_errors"], {"-19": 1})
+        self.assertEqual(report["display_metadata"], {"34": 1})
+        self.assertEqual(report["unsupported_display_calls"], {"2": 1})
+        self.assertFalse(report["observed"]["boot_completed"])
+
+    def test_output_evidence_is_scoped(self):
+        data = b"""R9LAB profile=direct
+R9 LAB enforcing=1
+[ 12.4] R9LAB ro.hardware.audio.primary=default
+I/AudioFlinger( 526): loadHwModule() Loaded primary audio interface, handle 10
+I/AudioFlinger( 526): openOutput() this 0x1, module 10 Device AUDIO_DEVICE_OUT_SPEAKER, @:, SamplingRate 48000, Format 0x000001, Channels 0x3, flags 0x6
+I/AudioFlinger( 526): HAL output buffer size 480 frames, normal sink buffer size 960 frames
+I/AudioFlinger( 526): AudioFlinger's thread 0x1 tid=686 ready to run
+V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned 0 patchHandle 12
+"""
+        self.assertTrue(summarize(data)["observed"]["software_primary_open"])
+        for before, after in [(b"module 10", b"module 11"), (b"returned 0", b"returned -1"),
+                              (b"526): HAL", b"527): HAL"), (b"=default", b"=sdm660"),
+                              (b"ready to run", b"failed")]:
+            self.assertFalse(summarize(data.replace(before, after))["observed"]["software_primary_open"])
+
+    def test_guest_inventory(self):
+        # Host-only fixtures. No device paths or property service are accessed.
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            (base / "fiio").mkdir()
+            (base / "fiio/sn_num").write_text("fixture")
+            (base / "fiio/bn_num").symlink_to("sn_num")
+            probe = (guest / "inventory.sh").read_text()
+            probe = probe.replace("/vendor/bin/setprop", "echo").replace("/mnt/vendor/persist", folder)
+            result = subprocess.check_output(["sh", "-eu", "-c", probe], text=True)
+            self.assertEqual(result.splitlines(), [
+                "vendor.fiio.check.sn true", "vendor.fiio.check.wifi false",
+                "vendor.fiio.check.bt false", "vendor.fiio.check.nb false"])
+        script = (guest / "numservice.sh").read_text()
+        for value in ("true", "false", "missing", ""):
+            wrapper = 'getprop() { echo "$VALUE"; }\nsetprop() { echo "$@"; }\n'
+            proc = subprocess.run(["sh", "-c", wrapper + script], env={"VALUE": value},
+                                  text=True, capture_output=True)
+            if value in ("true", "false"):
+                self.assertEqual(proc.returncode, 0)
+                self.assertEqual(proc.stdout.splitlines(), [
+                    f"pensir.check.file.{key} {value}" for key in ("sn", "wifi", "bt", "nb")])
+            else:
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertFalse(proc.stdout)
+
+    def test_configuration(self):
+        if not captures:
+            self.skipTest("Supply framework and corrected adapter captures")
+        for path in captures:
+            profile = summarize(path.read_bytes())["profile"]
+            disk = files(path)
+            self.assertIn(b"setprop dalvik.vm.usejit false", disk["/init.rc"])
+            self.assertIn(b"ro.hardware.audio.primary=default", disk["/build.prop"])
+            self.assertTrue(disk["/vendor_sepolicy.cil"].endswith((guest / "framework.cil").read_bytes()))
+            plat = disk["/plat_property_contexts"]
+            names = re.findall(rb"^([\w.]+) u:object_r:r9_trigger_prop:s0 exact string$", plat, re.M)
+            self.assertEqual(len(set(names)), 15)
+            self.assertEqual(plat.count(b":r9_check_prop:s0 exact bool"), 4)
+            self.assertEqual(disk["/vendor_property_contexts"].count(b":r9_inventory_prop:s0 exact bool"), 4)
+            self.assertNotIn(b"persist.sys.useradb", disk["/numservice.sh"])
+            self.assertNotIn(b"usb.config", disk["/numservice.sh"])
+            self.assertEqual("/display" in disk, profile == "nodisplay")
+            self.assertEqual("/composition" in disk, profile == "composition")
+            if profile == "composition":
+                self.assertIn(b"dalvik.vm.extra-opts -Xint", disk["/init.environ.rc"])
+                self.assertIn(b"headless metadata", disk["/composition"])
+            if profile == "framework":
+                self.assertNotIn("/libaudiohal@6.0.so", disk)
+                continue
+            self.assertNotIn(b"LD_PRELOAD", disk["/audioserver.rc"])
+            self.assertIn("/hw/android.hidl.memory@1.0-impl.so", disk)
+            self.assertEqual(hashlib.sha256(disk["/hw/r9.so"]).hexdigest(),
+                             "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23")
+            with tempfile.TemporaryDirectory(dir=path.parent) as d:
+                adapter = Path(d) / "adapter.so"
+                adapter.write_bytes(disk["/libaudiohal@6.0.so"])
+                dynamic = subprocess.check_output(["readelf", "-d", adapter])
+                self.assertIn(b"[/system/lib64/hw/r9.so]", dynamic)
+                self.assertNotIn(b"[android.hardware.audio@6.0.so]", dynamic)
+
+    def test_framework(self):
+        if not captures:
+            self.skipTest("Supply guest captures")
+        for path in captures:
+            result = summarize(path.read_bytes())
+            with self.subTest(profile=result["profile"]):
+                for key in ("selinux_policy_loaded", "vndk31_mounted", "zygote_preload_end",
+                            "matched_system_server_entry", "fiio_stop_dispatched", "numservice"):
+                    self.assertTrue(result["observed"][key], key)
+                self.assertFalse(result["rejected_fiio_triggers"])
+                self.assertEqual(result["last_properties"]["dalvik.vm.usejit"], "false")
+                if result["profile"] == "composition":
+                    self.assertIn(100, result["boot_phases"])
+                    self.assertGreater(result["display_metadata"]["34"], 0)
+                    self.assertFalse(result["display_constructor_failure"])
+                    self.assertGreaterEqual(len(result["socket_listeners"]), 2)
+                if result["profile"] in ("direct", "nodisplay", "composition"):
+                    self.assertEqual(result["audio_adapter_errors"], 0)
+                    self.assertEqual(result["audio_rpc_errors"], 0)
+                    self.assertTrue(result["observed"]["software_primary_open"])
+                for key in ("sn", "wifi", "nb", "bt"):
+                    self.assertEqual(result["last_properties"]["pensir.check.file." + key], "false")
+
+
+if __name__ == "__main__":
+    unittest.main(argv=sys.argv[:1])

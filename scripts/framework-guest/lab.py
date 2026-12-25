@@ -1,13 +1,20 @@
 """Create a small separate read-only guest configuration disk for QEMU virt."""
 from pathlib import Path
+import hashlib
 import mmap
+import re
 import runpy
 import sys
 import tempfile
+import subprocess
 
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
-profile = sys.argv[3]
+composition = sys.argv[3] == "composition"
+display = composition or sys.argv[3] == "nodisplay"
+direct = display or sys.argv[3] == "direct"
+framework = direct or sys.argv[3] == "framework"
+profile = "virt" if framework else sys.argv[3]
 events = ("servicemanager.ready", "hwservicemanager.ready", "apexd.status",
           "ro.crypto.state", "sys.use_memfd", "odsign.verification.done", "init.svc.zygote",
           "init.svc.zygote_secondary", "init.svc.surfaceflinger", "init.svc.audioserver",
@@ -39,6 +46,20 @@ service r9checks /system/bin/sh -c "for delay in 20 30 30 30; do sleep $$delay; 
     disabled
     oneshot
 """
+if framework:
+    events += ("dalvik.vm.usejit", "ro.hardware.audio.primary", "init.svc.numservice")
+    events += tuple("pensir.check.file." + key for key in ("sn", "wifi", "bt", "nb"))
+    actions = actions.replace("20 30 30 30", "20 30 30 30 30 30 30 30 30")
+    actions = actions.replace(" -s Zygote", " -s R9Display Watchdog Zygote ZygoteProcess SystemServerTiming "
+                              "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
+                              "DeviceHAL DevicesFactoryHAL AudioHwDevice FactoryHal "
+                              "APM_AudioPolicyManager AudioPolicyService StreamHAL StreamOutHAL "
+                              "StreamHalHidl DeviceHalHidl AudioFlinger AudioHALDevice")
+    if display:
+        events += ("dalvik.vm.extra-opts",)
+        actions = actions.replace("on fs\n", "on early-init\n    setprop dalvik.vm.extra-opts -Xint\n\non fs\n")
+    # Exercise the original stop action without starting logging.
+    actions += "\non post-fs-data\n    setprop fiio.output.logs 0\n"
 for name in events:
     actions += f'\non property:{name}=*\n    write /dev/kmsg "R9LAB {name}=${{{name}}}"\n'
 
@@ -52,6 +73,76 @@ def source(part, name):
     raise ValueError(name)
 
 
+def display_control(add):
+    here = Path(__file__).parent
+    with tempfile.TemporaryDirectory(dir=".") as directory:
+        root = Path(directory)
+        libs = []
+        for name in ("libbinder_ndk.so", "liblog.so"):
+            library = root / name
+            library.write_bytes(source("system", "/system/lib64/" + name)[1])
+            libs.append(library)
+        flags = []
+        if composition:
+            gui = source("system", "/system/lib64/libgui.so")[1]
+            if hashlib.sha256(gui).hexdigest() != "5082485c81332d057f6c445fd932715e7278b8290843c721f8eaae982688843d":
+                raise ValueError("Unexpected display interface")
+            flags.append("-DR9_COMPOSITION")
+        binary = root / "display"
+        subprocess.run([tools / "usr/bin/clang-19", "--target=aarch64-linux-android34",
+                        "-O2", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-nostdlib",
+                        "-fuse-ld=lld-19", "-fPIE", "-pie",
+                        "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
+                        *flags, here / "display.c", *libs, "-o", binary], check=True)
+        add("/composition" if composition else "/display", source("system", "/system/bin/surfaceflinger")[0], binary.read_bytes())
+
+
+def audio_adapter(add):
+    # Direct path in the GSI adapter's single DT_NEEDED string. Keep the
+    # platform-wide client, libbinder and the R9 transaction map unchanged.
+    meta, adapter = source("system", "/system/lib64/libaudiohal@6.0.so")
+    old = b"android.hardware.audio@6.0.so\0"
+    path = b"/system/lib64/hw/r9.so\0"
+    if (hashlib.sha256(adapter).hexdigest() != "c7be8a4becd1270098c327525220cb2be5e61aaa12d6f51340f2e9afb379250e"
+            or adapter.count(old) != 1 or adapter.index(old) != 20330):
+        raise ValueError("Unexpected Android 14 audio adapter")
+    add("/libaudiohal@6.0.so", meta, adapter.replace(old, path.ljust(len(old), b"\0")))
+    meta, client = source("system", "/system/lib64/r9/android.hardware.audio@6.0.so")
+    if hashlib.sha256(client).hexdigest() != "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23":
+        raise ValueError("Unexpected M4 client")
+    # Reproduce the pinned GSI hw directory and its sole existing module.
+    add("/hw", source("system", "/system/lib64/hw")[0])
+    module = "/hw/android.hidl.memory@1.0-impl.so"
+    add(module, *source("system", "/system/lib64" + module))
+    add("/hw/r9.so", meta, client)
+    meta, rc = source("system", "/system/etc/init/audioserver.rc")
+    preload = b"    setenv LD_PRELOAD /system/lib64/r9/android.hardware.audio@6.0.so\n"
+    if rc.count(preload) != 1:
+        raise ValueError("Unexpected audioserver configuration")
+    add("/audioserver.rc", meta, rc.replace(preload, b""))
+
+
+def fiio(add):
+    here = Path(__file__).parent
+    _, rc = source("vendor", "/etc/init/hw/init.fiio.common.rc")
+    names = re.findall(rb"^on property:((?:fiio[.]|persist[.](?:gesture|fiio)[.])[\w.]+)=", rc, re.M)
+    if len(names) != 21 or len(set(names)) != 15:
+        raise ValueError("Unexpected FiiO triggers")
+    meta, plat = source("system", "/system/etc/selinux/plat_property_contexts")
+    plat += b"\n" + b"".join(n + b" u:object_r:r9_trigger_prop:s0 exact string\n" for n in sorted(set(names)))
+    vmeta, vendor = source("vendor", "/etc/selinux/vendor_property_contexts")
+    vendor += b"\n"
+    for key in (b"sn", b"wifi", b"bt", b"nb"):
+        plat += b"pensir.check.file." + key + b" u:object_r:r9_check_prop:s0 exact bool\n"
+        vendor += b"vendor.fiio.check." + key + b" u:object_r:r9_inventory_prop:s0 exact bool\n"
+    add("/plat_property_contexts", meta, plat)
+    add("/vendor_property_contexts", vmeta, vendor)
+    meta, probe = source("vendor", "/bin/r9-factory-probe")
+    add("/r9-factory-probe", meta, probe + b"\n" + (here / "inventory.sh").read_bytes())
+    meta, _ = source("system", "/system/bin/numservice.sh")
+    add("/numservice.sh", meta, (here / "numservice.sh").read_bytes())
+
+
 def populate(add, _):
     meta, data = source("system", "/init.environ.rc")
     add("", (0o40755, 0, 0, meta[3]))
@@ -60,6 +151,9 @@ def populate(add, _):
         # QEMU has one immutable system and no A/B slots or update payload.
         meta, prop = source("vendor", "/build.prop")
         assert prop.count(b"ro.build.ab_update=true") == 1
+        if framework:
+            prop = prop.replace(b"ro.sf.lcd_density=xhdpi", b"ro.sf.lcd_density=320")
+            prop += b"\nro.hardware.audio.primary=default\n"
         add("/build.prop", meta, prop.replace(b"ro.build.ab_update=true", b"ro.build.ab_update=false"))
         meta, rc = source("system", "/system/etc/init/hw/init.rc")
         ab = b"    exec_start update_verifier_nonencrypted\n"
@@ -67,6 +161,9 @@ def populate(add, _):
         if profile in ("memfd", "netfilter", "audio", "virt"):
             assert rc.count(b"setprop sys.use_memfd false") == 1
             rc = rc.replace(b"setprop sys.use_memfd false", b"setprop sys.use_memfd true")
+        if framework:
+            rc = rc.replace(b"setprop sys.use_memfd true",
+                            b"setprop sys.use_memfd true\n    setprop dalvik.vm.usejit false")
         add("/init.rc", meta, rc.replace(ab, b""))
     if profile in ("headless", "memfd", "netfilter", "audio", "virt"):
         # Keep unavailable display devices from repeatedly restarting Zygote.
@@ -75,10 +172,21 @@ def populate(add, _):
                            ("vendor", "/etc/init/vendor.qti.hardware.display.allocator-service.rc")]:
             meta, rc = source(part, path)
             assert rc.startswith(b"service ") and rc.count(b"    class ") == 1
-            add("/" + Path(path).name, meta, rc.replace(b"    class ", b"    disabled\n    class "))
+            if display and part == "system":
+                rc = b"service r9display /system/bin/surfaceflinger\n    class core\n    user system\n    oneshot\n"
+            else:
+                rc = rc.replace(b"    class ", b"    disabled\n    class ")
+            add("/" + Path(path).name, meta, rc)
     if profile in ("audio", "virt"):
         meta, policy = source("vendor", "/etc/selinux/vendor_sepolicy.cil")
         extra = Path(__file__).with_name("audio.cil").read_bytes()
+        if framework:
+            fiio(add)
+            if direct:
+                audio_adapter(add)
+            if display:
+                display_control(add)
+            extra += Path(__file__).with_name("framework.cil").read_bytes()
         add("/vendor_sepolicy.cil", meta, policy + b"\n" + extra)
     meta, _ = source("vendor", "/etc/fstab.default")
     add("/fstab.default", meta, b"tmpfs /data tmpfs nosuid,nodev,mode=0771 defaults\n")

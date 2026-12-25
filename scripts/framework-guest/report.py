@@ -7,9 +7,33 @@ import re
 import sys
 
 
+def primary_open(text):
+    """Require the same process, primary handle and stream interval for every event."""
+    handles = {}
+    active = {}
+    for pid, message in re.findall(r"(?:I/AudioFlinger|V/APM_AudioPolicyManager)\s*\(\s*(\d+)\): ([^\n]+)", text):
+        loaded = re.search(r"Loaded primary audio interface, handle (\d+)", message)
+        if loaded:
+            handles[pid] = loaded[1]
+            active.pop(pid, None)
+        if message.startswith("openOutput()"):
+            active.pop(pid, None)
+            request = re.search(r"module (\d+) Device AUDIO_DEVICE_OUT_SPEAKER, .*SamplingRate 48000, "
+                                r"Format 0x000001, Channels 0x3, flags 0x6\b", message)
+            if request and handles.get(pid) == request[1]:
+                active[pid] = 1
+        elif active.get(pid) == 1 and "HAL output buffer size 480 frames" in message:
+            active[pid] = 2
+        elif active.get(pid) == 2 and "AudioFlinger's thread" in message and "ready to run" in message:
+            active[pid] = 3
+        elif active.get(pid) == 3 and re.search(r"AF::createAudioPatch returned 0 patchHandle [1-9]\d*", message):
+            return True
+    return False
+
+
 def summarize(raw):
     text = raw.decode(errors="replace")
-    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt)$", text, re.M)
+    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition)$", text, re.M)
     if len(profile) != 1 or "R9 LAB enforcing=1" not in text:
         raise ValueError("Missing unique guest profile or SELinux enforcement marker")
     if "permissive=1" in text or "Kernel panic" in text:
@@ -22,8 +46,16 @@ def summarize(raw):
             r"init: Service '([\w@.-]+)' \(pid \d+\) (received signal|exited with status) (\d+)", text):
         if num != "0":
             failures[f"{name} {kind} {num}"] += 1
-    properties = re.findall(r"^\[\s*\d+\.\d+\] R9LAB ([\w.]+)=([\w.-]+)$", text, re.M)
+    properties = re.findall(r"\[\s*\d+\.\d+\] R9LAB ([\w.]+)=([\w.-]+)$", text, re.M)
+    forked = re.findall(r"I/Zygote\s*\(\s*\d+\): System server process (\d+) has been created", text)
+    entered = re.findall(r"I/SystemServer\s*\(\s*(\d+)\): Entered the Android system server!", text)
+    terminated = re.findall(r"Exit zygote because system server \(pid (\d+)\) has terminated", text)
     checks = {
+        "software_primary_open": ("ro.hardware.audio.primary", "default") in properties and primary_open(text),
+        "matched_system_server_entry": bool(set(forked) & set(entered)),
+        "fiio_stop_dispatched": bool(re.search(
+            r"processing action \(fiio.output.logs=0\) from \(/vendor/etc/init/hw/init.fiio.common.rc:\d+\)", text)),
+        "numservice": bool(re.search(r"Service 'numservice' \(pid \d+\) exited with status 0\b", text)),
         "selinux_policy_loaded": "lsm=selinux res=1" in text,
         "vndk31_mounted": "onto /apex/com.android.vndk.v31\n" in text,
         "linker_config": bool(re.search(r"Command 'update_linker_config'.*and succeeded", text)),
@@ -39,6 +71,24 @@ def summarize(raw):
     }
     return dict(profile=profile[0], log_sha256=hashlib.sha256(raw).hexdigest(),
                 observed=checks, last_properties=dict(properties), starts=starts, failures=failures,
+                system_server_forks=forked, system_server_entries=entered,
+                system_server_terminations=terminated,
+                display_control=profile[0] in ("nodisplay", "composition"),
+                display_metadata=Counter(re.findall(r"I/R9Display.*headless metadata (\d+)", text)),
+                unsupported_display_calls=Counter(re.findall(r"I/R9Display.*unsupported transaction (\d+)", text)),
+                secondary_socket_failure="Failed to connect to Zygote through socket zygote_secondary" in text,
+                socket_listeners=sorted(set(re.findall(
+                    r"I/Zygote\s*\(\s*(\d+)\): Accepting command socket connections", text))),
+                boot_phases=sorted({int(n) for n in re.findall(
+                    r"D/SystemServerTiming\s*\(\s*\d+\): OnBootPhase_(\d+)\b", text)}),
+                display_event_errors=Counter(re.findall(
+                    r"Failed to initialize display event receiver\.\s+status=(-?\d+)", text)),
+                display_constructor_failure="Failed to create service com.android.server.display.DisplayManagerService" in text,
+                surfaceflinger_waits=text.count("Since 'SurfaceFlingerAIDL' could not be found"),
+                audio_adapter_errors=text.count("Failed to dlopen libaudiohal@6.0.so"),
+                audio_rpc_errors=len(re.findall(r"E/DeviceHalHidl.*EX_TRANSACTION_FAILED", text)),
+                output_statuses=Counter(re.findall(
+                    r"I/AudioHwDevice.*openOutputStream\(\).*status (-?\d+)", text)),
                 boot_control_waits=text.count("Waited one second for android.hardware.boot@"),
                 keymaster_misses=text.count("Could not find 'android.hardware.keymaster@"),
                 fmq_null_read_pointer=text.count('assertion "mReadPtr is null" failed'),

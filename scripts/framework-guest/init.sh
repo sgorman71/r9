@@ -37,7 +37,28 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
         if grep -q 'setprop sys.use_memfd true' /new/debug_ramdisk/init.rc; then
             if [ -f /new/debug_ramdisk/vendor_sepolicy.cil ]; then
                 mount -o bind /new/debug_ramdisk/vendor_sepolicy.cil /new/vendor/etc/selinux/vendor_sepolicy.cil
-                if [ -f /xfrm_user.ko ]; then
+                if [ -f /new/debug_ramdisk/numservice.sh ]; then
+                    mount -o bind /new/debug_ramdisk/numservice.sh /new/system/bin/numservice.sh
+                    mount -o bind /new/debug_ramdisk/r9-factory-probe /new/vendor/bin/r9-factory-probe
+                    mount -o bind /new/debug_ramdisk/plat_property_contexts /new/system/etc/selinux/plat_property_contexts
+                    mount -o bind /new/debug_ramdisk/vendor_property_contexts /new/vendor/etc/selinux/vendor_property_contexts
+                    if [ -f /new/debug_ramdisk/audioserver.rc ]; then
+                        mount -o bind /new/debug_ramdisk/audioserver.rc /new/system/etc/init/audioserver.rc
+                        mount -o bind /new/debug_ramdisk/hw /new/system/lib64/hw
+                        mount -o bind /new/debug_ramdisk/libaudiohal@6.0.so /new/system/lib64/libaudiohal@6.0.so
+                        if [ -f /new/debug_ramdisk/composition ]; then
+                            mount -o bind /new/debug_ramdisk/composition /new/system/bin/surfaceflinger
+                            echo 'R9LAB profile=composition'
+                        elif [ -f /new/debug_ramdisk/display ]; then
+                            mount -o bind /new/debug_ramdisk/display /new/system/bin/surfaceflinger
+                            echo 'R9LAB profile=nodisplay'
+                        else
+                            echo 'R9LAB profile=direct'
+                        fi
+                    else
+                        echo 'R9LAB profile=framework'
+                    fi
+                elif [ -f /xfrm_user.ko ]; then
                     echo 'R9LAB profile=virt'
                 else
                     echo 'R9LAB profile=audio'

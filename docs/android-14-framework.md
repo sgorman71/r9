@@ -1,6 +1,10 @@
 # M5 · Integrated Android 14 guest
 
-**M5 remains open.** Android init started the integrated [M4 images](android-14-image.md) in QEMU. The most capable headless run reached Zygote preload and AudioFlinger module loading. We saw no confirmed system_server, ActivityManager, PackageManager or `sys.boot_completed=1`. Keep the images offline.
+**M5 remains open.** See the [subsequent startup tests](android-14-startup.md) for system server entry, FiiO trigger dispatch and software audio.
+
+## First seven runs
+
+Android init started the integrated [M4 images](android-14-image.md) in QEMU. The most capable headless run reached Zygote preload and AudioFlinger module loading. We saw no confirmed system_server, ActivityManager, PackageManager or `sys.boot_completed=1`. Keep the images offline.
 
 ## What ran
 
