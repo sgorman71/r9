@@ -88,6 +88,42 @@ E/AndroidRuntime( 601): java.lang.RuntimeException: Couldn't addTunnelModeEnable
         self.assertFalse(result["display_event_errors"])
         self.assertFalse(result["observed"]["boot_completed"])
 
+    def test_tunnel_and_window_evidence(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/R9Display( 511): tunnel listener added enabled=0
+I/R9Display( 511): tunnel listener removed
+E/Zygote  ( 601): android.view.Surface$OutOfResourcesException: NO_INIT
+I/R9Display( 624): libgui receiver check status=0
+I/R9Display( 624): tunnel callback check status=0
+[ 24.0] init: Service 'r9eventcheck' (pid 625) exited with status 0
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+D/SystemServerTiming( 601): StartWindowManagerService
+D/SystemServerTiming( 601): OnBootPhase_200
+D/SystemServerTiming( 601): OnBootPhase_480_com.android.server.Test
+D/SystemServerTiming( 602): OnBootPhase_480
+"""
+        result = summarize(data)
+        self.assertEqual(result["surface_init_failure_pids"], ["601"])
+        for key in ("window_service", "tunnel_callback", "past_phase_200"):
+            self.assertFalse(result["observed"][key])
+        result = summarize(data.replace(b"pid 625", b"pid 624") + b"""
+I/R9Display( 511): created headless layer id=1
+14 window: [android.view.IWindowManager]
+D/SystemServerTiming( 601): SetWindowManagerService
+D/SystemServerTiming( 601): WindowManagerServiceOnInitReady
+D/SystemServerTiming( 601): MakeDisplayReady
+D/SystemServerTiming( 601): OnBootPhase_480
+""")
+        for key in ("window_service", "tunnel_callback", "past_phase_200"):
+            self.assertTrue(result["observed"][key])
+        self.assertEqual(result["window_ready_pids"], ["601"])
+        self.assertEqual(result["headless_layers"], 1)
+        self.assertEqual(result["past_phase_200_pids"], ["601"])
+        self.assertEqual((result["tunnel_adds"], result["tunnel_removes"]), (1, 1))
+        self.assertFalse(result["observed"]["boot_completed"])
+
     def test_work_after_display_wait_is_not_a_numbered_phase(self):
         data = b"""R9LAB profile=virtual
 R9 LAB enforcing=1
@@ -206,6 +242,27 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                     self.assertFalse(result["display_constructor_failure"])
                     self.assertGreaterEqual(len(result["socket_listeners"]), 2)
                 if result["profile"] == "virtual":
+                    disk = files(path)
+                    binary = disk["/virtual"]
+                    if b"ro.hw_timeout_multiplier=10" in disk["/build.prop"]:
+                        self.assertIn(b"android.gui.ITunnelModeEnabledListener", binary)
+                        self.assertIn(b"android.gui.ISurfaceComposerClient", binary)
+                        self.assertEqual(result["last_properties"]["ro.hw_timeout_multiplier"], "10")
+                        self.assertEqual(result["last_properties"]["pm.dexopt.first-boot"], "verify")
+                        self.assertTrue(set(result["past_phase_200_pids"]) &
+                                        set(result["window_ready_pids"]) &
+                                        set(result["package_manager_start_pids"]))
+                    if b"android.gui.ITunnelModeEnabledListener" in binary:
+                        self.assertTrue(result["observed"]["tunnel_callback"])
+                        self.assertFalse(result["tunnel_listener_failure_pids"])
+                        self.assertGreaterEqual(result["tunnel_adds"], 2)
+                        self.assertGreaterEqual(result["tunnel_removes"], 1)
+                    if b"android.gui.ISurfaceComposerClient" in binary:
+                        self.assertTrue(result["observed"]["window_service"])
+                        self.assertFalse(result["surface_init_failure_pids"])
+                        self.assertGreater(result["headless_layers"], 0)
+                        self.assertTrue(set(result["window_ready_pids"]) &
+                                        set(result["package_manager_start_pids"]))
                     self.assertTrue(result["observed"]["libgui_receiver"])
                     self.assertGreaterEqual(result["received_events"]["hotplug"], 1)
                     self.assertGreaterEqual(result["received_events"]["vsync"], 3)

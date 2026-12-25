@@ -46,7 +46,7 @@ def summarize(raw):
             r"init: Service '([\w@.-]+)' \(pid \d+\) (received signal|exited with status) (\d+)", text):
         if num != "0":
             failures[f"{name} {kind} {num}"] += 1
-    properties = re.findall(r"\[\s*\d+\.\d+\] R9LAB ([\w.]+)=([\w.-]+)$", text, re.M)
+    properties = re.findall(r"\[\s*\d+\.\d+\] R9LAB ([\w.-]+)=([\w.-]+)$", text, re.M)
     forked = re.findall(r"I/Zygote\s*\(\s*\d+\): System server process (\d+) has been created", text)
     entered = re.findall(r"I/SystemServer\s*\(\s*(\d+)\): Entered the Android system server!", text)
     terminated = re.findall(r"Exit zygote because system server \(pid (\d+)\) has terminated", text)
@@ -54,10 +54,21 @@ def summarize(raw):
     # alone cannot establish that Android consumed any events.
     receivers = set(re.findall(r"I/R9Display\s*\(\s*(\d+)\): libgui receiver check status=0\b", text))
     passed = set(re.findall(r"Service 'r9eventcheck' \(pid (\d+)\) exited with status 0\b", text))
+    tunnel_checks = set(re.findall(
+        r"I/R9Display\s*\(\s*(\d+)\): tunnel callback check status=0\b", text))
     phases = [(pid, int(number)) for pid, number in re.findall(
         r"D/SystemServerTiming\s*\(\s*(\d+)\): OnBootPhase_(\d+)\b", text)]
     beyond = {pid for i, (pid, phase) in enumerate(phases)
               if phase > 100 and (pid, 100) in phases[:i] and pid in entered and pid in forked}
+    beyond_200 = {pid for i, (pid, phase) in enumerate(phases)
+                    if phase > 200 and (pid, 200) in phases[:i] and pid in entered and pid in forked}
+    window_steps = re.findall(
+        r"D/SystemServerTiming\s*\(\s*(\d+)\): "
+        r"(OnBootPhase_200|SetWindowManagerService|WindowManagerServiceOnInitReady|MakeDisplayReady)\b", text)
+    window_ready = {pid for pid in set(forked) & set(entered)
+                    if [step for process, step in window_steps if process == pid] ==
+                    ["OnBootPhase_200", "SetWindowManagerService",
+                     "WindowManagerServiceOnInitReady", "MakeDisplayReady"]}
     startup = re.findall(r"D/SystemServerTiming\s*\(\s*(\d+)\): "
                          r"(WaitForDisplay|OnBootPhase_100|StartPackageManagerService)\b", text)
     continued = {pid for pid in set(forked) & set(entered)
@@ -69,6 +80,9 @@ def summarize(raw):
             for pid in continued),
         "display_service": bool(re.search(r"\bdisplay:\s*\[android.hardware.display.IDisplayManager\]", text)),
         "libgui_receiver": bool(receivers & passed),
+        "tunnel_callback": bool(tunnel_checks & receivers & passed),
+        "window_service": bool(re.search(r"^\s*\d+\s+window:\s*\[android.view.IWindowManager\]", text, re.M)),
+        "past_phase_200": bool(beyond_200),
         "past_phase_100": bool(beyond),
         "software_primary_open": ("ro.hardware.audio.primary", "default") in properties and primary_open(text),
         "matched_system_server_entry": bool(set(forked) & set(entered)),
@@ -94,6 +108,15 @@ def summarize(raw):
                 system_server_terminations=terminated,
                 display_control=profile[0] in ("nodisplay", "composition"),
                 package_manager_start_pids=sorted(continued),
+                window_ready_pids=sorted(window_ready),
+                watchdog_kill_pids=re.findall(
+                    r"W/Watchdog\s*\(\s*(\d+)\): \*\*\* WATCHDOG KILLING SYSTEM PROCESS", text),
+                past_phase_200_pids=sorted(beyond_200),
+                headless_layers=len(re.findall(r"I/R9Display.*created headless layer id=\d+", text)),
+                surface_init_failure_pids=re.findall(
+                    r"E/Zygote\s*\(\s*(\d+)\): android.view.Surface\$OutOfResourcesException: NO_INIT", text),
+                tunnel_adds=len(re.findall(r"I/R9Display.*tunnel listener added enabled=0", text)),
+                tunnel_removes=len(re.findall(r"I/R9Display.*tunnel listener removed", text)),
                 past_phase_100_pids=sorted(beyond),
                 display_requests=Counter(re.findall(r"I/R9Display.*virtual request (\d+)", text)),
                 received_events=Counter(re.findall(r"I/R9Display.*client received (hotplug|vsync) sequence=", text)),

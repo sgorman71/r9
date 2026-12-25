@@ -50,9 +50,12 @@ service r9checks /system/bin/sh -c "for delay in 20 30 30 30; do sleep $$delay; 
 if framework:
     events += ("dalvik.vm.usejit", "ro.hardware.audio.primary", "init.svc.numservice")
     events += tuple("pensir.check.file." + key for key in ("sn", "wifi", "bt", "nb"))
-    delays = "20" + " 30" * (21 if virtual else 8)
+    if virtual:
+        events += ("ro.hw_timeout_multiplier", "pm.dexopt.first-boot")
+        actions = actions.replace(" -s Zygote", " -s artd ArtService dex2oat dex2oat64 Zygote")
+    delays = "20" + " 30" * (58 if virtual else 8)
     actions = actions.replace("20 30 30 30", delays)
-    actions = actions.replace(" -s Zygote", " -s R9Display Watchdog Zygote ZygoteProcess SystemServerTiming "
+    actions = actions.replace(" Zygote AndroidRuntime", " R9Display WindowManager Watchdog Zygote ZygoteProcess SystemServerTiming AndroidRuntime "
                               "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
                               "DeviceHAL DevicesFactoryHAL AudioHwDevice FactoryHal "
                               "APM_AudioPolicyManager AudioPolicyService StreamHAL StreamOutHAL "
@@ -167,6 +170,10 @@ def populate(add, _):
         if framework:
             prop = prop.replace(b"ro.sf.lcd_density=xhdpi", b"ro.sf.lcd_density=320")
             prop += b"\nro.hardware.audio.primary=default\n"
+        if virtual:
+            # Watchdog.run uses Build.HW_TIMEOUT_MULTIPLIER. Keep the watchdog
+            # and first-boot package verification active under software emulation.
+            prop += b"\nro.hw_timeout_multiplier=10\n"
         add("/build.prop", meta, prop.replace(b"ro.build.ab_update=true", b"ro.build.ab_update=false"))
         meta, rc = source("system", "/system/etc/init/hw/init.rc")
         ab = b"    exec_start update_verifier_nonencrypted\n"

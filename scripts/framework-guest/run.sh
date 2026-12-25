@@ -52,7 +52,7 @@ drives+=(-drive "if=none,id=lab,readonly=on,format=raw,file=$PWD/lab.img" -devic
 # Bound a stalled boot without treating the observation timeout as a pass.
 limit=240
 if [[ $4 == framework || $4 == direct || $4 == nodisplay || $4 == composition || $4 == virtual ]]; then limit=390; fi
-if [[ $4 == virtual ]]; then limit=900; fi
+if [[ $4 == virtual ]]; then limit=1800; fi
 if [[ $4 == ab ]]; then limit=100; fi
 set +e
 timeout -k 10 "$limit" qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 3 -m 4096M \

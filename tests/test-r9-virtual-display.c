@@ -15,7 +15,7 @@
 #include "../scripts/framework-guest/display.c"
 #undef _start
 
-struct AIBinder { void *data; };
+struct AIBinder { void *data; int refs, dead, invalid; };
 struct AParcel { int n, words[64], nfds, fds[2]; Binder *object; };
 static Binder ref;
 static unsigned releases;
@@ -53,8 +53,103 @@ int AParcel_writeStrongBinder(Parcel *out, Binder *object) {
     return 0;
 }
 void *AIBinder_getUserData(Binder *b) { return b->data; }
-void AIBinder_decStrong(Binder *b) { assert(b == &ref); ++releases; }
+void AIBinder_decStrong(Binder *b) {
+    if (b == &ref) ++releases;
+    else { assert(b->refs > 0); --b->refs; }
+}
 
+int AParcel_getDataPosition(const Parcel *p) { return 4 * p->n; }
+int AParcel_setDataPosition(const Parcel *p, int offset) {
+    assert(offset >= 0 && offset <= 256 && !(offset % 4));
+    ((Parcel *)p)->n = offset / 4;
+    return 0;
+}
+int AParcel_readString(const Parcel *in, void *context, bool (*allocate)(void *, int, char **)) {
+    char *buffer;
+    if (!allocate(context, in->words[0], &buffer)) return -22;
+    assert(in->words[0] == 4);
+    memcpy(buffer, "abc", 4);
+    return 0;
+}
+int AParcel_writeString(Parcel *p, const char *s, int length) {
+    assert(length == 3 && !strcmp(s, "abc"));
+    return AParcel_writeInt32(p, length);
+}
+static void test_layers(void) {
+    Parcel in = {0}, out = {0};
+    assert(!transact(aidl, 3, &in, &out) && out.object == &ref && !out.words[0]);
+    assert(layer_call(&ref, 5, &in, &out) == -74);
+    assert(layer_call(&ref, 1, &in, &out) == -22);
+    in.words[0] = 1025;
+    assert(layer_call(&ref, 1, &in, &out) == -22);
+    in.words[0] = 4;
+    for (int i = 1; i <= 2; i++) {
+        Parcel result = {0};
+        assert(!layer_call(&ref, 1, &in, &result));
+        assert(!result.words[0] && result.words[1] == 1 && result.object == &ref);
+        assert(result.words[2] == 4 * (result.n - 2) && result.words[3] == i);
+        assert(result.words[4] == 3 && !result.words[5]);
+    }
+    assert(releases == 103);
+}
+static Parcel notification;
+static int callback_error, notifications;
+int AParcel_readStrongBinder(const Parcel *p, Binder **b) {
+    *b = p->object;
+    if (*b) ++(*b)->refs;
+    return 0;
+}
+bool AIBinder_isAlive(const Binder *b) { return !b->dead; }
+bool AIBinder_associateClass(Binder *b, const Class *cls) {
+    assert(cls == tunnel_class);
+    return !b->invalid;
+}
+int AIBinder_prepareTransaction(Binder *b, Parcel **data) {
+    assert(b->refs);
+    notification.n = 0;
+    *data = &notification;
+    return 0;
+}
+int AParcel_writeBool(Parcel *p, bool value) { return AParcel_writeInt32(p, value); }
+void AParcel_delete(Parcel *p) { assert(p == &notification); }
+int AIBinder_transact(Binder *b, unsigned code, Parcel **in, Parcel **out, unsigned flags) {
+    assert(b->refs && code == 1 && flags == 1 && !*out);
+    assert((*in)->n == 1 && !(*in)->words[0]);
+    *in = 0;
+    ++notifications;
+    return callback_error;
+}
+static int request(Binder *client, unsigned code) {
+    Parcel in = {.object = client}, out = {0};
+    int rc = transact(aidl, code, &in, &out);
+    if (!rc) assert(out.n == 1 && out.words[0] == 0);
+    else assert(!out.n);
+    return rc;
+}
+static void test_tunnel(void) {
+    Binder clients[17] = {0};
+    Binder *a = clients;
+    assert(request(0, 44) == -22);
+    a->invalid = 1;
+    assert(request(a, 44) == -22 && !a->refs);
+    a->invalid = 0;
+    callback_error = -32;
+    assert(request(a, 44) == -32 && !a->refs);
+    callback_error = 0;
+    assert(!request(a, 44) && a->refs == 1);
+    assert(!request(a, 44) && a->refs == 1 && notifications == 2);
+    assert(!request(a, 45) && !a->refs);
+    assert(!request(a, 45) && !a->refs);
+    for (int i = 0; i < 16; ++i) assert(!request(clients+i, 44));
+    assert(request(clients+16, 44) == -12 && !clients[16].refs);
+    a->dead = 1;
+    assert(!request(clients+16, 44) && !a->refs);
+    for (int i = 1; i <= 16; ++i) {
+        assert(clients[i].refs == 1);
+        assert(!request(clients+i, 45) && !clients[i].refs);
+    }
+    assert(notifications == 19);
+}
 static struct event receive_event(int fd) {
     struct event e;
     assert(recv(fd, &e, sizeof(e), MSG_TRUNC) == 216);
@@ -110,6 +205,7 @@ static void test_connection(void) {
 int main(void) {
     Binder service = {0}, legacy = {0};
     aidl = &service;
+    test_tunnel();
     Parcel ids = {0};
     assert(transact(&legacy, 6, 0, &ids) == -74);
     assert(!transact(aidl, 6, 0, &ids) && ids.n == 4 && ids.words[1] == 1 && ids.words[2] == 1);
@@ -125,5 +221,6 @@ int main(void) {
     }
     for (int i = 0; i < 100; ++i) test_connection();
     assert(releases == 100);
+    test_layers();
     return 0;
 }

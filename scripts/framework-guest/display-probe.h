@@ -33,6 +33,51 @@ static int check_events(void *receiver) {
     }
     return receiver_rate(receiver, 0);
 }
+extern Binder *AServiceManager_checkService(const char *);
+extern void ABinderProcess_startThreadPool(void);
+extern int AParcel_readBool(const Parcel *, bool *);
+static int received_state;
+static int receive_state(Binder *b, unsigned code, const Parcel *in, Parcel *out) {
+    (void)b;
+    (void)out;
+    if (code != TUNNEL_CHANGED) return -74;
+    bool enabled;
+    TRY(AParcel_readBool(in, &enabled));
+    __atomic_store_n(&received_state, enabled ? -1 : 1, __ATOMIC_RELEASE);
+    return 0;
+}
+static int subscribe(Binder *service, Binder *client, unsigned code) {
+    Parcel *data = 0, *reply = 0;
+    TRY(AIBinder_prepareTransaction(service, &data));
+    int rc = AParcel_writeStrongBinder(data, client);
+    if (!rc) rc = AIBinder_transact(service, code, &data, &reply, 0);
+    int status = -1;
+    if (!rc) rc = AParcel_readInt32(reply, &status);
+    if (data) AParcel_delete(data);
+    if (reply) AParcel_delete(reply);
+    return rc ? rc : status;
+}
+static int check_tunnel(void) {
+    ABinderProcess_startThreadPool();
+    Binder *service = AServiceManager_checkService("SurfaceFlingerAIDL");
+    if (!service) return -19;
+    Class *composer = AIBinder_Class_define("android.gui.ISurfaceComposer", create, destroy, receive_state);
+    Class *cls = AIBinder_Class_define(TUNNEL_INTERFACE, create, destroy, receive_state);
+    Binder *client = AIBinder_new(cls, 0);
+    int rc = -22;
+    if (client && AIBinder_associateClass(service, composer)) {
+        rc = subscribe(service, client, ADD_TUNNEL);
+        if (!rc) {
+            for (int i = 0; i < 500 && !__atomic_load_n(&received_state, __ATOMIC_ACQUIRE); i++)
+                poll(0, 0, 10);
+            rc = subscribe(service, client, REMOVE_TUNNEL);
+            if (!rc && __atomic_load_n(&received_state, __ATOMIC_ACQUIRE) != 1) rc = -1;
+        }
+    }
+    if (client) AIBinder_decStrong(client);
+    AIBinder_decStrong(service);
+    return rc;
+}
 static void run_probe(void) {
     uint64_t receiver[8] = {0};
     void *layer = 0;
@@ -41,5 +86,9 @@ static void run_probe(void) {
     int rc = check_events(receiver);
     receiver_destroy(receiver);
     LOG("libgui receiver check status=%d", rc);
+    if (!rc) {
+        rc = check_tunnel();
+        LOG("tunnel callback check status=%d", rc);
+    }
     _exit(rc ? 1 : 0);
 }

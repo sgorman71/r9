@@ -1,6 +1,6 @@
 # FiiO R9 · Android 14 port
 
-**Offline development only.** [Start with the ROM roadmap](../docs/android-14-roadmap.md). Android 14's generated audio client worked with a translated binding and a recording service. The stock client still fails against the R9 layout. The [VINTF checks](#18-framework-and-vendor-vintf-compatibility) passed with system_ext present. The [M4 offline images](../docs/android-14-image.md) passed isolated component tests. The [M5 startup tests](../docs/android-14-startup.md) reached system_server and opened a software primary output. The [virtual display guest](../docs/android-14-display.md) reached phase 200 before Window Manager failed during tunnel mode listener registration. Full boot remains unverified. Stay on the [Android 12 build](../README.md).
+**Offline development only.** [Start with the ROM roadmap](../docs/android-14-roadmap.md). Android 14's generated audio client worked with a translated binding and a recording service. The stock client still fails against the R9 layout. The [VINTF checks](#18-framework-and-vendor-vintf-compatibility) passed with system_ext present. The [M4 offline images](../docs/android-14-image.md) passed isolated component tests. The [M5 startup tests](../docs/android-14-startup.md) reached system_server and opened a software primary output. The [virtual display guest](../docs/android-14-display.md) published Window Manager and entered phase 500 before a backlight request failed. Full boot remains unverified. Stay on the [Android 12 build](../README.md).
 
 ## Where to pick up
 

@@ -17,6 +17,8 @@ static void *create(void *arg) { return arg; }
 static void destroy(void *arg) { (void)arg; }
 #ifdef R9_VIRTUAL
 #include "virtual-display.h"
+#include "tunnel.h"
+#include "layers.h"
 #ifndef R9_HOST
 #include "display-probe.h"
 #endif
@@ -24,6 +26,12 @@ static void destroy(void *arg) { (void)arg; }
 static int transact(Binder *b, unsigned code, const Parcel *in, Parcel *out) {
 #ifdef R9_COMPOSITION
 #ifdef R9_VIRTUAL
+    if (b == aidl && code == 3) {
+        WORDS(0);
+        return write_handle(out, client_class);
+    }
+    if (b == aidl && (code == ADD_TUNNEL || code == REMOVE_TUNNEL))
+        return tunnel_call(code, in, out);
     if (b == aidl && code != 34) return display_call(code, out);
 #endif
     // Pinned GSI libgui: BpSurfaceComposer::getCompositionPreference (34)
@@ -62,6 +70,9 @@ void _start(void) {
 #endif
     struct pollfd fd = {.events = 1};
     if (ABinderProcess_setupPolling(&fd.fd)) __builtin_trap();
+    client_class = AIBinder_Class_define("android.gui.ISurfaceComposerClient", create, destroy, layer_call);
+    layer_class = AIBinder_Class_define("r9.display.Layer", create, destroy, transact);
+    tunnel_class = AIBinder_Class_define(TUNNEL_INTERFACE, create, destroy, transact);
     events = AIBinder_Class_define("android.gui.IDisplayEventConnection", create, release, connection);
     token = AIBinder_new(AIBinder_Class_define("r9.display.Token", create, destroy, transact), 0);
 #endif
