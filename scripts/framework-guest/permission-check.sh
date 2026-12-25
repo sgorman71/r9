@@ -16,4 +16,24 @@ if [ x$checked = x ] && pidof com.android.systemui >/dev/null; then
             esac
             ;;
     esac;
+fi;
+# A process attachment can precede publication of the service Binder.
+if [ x$checked = x1 ]; then
+    controller=$(pidof com.android.permissioncontroller);
+    case $controller in
+        ''|*[!0-9]*) ;;
+        *)
+            echo R9-BIND begin=$controller;
+            timeout 30 dumpsys activity services com.android.permissioncontroller |
+                grep -E 'ServiceRecord|app=|requested=|binder=|executeNesting|executing|ConnectionRecord|IntentBindRecord|AppBindRecord|ProcessRecord|lastActivity';
+            echo R9-BIND end=$controller;
+            if [ x$sampled != x$controller ]; then
+                sampled=$controller;
+                timeout 30 dumpsys activity processes com.android.permissioncontroller |
+                    grep -Ei 'permissioncontroller|pendingStart|attach|executing|mProcessesReady=';
+                timeout 20 dumpsys activity service $service |
+                    grep -Ei 'SERVICE |timeout|failure|exception|error|nothing matches';
+            fi;
+            ;;
+    esac;
 fi

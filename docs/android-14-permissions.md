@@ -18,7 +18,21 @@ The [optional activity probe](../scripts/framework-guest/permission-check.sh) te
 
 PID 1272 reached phase 550 and waited for the callback. The activity command returned 0. Activity Manager started PermissionController as PID 8303 and logged am_proc_bound for that PID. This confirms application process attachment only. It does not establish service connection, completion of the grant operation or a rendered screen. The launch timed out. Watchdog logged a 625-second main thread wait in grantOrUpgradeDefaultRuntimePermissionsIfNeeded, terminated PID 1272 and Zygote restarted. No phase 600 or boot completion was observed.
 
-The hold explains the missing process in the control. Starting the process was insufficient to clear the callback wait. The next investigation should correlate the post-launch service connection with the controller's own thread stacks and the system_server callback. Keep the watchdog, SELinux and platform permission checks active.
+The hold explains the missing process in the control. Starting the process was insufficient to clear the callback wait. The following run isolates service publication from callback completion.
+
+## After process attachment
+
+In the isolated replay, system_server PID 1129 entered phase 550 and logged `Permission_callback_waiting-0`. The activity probe returned 0 and Activity Manager attached PermissionController PID 8050.
+
+* Five snapshots of the user-0 PermissionControllerServiceImpl record showed PID 8050 serving PID 1129 with `requested=true received=true hasBound=true`. Four contained the same intact BinderProxy. Serial output interrupted one proxy line. The report treats an interrupted line as unknown. Activity Manager had received the service Binder.
+* PID 8050 logged `Updating user sensitive for user 0`. In the supplied APK this message comes from a separate flags update. It cannot confirm that the grant request reached the upgrade handler.
+* The same server never logged `Permission_synchronize_permissions-0`. Watchdog reported a 628-second main-thread stall and sampled `CompletableFuture.get` in `PermissionPolicyService.grantOrUpgradeDefaultRuntimePermissionsIfNeeded` at line 623. It killed PID 1129. The controller's DeadSystemException followed the server failure. The guest did not reach phase 600 or complete boot.
+
+### What remains unresolved
+
+In the supplied framework, PermissionControllerManager submits the grant request through ServiceConnector.postAsync. PermissionControllerServiceImpl invokes RuntimePermissionsUpgradeController.upgradeIfNeeded. Its completion runnable returns the result through AndroidFuture. PermissionPolicyService waits on a separate future completed by the manager's callback. On success, onStartUser proceeds to permission synchronization.
+
+The binding was present while the server waited. This capture cannot distinguish a grant request still queued in the connector, an unfinished upgrade in the app or a result awaiting delivery. The next isolated trace should correlate the controller's upgrade worker stack with the server PermissionThread and the grant-specific future. Keep the watchdog, SELinux and permission checks active.
 
 ## Replay
 
@@ -31,4 +45,4 @@ python3 -B tests/test-r9-startup.py inbox/permission-run/log
 python3 -B scripts/framework-guest/report.py inbox/permission-run/log
 ```
 
-The capture checks verify the launch and matching bound event. Check permission_watchdog_pids, system_server_terminations, past_phase_550_pids and boot_completed separately. A passing probe can accompany a failed boot. The temporary stack collection service and the unsuccessful background service experiment are excluded from the replay.
+The capture checks verify the launch and matching process attachment. For captures with the binding probe they also require a published proxy for the waiting server in `permission_service_samples`. Check `permission_sync_after_wait_pids` for a later synchronization marker from that same server. This is indirect evidence of progress. Check `permission_watchdog_pids`, `system_server_terminations`, `past_phase_550_pids` and `boot_completed` separately. A passing probe can accompany a failed boot. The temporary stack collection service and the unsuccessful background service experiment are excluded from the replay.

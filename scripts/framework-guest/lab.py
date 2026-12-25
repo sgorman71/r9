@@ -65,7 +65,7 @@ if framework:
             actions = actions.replace("system_server|zygote", "permissioncontr|systemui|system_server|zygote")
             filters = (" -b events -s am_proc_start am_proc_bound am_proc_died am_kill am_crash "
                        "am_anr am_process_start_timeout PermissionControllerManager PermissionControllerService "
-                       "ServiceConnector ActivityThread ActivityTaskManager "
+                       "PermissionControllerServiceImpl ServiceConnector ActivityThread ActivityTaskManager "
                        "PermissionController PackageManagerService AndroidFuture UserController ")
         actions = actions.replace(" -s Zygote", filters +
                                   "vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "

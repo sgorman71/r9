@@ -168,22 +168,30 @@ E/AndroidRuntime( 601):   at android.hardware.light.ILights$Stub$Proxy.setLightS
         joined = " ".join(line.strip() for line in script.splitlines() if line and not line.startswith("#"))
         mock = """
 checked=
-pidof() { [ "$ui" = running ]; }
+pidof() {
+    if [ "$1" = com.android.systemui ]; then [ "$ui" = running ]; else echo "$child"; fi
+}
 timeout() {
     case "$2:$4" in
+        dumpsys:service) echo "SERVICE $5" ;;
         dumpsys:services) echo "$bind" ;;
         dumpsys:processes) echo "$hold"; echo "$flags" ;;
         cmd:start-activity) echo "$*"; return 1 ;;
         *) exit 99 ;;
     esac
 }
-ui=$1; bind=$2; hold=$3; flags=$4
+ui=$1; bind=$2; hold=$3; flags=$4; child=$5
 """ + joined + "\n" + joined
-        def run(ui="running", bind=pending, hold=held, flags=ready):
-            return subprocess.check_output(["sh", "-c", mock, "check", ui, bind, hold, flags], text=True)
+        def run(ui="running", bind=pending, hold=held, flags=ready, child=""):
+            return subprocess.check_output(["sh", "-c", mock, "check", ui, bind, hold, flags, child], text=True)
         self.assertEqual(run().splitlines(), ["R9-PERMISSION held-ready",
                          "45 cmd activity start-activity --user 0 -a android.intent.action.MANAGE_PERMISSIONS -p com.android.permissioncontroller",
                          "R9-PERMISSION start-status=1"])
+        sampled = run(child="713")
+        self.assertEqual(sampled.count("R9-BIND begin=713"), 2)
+        self.assertEqual(sampled.count("R9-BIND end=713"), 2)
+        self.assertEqual(sampled.count("SERVICE " + component), 1)
+        self.assertNotIn("R9-BIND", run(child="713 714"))
         self.assertEqual(run(ui="absent"), "")
         self.assertEqual(run(bind=pending.replace("u0 ", "u1 ")), "")
         self.assertEqual(run(bind=""), "")
@@ -191,6 +199,42 @@ ui=$1; bind=$2; hold=$3; flags=$4
         self.assertEqual(run(hold=held.replace("u0a", "u1a")), "")
         self.assertEqual(run(flags=ready.replace("true", "false")), "")
         self.assertEqual(run(flags=ready.replace("false", "true")), "")
+
+    def test_permission_binding_and_callback_are_separate(self):
+        startup = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+D/SystemServerTiming( 601): Permission_callback_waiting-0
+I/ActivityManager( 601): Start proc 713:com.android.permissioncontroller/u0a82 for activity
+I/am_proc_bound( 601): [0,713,com.android.permissioncontroller]
+"""
+        sample = b"""R9-BIND begin=713
+  * ServiceRecord{abc u0 com.android.permissioncontroller/.permission.service.PermissionControllerServiceImpl}
+    app=ProcessRecord{def 713:com.android.permissioncontroller/u0a82}
+    * IntentBindRecord{ee CREATE}:
+      binder=null
+      requested=true received=false hasBound=true doRebind=false
+      * Client AppBindRecord{123 ProcessRecord{abc 601:system/1000}}
+R9-BIND end=713
+"""
+        published = sample.replace(b"received=false", b"received=true")
+        published = published.replace(b"binder=null", b"binder=android.os.BinderProxy@e31b4bb")
+        result = summarize(startup + sample + published)
+        self.assertEqual(result["permission_service_samples"], [
+            dict(server="601", controller="713", requested=True, received=value, has_bound=True, binder_proxy=value)
+            for value in (False, True)])
+        for old, new in [(b"601:system", b"602:system"), (b"713:", b"714:"), (b"u0 ", b"u1 "),
+                         (b"end=713", b"end=714"), (b"ServiceImpl", b"Other")]:
+            self.assertFalse(summarize(startup + published.replace(old, new))["permission_service_samples"])
+        interrupted = published.replace(b"@e31b4bb", b"@e31b4bbF/DEBUG")
+        self.assertIsNone(summarize(startup + interrupted)["permission_service_samples"][0]["binder_proxy"])
+        unrelated = published.replace(b"* Client", b"* IntentBindRecord{ff CREATE}:\n      * Client")
+        self.assertFalse(summarize(startup + unrelated)["permission_service_samples"])
+        sync = b"D/SystemServerTiming( 601): Permission_synchronize_permissions-0\n"
+        self.assertFalse(result["permission_sync_after_wait_pids"])
+        self.assertFalse(summarize(sync + startup + sync.replace(b"601", b"602"))["permission_sync_after_wait_pids"])
+        self.assertEqual(summarize(startup + sync)["permission_sync_after_wait_pids"], ["601"])
 
     def test_permission_callback_wait_is_not_phase_progress(self):
         data = b"""R9LAB profile=virtual
@@ -363,6 +407,11 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                         self.assertEqual(result["permission_start_statuses"], ["0"])
                         self.assertTrue(set(result["controller_bound_server_pids"]) &
                                         set(result["permission_wait_pids"]))
+                    if b"R9-BIND begin=" in disk["/init.environ.rc"]:
+                        self.assertTrue(any(sample["server"] in result["permission_wait_pids"]
+                                            and sample["requested"] and sample["received"]
+                                            and sample["has_bound"] and sample["binder_proxy"]
+                                            for sample in result["permission_service_samples"]))
                     if "/boot.xml" in disk:
                         for xml in ("/device.xml", "/boot.xml"):
                             root_node = ET.fromstring(disk[xml])

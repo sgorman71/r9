@@ -31,6 +31,37 @@ def primary_open(text):
     return False
 
 
+def permission_bindings(text, attached):
+    """Keep complete user-0 service records with a matching system client."""
+    samples = []
+    component = r"com\.android\.permissioncontroller/\.permission\.service\.PermissionControllerServiceImpl"
+    for frame in text.split("R9-BIND begin=")[1:]:
+        start = re.match(r"(\d+)\b", frame)
+        body, end, pid = frame.partition("R9-BIND end=")
+        if not start or not end or not re.match(start[1] + r"\b", pid):
+            continue
+        child = start[1]
+        for record in re.split(r"(?m)^\s*\* (?=(?:Pending )?ServiceRecord\{)", body):
+            if not re.match(r"ServiceRecord\{\w+ u0 " + component + r"\}", record):
+                continue
+            if not re.search(r"app=ProcessRecord\{\w+ " + child + r":com\.android\.permissioncontroller/u0a\d+\}", record):
+                continue
+            for binding in re.split(r"(?m)^\s*\* IntentBindRecord\{", record)[1:]:
+                flags = re.search(r"requested=(true|false) received=(true|false) hasBound=(true|false)", binding)
+                if not flags:
+                    continue
+                # A serial log can interrupt an otherwise valid Binder line.
+                binder = re.search(r"(?m)^ +binder=(null|android\.os\.BinderProxy@[0-9a-f]+) *$", binding)
+                proxy = binder[1] != "null" if binder else None
+                clients = re.findall(r"Client AppBindRecord\{\w+ ProcessRecord\{\w+ (\d+):system/1000\}", binding)
+                for server in clients:
+                    if (server, child) in attached:
+                        samples.append(dict(server=server, controller=child, requested=flags[1] == "true",
+                                            received=flags[2] == "true", has_bound=flags[3] == "true",
+                                            binder_proxy=proxy))
+    return samples
+
+
 def summarize(raw):
     text = raw.decode(errors="replace")
     profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual)$", text, re.M)
@@ -77,7 +108,12 @@ def summarize(raw):
         r"I/ActivityManager\s*\(\s*(\d+)\): Start proc (\d+):com\.android\.permissioncontroller/", text)
     bound_events = set(re.findall(
         r"I/am_proc_bound\s*\(\s*(\d+)\): \[0,(\d+),com\.android\.permissioncontroller\]", text))
-    controller_bound = {pid for pid, child in controller_starts if pid in servers and (pid, child) in bound_events}
+    attached = {(pid, child) for pid, child in controller_starts if pid in servers and (pid, child) in bound_events}
+    controller_bound = {pid for pid, _ in attached}
+    # In this GSI onStartUser starts synchronization after the grant future returns.
+    synchronized = {pid for pid in permission_waits if re.search(
+        rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_callback_waiting-0\b.*?"
+        rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_synchronize_permissions-0\b", text, re.S)}
     past_550 = later_phase(550)
     support = set(re.findall(r"I/R9Display\s*\(\s*\d+\): backlight support pid=(\d+)\b", text))
     panel = re.findall(
@@ -163,6 +199,8 @@ def summarize(raw):
                 permission_hold_observed="R9-PERMISSION held-ready" in text,
                 permission_start_statuses=re.findall(r"R9-PERMISSION start-status=(\d+)\b", text),
                 controller_bound_server_pids=sorted(controller_bound),
+                permission_service_samples=permission_bindings(text, attached),
+                permission_sync_after_wait_pids=sorted(synchronized),
                 permission_wait_pids=sorted(permission_waits),
                 permission_watchdog_pids=sorted(permission_stalls),
                 permission_controller_pids=[child for pid, child in controller_starts if pid in servers],
