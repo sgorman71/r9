@@ -5,13 +5,15 @@ import mmap
 import re
 import runpy
 import sys
+import struct
 import tempfile
 import subprocess
 
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
 virtual = sys.argv[3] == "virtual"
-keymint_probe = virtual and sys.argv[5:] == ["--keymint-probe"]
+canvas_probe = virtual and sys.argv[5:] == ["--canvas-probe"]
+keymint_probe = canvas_probe or (virtual and sys.argv[5:] == ["--keymint-probe"])
 permission_probe = keymint_probe or (virtual and sys.argv[5:] == ["--permission-probe"])
 composition = virtual or sys.argv[3] == "composition"
 display = composition or sys.argv[3] == "nodisplay"
@@ -87,11 +89,33 @@ service r9permission /system/bin/sh -c "while sleep 5; do {check}; if [ x$$check
             actions = actions.replace("android.security.maintenance", "android.security.maintenance|"
                                       "android.system.keystore2.IKeystoreService/default|"
                                       "android.hardware.security.keymint.IKeyMintDevice/default")
+        if canvas_probe:
+            actions = actions.replace("timeout_period 3150", "timeout_period 4600")
+            actions += """
+on property:sys.boot_completed=1
+    start r9screen
+
+service r9screen /system/bin/sh -c "cmd battery set ac 1 && svc power stayon true && echo R9-SCREEN stayon; settings put system screen_off_timeout 3600000 && echo R9-SCREEN timeout-set; input keyevent KEYCODE_WAKEUP; echo R9-SCREEN wake=$$?; sleep 220; input keyevent KEYCODE_WAKEUP; echo R9-SCREEN late-wake=$$?"
+    user shell
+    group shell
+    seclabel u:r:shell:s0
+    console console
+    disabled
+    oneshot
+    timeout_period 480
+"""
+            filters += "PowerManagerService DisplayPowerController BatteryService R9Canvas R9Frame wm_activity_launch_time wm_boot_animation_done wm_on_resume_called "
+            actions = actions.replace("echo R9CHECK-END;", (
+                "if [ x$$(getprop sys.boot_completed) = x1 ]; then "
+                "timeout 12 dumpsys power | grep -E 'mStayOn=|mIsPowered=|mWakefulness=|mScreenOffTimeoutSetting='; "
+                "timeout 15 dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp='; "
+                "timeout 15 dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'; "
+                "timeout 15 dumpsys activity users | grep 'User #0:'; fi; echo R9CHECK-END;"))
         actions = actions.replace(" -s Zygote", filters +
                                   "vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
                                   "DefaultPermGrantPolicy StorageManagerService PackageInstallerSession "
                                   "PersistentDataBlockService TestHarnessModeService artd ArtService dex2oat dex2oat64 Zygote")
-    delays = "20" + " 30" * (105 if permission_probe else 77 if virtual else 8)
+    delays = "20" + " 30" * (175 if canvas_probe else 105 if permission_probe else 77 if virtual else 8)
     actions = actions.replace("20 30 30 30", delays)
     actions = actions.replace(" Zygote AndroidRuntime", " R9Display WindowManager Watchdog Zygote ZygoteProcess SystemServerTiming AndroidRuntime "
                               "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
@@ -133,6 +157,8 @@ def display_control(add):
             flags.append("-DR9_COMPOSITION")
         if virtual:
             flags.append("-DR9_VIRTUAL")
+            if canvas_probe:
+                flags.append("-DR9_CANVAS")
             binder = root / "libbinder.so"
             binder.write_bytes(source("system", "/system/lib64/libbinder.so")[1])
             libc = Path(sys.argv[4])
@@ -225,6 +251,56 @@ def software_keymint(add):
 """)
 
 
+def software_canvas(add):
+    meta, framework_jar = source("system", "/system/framework/framework.jar")
+    adapt = runpy.run_path(str(Path(__file__).with_name("software-graphics.py")))["software_framework"]
+    add("/framework.jar", meta, adapt(framework_jar))
+    # The pinned JNI graphics DSO is loaded by ZygoteInit.preloadSharedLibraries.
+    # Preserve its public interface and put the CPU adapter ahead of libm
+    # (which is now a dependency of the adapter) in this guest only.
+    meta, original = source("system", "/system/lib64/libjnigraphics.so")
+    if hashlib.sha256(original).hexdigest() != "0f754969ad5d5b86616029fbbce047e1dd2165ed9f96167794815d06164c8f14":
+        raise ValueError("Unexpected graphics JNI library")
+    data = bytearray(original)
+    strings = original[0xea8:0xea8 + 3482]
+    path = b"/system/lib64/hw/r9canvas.so\0"
+    extended = strings + path
+    end = 0x2f80 + len(extended)
+    if any(data[0x2f80:end]) or strings[0xd89:0xd91] != b"libm.so\0":
+        raise ValueError("Unexpected graphics string table")
+    data[0x2f80:end] = extended
+    struct.pack_into("<QQ", data, 64 + 56 + 32, end, end)
+    # Bionic reads .dynstr via the section headers before mapping PT_LOAD.
+    shoff, = struct.unpack_from("<Q", data, 40)
+    struct.pack_into("<QQQ", data, shoff + 8 * 64 + 16, 0x2f80, 0x2f80, len(extended))
+    for pos in range(0x200b0, 0x202b0, 16):
+        tag, value = struct.unpack_from("<QQ", data, pos)
+        if tag == 5:  # DT_STRTAB
+            struct.pack_into("<Q", data, pos+8, 0x2f80)
+        elif tag == 10:  # DT_STRSZ
+            struct.pack_into("<Q", data, pos+8, len(extended))
+        elif tag == 1 and value == 0xd89:
+            struct.pack_into("<Q", data, pos+8, len(strings))
+    add("/libjnigraphics.so", meta, bytes(data))
+    with tempfile.TemporaryDirectory(dir=".") as directory:
+        root = Path(directory)
+        libs = []
+        for name in ("libhwui.so", "libnativewindow.so", "liblog.so"):
+            lib = root / name
+            lib.write_bytes(source("system", "/system/lib64/" + name)[1])
+            libs.append(lib)
+        libc = Path(sys.argv[4])
+        libm = libc.with_name("libm.so")
+        if hashlib.sha256(libm.read_bytes()).hexdigest() != "a01413bf699c7deaa50cf8b8ca7ff1dc5640286851efc63e4ae8a0b70e748eec":
+            raise ValueError("Unexpected Android 14 libm")
+        binary = root / "r9canvas.so"
+        subprocess.run([tools / "usr/bin/clang-19", "--target=aarch64-linux-android34",
+                        "-O2", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-nostdlib",
+                        "-fuse-ld=lld-19", "-fPIC", "-shared", "-Wl,-z,defs",
+                        Path(__file__).with_name("canvas.c"), *libs, libc, libm, "-o", binary], check=True)
+        add("/hw/r9canvas.so", meta, binary.read_bytes())
+
+
 def single_slot_manifest(add):
     # The QEMU disks have no boot slots. Do not advertise a HAL that waits
     # for slot metadata while vold holds its storage lock.
@@ -277,7 +353,7 @@ def populate(add, _):
             add("/ueventd.rc", attrs, rules + b"\n/dev/block/vda 0600 system system\n")
             # Watchdog.run uses Build.HW_TIMEOUT_MULTIPLIER. Keep the watchdog
             # and first-boot package verification active under software emulation.
-            prop += b"\nro.hw_timeout_multiplier=" + (b"20" if permission_probe else b"10") + b"\n"
+            prop += b"\nro.hw_timeout_multiplier=" + (b"32" if canvas_probe else b"20" if permission_probe else b"10") + b"\n"
         add("/build.prop", meta, prop.replace(b"ro.build.ab_update=true", b"ro.build.ab_update=false"))
         meta, rc = source("system", "/system/etc/init/hw/init.rc")
         ab = b"    exec_start update_verifier_nonencrypted\n"
@@ -315,6 +391,8 @@ def populate(add, _):
                 display_control(add)
             if keymint_probe:
                 software_keymint(add)
+            if canvas_probe:
+                software_canvas(add)
             extra += Path(__file__).with_name("framework.cil").read_bytes()
         add("/vendor_sepolicy.cil", meta, policy + b"\n" + extra)
     meta, _ = source("vendor", "/etc/fstab.default")
@@ -322,4 +400,4 @@ def populate(add, _):
 
 
 with tempfile.TemporaryDirectory(dir=".") as temp:
-    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 8, populate)
+    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 56 if canvas_probe else 8, populate)

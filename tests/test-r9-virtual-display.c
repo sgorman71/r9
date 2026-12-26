@@ -269,6 +269,12 @@ int main(void) {
     Binder service = {0}, legacy = {0};
     aidl = &service;
     test_tunnel();
+    Parcel boot = {0};
+#ifdef R9_CANVAS
+    assert(!transact(aidl, 1, 0, &boot) && boot.n == 1 && !boot.words[0]);
+#else
+    assert(transact(aidl, 1, 0, &boot) == -74);
+#endif
     Parcel ids = {0};
     assert(transact(&legacy, 6, 0, &ids) == -74);
     assert(!transact(aidl, 6, 0, &ids) && ids.n == 4 && ids.words[1] == 1 && ids.words[2] == 1);

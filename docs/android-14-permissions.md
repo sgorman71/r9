@@ -74,7 +74,7 @@ Server PID 1058 reached phase 600, logged successful synthetic password initiali
 
 ### App startup
 
-PID 1058 survived the 3,200-second window. The capture attributed eight EGL context aborts to Settings and four to System UI. Settings was handling FallbackHome. The captured error was `EGL_NOT_INITIALIZED`. The virtual display provides events, but no working app renderer has been demonstrated. Launcher3 attached for TouchInteractionService, which is insufficient evidence of a displayed home screen. Bluetooth also aborted during HCI startup and the phone process timed out. Track rendering, credential services and peripheral behavior independently. No boot completion was observed in this run.
+PID 1058 survived the 3,200-second window. The capture attributed eight EGL context aborts to Settings and four to System UI. Settings was handling FallbackHome. The captured error was `EGL_NOT_INITIALIZED`. That profile provides display events only. The [software Canvas probe](android-14-display.md#software-canvas-guest) tests app rendering separately. Launcher3 attached for TouchInteractionService, which is insufficient evidence of a displayed home screen. Bluetooth also aborted during HCI startup and the phone process timed out. Track rendering, credential services and peripheral behavior independently. No boot completion was observed in this run.
 
 ## Replay
 

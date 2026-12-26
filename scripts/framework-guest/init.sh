@@ -66,6 +66,10 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                             if [ -f /new/debug_ramdisk/keymint.rc ]; then
                                 mount -o bind /new/debug_ramdisk/keymint.rc /new/vendor/etc/init/android.hardware.keymaster@4.0-service-qti.rc
                             fi
+                            if [ -f /new/debug_ramdisk/libjnigraphics.so ]; then
+                                mount -o bind /new/debug_ramdisk/framework.jar /new/system/framework/framework.jar
+                                mount -o bind /new/debug_ramdisk/libjnigraphics.so /new/system/lib64/libjnigraphics.so
+                            fi
                             echo 'R9LAB disposable persistent block ready'
                             echo 'R9LAB profile=virtual'
                         elif [ -f /new/debug_ramdisk/composition ]; then

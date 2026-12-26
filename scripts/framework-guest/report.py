@@ -7,6 +7,41 @@ import re
 import sys
 
 
+def canvas_observations(text, servers):
+    """Separate a resumed launcher drawing pixels from display focus or presentation."""
+    posts = Counter()
+    bound, resumed, drawn = set(), set(), set()
+    for line in text.splitlines():
+        if "R9Canvas" in line:
+            post = re.search(r"I/R9Canvas\s*\(\s*(\d+)\): post app=(\S+) frame=\d+ "
+                             r"size=(\d+x\d+) varied=(\d+)\b", line)
+            if post:
+                pid, app, size, varied = post.groups()
+                posts[app] += 1
+                if (pid in resumed and app == "com.android.launcher3" and
+                        size == "1280x720" and int(varied) > 100):
+                    drawn.add(pid)
+        elif "am_proc_" in line:
+            event = re.search(r"I/am_proc_(bound|died)\(\s*(\d+)\): \[0,(\d+),com\.android\.launcher3[,\]]", line)
+            if event and event[2] in servers:
+                resumed.discard(event[3])
+                if event[1] == "bound":
+                    bound.add(event[3])
+                else:
+                    bound.discard(event[3])
+        elif "wm_on_resume_called" in line:
+            resume = re.search(r"I/wm_on_resume_called\(\s*(\d+)\): \[\d+,"
+                               r"com\.android\.launcher3\.uioverrides\.QuickstepLauncher,", line)
+            if resume and resume[1] in bound:
+                resumed.add(resume[1])
+    return dict(canvas_post_samples=posts, launcher_draw_pids=sorted(drawn),
+                launcher_focus_seen=bool(re.search(
+                    r"mCurrentFocus=Window\{\w+ u0 com\.android\.launcher3/"
+                    r"(?:com\.android\.launcher3)?\.uioverrides\.QuickstepLauncher\}", text)),
+                render_thread_aborts=len(re.findall(r"Fatal signal .*?\(RenderThread\)", text)),
+                display_boot_finished=bool(re.search(r"I/R9Display\s*\(\s*\d+\): bootFinished\b", text)))
+
+
 def primary_open(text):
     """Require the same process, primary handle and stream interval for every event."""
     handles = {}
@@ -326,8 +361,10 @@ def summarize(raw):
                 boot_control_waits=text.count("Waited one second for android.hardware.boot@"),
                 keymaster_misses=text.count("Could not find 'android.hardware.keymaster@"),
                 fmq_null_read_pointer=text.count('assertion "mReadPtr is null" failed'),
+                **canvas_observations(text, servers),
+                phase_1000_pids=sorted({pid for pid, phase in phases if phase == 1000 and pid in servers}),
                 egl_context_crashes=egl_crashes,
-                egl_failure=bool(egl_crashes) or "no suitable EGLConfig found" in text,
+                egl_failure="EGL_NOT_INITIALIZED" in text or "no suitable EGLConfig found" in text,
                 rejected_fiio_triggers=Counter(triggers),
                 binder_services_seen=sorted(set(re.findall(
                     r"^\s*\d+\s+([\w./]+): \[", text, re.M))),

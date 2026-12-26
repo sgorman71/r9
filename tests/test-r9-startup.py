@@ -296,7 +296,7 @@ R9-CALLS end=713
                             and sample["binder_proxy"] and sample["received"]
                             for sample in result["permission_service_samples"])]
                 self.assertTrue(matched)
-                if b"timeout_period 3150" in config:
+                if b"timeout_period 3150" in config or b"timeout_period 4600" in config:
                     self.assertTrue(any(
                         worker["server"] in result["permission_sync_after_wait_pids"]
                         and worker["server"] in result["past_phase_550_pids"]
@@ -340,6 +340,39 @@ I/SystemServiceManager( 601): Starting phase 600
         for sample in (start + ui + initialized, start + initialized + ui.replace(b"601", b"602"),
                        start + initialized.replace(b"user 0", b"user 1") + ui, initialized + start + ui):
             self.assertFalse(summarize(sample)["system_ui_after_locksettings_pids"])
+
+    def test_canvas_evidence(self):
+        observe = runpy.run_path(str(guest / "report.py"))["canvas_observations"]
+        trace = """I/am_proc_bound( 1040): [0,9185,com.android.launcher3]
+I/wm_on_resume_called( 9185): [8875620,com.android.launcher3.uioverrides.QuickstepLauncher,RESUME_ACTIVITY,1]
+I/R9Canvas( 9185): post app=com.android.launcher3 frame=1 size=1280x720 varied=320
+"""
+        result = observe(trace, {"1040"})
+        self.assertEqual(result["launcher_draw_pids"], ["9185"])
+        self.assertFalse(result["launcher_focus_seen"])
+        focus = "mCurrentFocus=Window{a35 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}"
+        self.assertTrue(observe(focus, set())["launcher_focus_seen"])
+        for old, new in (("1040", "1041"), ("[0,", "[1,"), ("320", "0"), ("1280", "64"),
+                         ("( 9185): post", "( 9186): post"), ("QuickstepLauncher", "FallbackHome"),
+                         ("I/R9Canvas", "I/am_proc_died( 1040): [0,9185,com.android.launcher3]\nI/R9Canvas")):
+            self.assertFalse(observe(trace.replace(old, new), {"1040"})["launcher_draw_pids"])
+
+    def test_canvas_overlay(self):
+        adapt = runpy.run_path(str(guest / "software-graphics.py"))["software_framework"]
+        with self.assertRaises(ValueError):
+            adapt(b"unrecognized input")
+        for path in captures:
+            disk = files(path)
+            if "/hw/r9canvas.so" not in disk:
+                self.assertNotIn("/libjnigraphics.so", disk)
+                self.assertNotIn("/framework.jar", disk)
+                continue
+            with self.subTest(path=path):
+                self.assertIn(b"/system/lib64/hw/r9canvas.so\0", disk["/libjnigraphics.so"])
+                self.assertIn(b"nativeUnlockCanvasAndPost", disk["/hw/r9canvas.so"])
+                self.assertIn(b"service r9screen ", disk["/init.environ.rc"])
+                self.assertEqual(hashlib.sha256(disk["/framework.jar"]).hexdigest(),
+                                 "a63d777658b94377c38bc4a986f101318f789a597314718c39cca4579c651ba3")
 
     def test_egl_abort_attribution(self):
         data = b"""R9LAB profile=virtual
@@ -589,7 +622,8 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                                         set(result["backlight_pids"]) &
                                         set(result["window_ready_pids"]))
                     if b"ro.hw_timeout_multiplier=" in disk["/build.prop"]:
-                        multiplier = "20" if b"timeout_period 3150" in disk["/init.environ.rc"] else "10"
+                        multiplier = ("32" if b"timeout_period 4600" in disk["/init.environ.rc"] else
+                                      "20" if b"timeout_period 3150" in disk["/init.environ.rc"] else "10")
                         self.assertIn(b"ro.hw_timeout_multiplier=" + multiplier.encode() + b"\n", disk["/build.prop"])
                         self.assertIn(b"android.gui.ITunnelModeEnabledListener", binary)
                         self.assertIn(b"android.gui.ISurfaceComposerClient", binary)

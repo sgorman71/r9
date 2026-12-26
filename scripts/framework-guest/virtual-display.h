@@ -135,6 +135,12 @@ static int display_call(unsigned code, Parcel *out) {
     enum { W = 1280, H = 720, FPS = 0x42700000, DPI = 0x43a00000 };
     LOG("virtual request %u", code);
     switch (code) {
+#ifdef R9_CANVAS
+    case 1: // ISurfaceComposer.bootFinished: this display has no boot animation.
+        LOG("bootFinished");
+        WORDS(0);
+        break;
+#endif
     case 2:
         for (unsigned i = 0; i < sizeof(channels)/sizeof(*channels); ++i) {
             if (channels[i].used) continue;

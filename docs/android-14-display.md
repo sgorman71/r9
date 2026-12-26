@@ -86,3 +86,23 @@ inbox/virtual-run/display-test
 ```
 
 The default virtual run has a 2,400-second observation limit. The capture test requires the same process to reach MakeDisplayReady, send power and brightness requests and enter a numbered phase above 500 after the callbacks. Shorter development runs used 560 seconds. Some runs overlapped on the same host, so timings are diagnostic only. The host test requires anonymous Unix socket sends. Keep the generated disks, binaries, serial captures and reports in the private inbox.
+
+## Software Canvas guest
+
+Use this optional probe to examine app drawing on the integrated guest. It includes the [software KeyMint setup](android-14-permissions.md#software-keymint-guest). Run from the repository root with private M4 inputs and a fresh output directory. The observation limit is 5,400 seconds. Only run the preview reader if Launcher3 posts a frame.
+
+```bash
+bash scripts/framework-guest/run.sh inbox/m4 inbox/lab/tools inbox/canvas-run virtual \
+  inbox/m4-controls/android/apex/com.android.runtime/lib64/bionic/libc.so --canvas-probe
+python3 -B tests/test-r9-startup.py inbox/canvas-run/log
+python3 -B tests/test-r9-canvas.py
+python3 -B scripts/framework-guest/canvas-frame.py inbox/canvas-run/log inbox/canvas-run/previews
+```
+
+The 56 MiB test disk holds a private copy of the pinned GSI's ARM64 libjnigraphics with a dependency on the [Canvas adapter](../scripts/framework-guest/canvas.c). Zygote preloads this library. The adapter disables ThreadedRenderer for ordinary views and registers two Surface JNI methods. Android draws with its own software Canvas into a fresh RGBA buffer on each lock. Each post detaches the Canvas, samples the pixels and releases the buffer. There is no display queue, layer blending, hardware acceleration, 32-bit adapter or persistent screen.
+
+Explicit requests for hardware drawing can still start RenderThread. The [guest framework adaptation](../scripts/framework-guest/software-graphics.py) routes both hardware Canvas locks through lockCanvas and selects ARGB_8888 for bitmap creation from a Picture. It checks the exact input hash and updates DEX and ZIP metadata in a disposable copy. ART cannot reuse the original precompiled framework image with that copy. Allow extra startup time. The APKs stay unchanged.
+
+The virtual composer acknowledges the legacy bootFinished call. Window Manager may force display enable after its boot animation timeout. Android sets its own boot property. Only after that property changes does the guest shell request a one-hour screen timeout and a virtual wake key. These events alone establish neither foreground focus nor successful drawing.
+
+The report counts sampled posts. It tracks a user 0 Launcher3 binding from a known system server, a QuickstepLauncher resume and a subsequent nonuniform 1280 × 720 post in that process. Check window focus separately. Inspect the actual pixels before concluding that home rendered. The first three qualifying launcher buffers can each emit a 320 × 180 RGB sample twice over serial. The reader requires all 180 rows from one PID and frame and rejects conflicting duplicates. The result is an app layer without wallpaper, status bar or navigation composition. Keep logs, PNGs and all guest binaries private.
