@@ -31,6 +31,8 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [ ] Confirm a resumed, focused QuickstepLauncher with identifiable home content.
 - [ ] Investigate guest GateKeeper availability, Bluetooth HCI startup failures and phone process timeouts.
 - [x] Compare the six M4 service bindings, 299 policy decisions and archived guest activity. Locate stock CD action references in FiiO Music.
+- [x] Audit [FiiO Music, stock USB and property dependencies](docs/android-14-music.md) on both principal ABIs and classify the guest corrections.
+- [ ] Validate an unmodified private Music package and its actual Android 14 domain during a justified media run. Resolve the USB producer and app-facing read path before claiming CD support.
 - [ ] [M5.1 · FiiO integration](docs/android-14-fiio-services.md) — Trace all six actions, dependencies and framework delivery. Resolve essential software blockers.
 - [ ] M5.2 · Audio — Verify sample transfer, callbacks, volume, routing, cleanup and recovery through the scoped adapter.
 - [ ] M5.3 · Stability — Verify both Zygotes, system_server and essential apps. Classify persistent failures and hardware gaps.
