@@ -42,6 +42,56 @@ def canvas_observations(text, servers):
                 display_boot_finished=bool(re.search(r"I/R9Display\s*\(\s*\d+\): bootFinished\b", text)))
 
 
+def pcm_evidence(text):
+    """Compare one complete period in both channels. Never infer PCM from open/write alone."""
+    # The console and logcat are buffered independently. Bracket HAL records
+    # with AAudio messages from logcat, never with console timestamps.
+    evidence = []
+    tap = client = None
+    pending = []
+    if not re.search(r"R9PCM stream rate=48000 channels=2 format=1 mmap=0 device=\d+", text):
+        return []
+    for tag, pid, message in re.findall(
+            r"[ID]/(R9Tap|AAudio|AudioTrack)\s*\(\s*(\d+)\): ([^\n]+)", text):
+        if tag == "AAudio" and re.match(r"AAudioStream_requestStart\(s#\d+\) called", message):
+            client = pid
+            pending = []
+        if pid == client and tag == "AudioTrack" and re.match(
+                r"stop\(\d+\): called with 48000 frames delivered\b", message):
+            evidence.extend(pending)
+            client = None
+        if pid == client and tag == "AAudio" and "AAudioStream_close(" in message:
+            client = None
+        if tag != "R9Tap":
+            continue
+        if message == "software primary opened":
+            tap = pid
+        if tap != pid or client is None:
+            continue
+        # Kernel console lines can follow a complete logcat record without a newline.
+        message = re.split(r"\[\s*\d+\.\d+\] ", message, maxsplit=1)[0]
+        sample = re.fullmatch(r"accepted=(\d+) bits=(16|24) pcm=([0-9a-f]{256,384})", message)
+        if not sample:
+            continue
+        width = int(sample[2]) // 8
+        if (int(sample[1]) < 64*width or int(sample[1]) % (2*width)
+                or len(sample[3]) != 128*width):
+            continue
+        raw = bytes.fromhex(sample[3])
+        values = [int.from_bytes(raw[i:i+width], "big", signed=True) for i in range(0, len(raw), width)]
+        # Allow any whole-frame phase and a single positive gain for both channels.
+        # Bound quantization noise to two output units per channel sample.
+        for phase in range(32):
+            pattern = [v * (1024 if width == 2 else 262144) for i in range(phase, phase + 32)
+                       for v in ((13*i) % 32 - 16, (7*i + 5) % 32 - 16)]
+            gain = sum(a*b for a, b in zip(values, pattern)) / sum(b*b for b in pattern)
+            if gain >= 0.001 and all(abs(a - b*gain) <= 2 for a, b in zip(values, pattern)):
+                pending.append(dict(pid=pid, client=client, phase=phase, gain=round(gain, 6),
+                                     bits=8*width, exact=values == pattern, accepted_bytes=int(sample[1])))
+                break
+    return evidence
+
+
 def primary_open(text):
     """Require the same process, primary handle and stream interval for every event."""
     handles = {}
@@ -135,7 +185,7 @@ def permission_workers(text, attached):
 
 def summarize(raw):
     text = raw.decode(errors="replace")
-    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual)$", text, re.M)
+    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|pcm|virtual)$", text, re.M)
     if len(profile) != 1 or "R9 LAB enforcing=1" not in text:
         raise ValueError("Missing unique guest profile or SELinux enforcement marker")
     if "permissive=1" in text or "Kernel panic" in text:
@@ -294,7 +344,18 @@ def summarize(raw):
                                          text, re.M)),
         "boot_completed": ("sys.boot_completed", "1") in properties,
     }
-    return dict(profile=profile[0], log_sha256=hashlib.sha256(raw).hexdigest(),
+    samples = []
+    if profile[0] == "pcm":
+        samples = pcm_evidence(text)
+        checks["software_primary_open"] = (
+            ("ro.hardware.audio.primary", "sdm660") in properties and primary_open(text)
+            and bool(re.search(r"I/R9Tap\s*\(\s*\d+\): software primary opened", text)))
+        checks["pcm_delivery"] = checks["software_primary_open"] and bool(samples)
+        checks["pcm_queue_error"] = ("call prepareForWriting twice" in text or
+                                     "prepareForWriting: Status(EX_TRANSACTION_FAILED)" in text or
+                                     bool(re.search(r"avc:.*denied.*audioserver:s0.*r9_lab_audio_tmpfs", text)))
+        checks["pcm_client_closed"] = bool(re.search(r"R9PCM closed written=48000 read=[1-9]\d*", text))
+    return dict(profile=profile[0], pcm_samples=samples, log_sha256=hashlib.sha256(raw).hexdigest(),
                 observed=checks, last_properties=dict(properties), starts=starts, failures=failures,
                 system_server_forks=forked, system_server_entries=entered,
                 system_server_terminations=terminated,

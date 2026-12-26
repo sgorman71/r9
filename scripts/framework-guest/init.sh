@@ -71,7 +71,12 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                                 mount -o bind /new/debug_ramdisk/libjnigraphics.so /new/system/lib64/libjnigraphics.so
                             fi
                             echo 'R9LAB disposable persistent block ready'
-                            echo 'R9LAB profile=virtual'
+                            if [ -f /new/debug_ramdisk/pcm-tap.so ]; then
+                                mount -o bind /new/debug_ramdisk/pcm-tap.so /new/vendor/lib/hw/audio.primary.sdm660.so
+                                echo 'R9LAB profile=pcm'
+                            else
+                                echo 'R9LAB profile=virtual'
+                            fi
                         elif [ -f /new/debug_ramdisk/composition ]; then
                             mount -o bind /new/debug_ramdisk/composition /new/system/bin/surfaceflinger
                             echo 'R9LAB profile=composition'

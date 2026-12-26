@@ -13,6 +13,7 @@ P["check"](stage)
 report = json.loads((stage / "resolution.json").read_text())
 P["verified"](compiler, report["compiler"])
 extra = (here / "framework-guest/audio.cil").read_bytes()
+extra += (here / "framework-guest/pcm.cil").read_bytes()
 extra += (here / "framework-guest/framework.cil").read_bytes()
 args = report["arguments"]
 with tempfile.TemporaryDirectory(dir=scratch) as directory:
@@ -29,12 +30,15 @@ with tempfile.TemporaryDirectory(dir=scratch) as directory:
     access = runpy.run_path(str(here / "r9-access.py"))["Access"](root.parent / "resolved.policy")
     for permission in ("read", "write", "getattr", "map"):
         P["require"](access.allows("hal_audio_default", "r9_lab_audio_tmpfs", "file", permission), permission)
+        P["require"](access.allows("audioserver", "r9_lab_audio_tmpfs", "file", permission), permission)
     for domain, target, permission in (
+            ("audioserver", "r9_lab_audio_tmpfs", "execute"),
+            ("audioserver", "r9_lab_audio_tmpfs", "open"),
             ("hal_audio_default", "tmpfs", "write"),
             ("hal_audio_default", "r9_lab_audio_tmpfs", "execute"),
             ("untrusted_app", "r9_lab_audio_tmpfs", "write")):
         P["require"](not access.allows(domain, target, "file", permission), (domain, target, permission))
-    print("Four audio permissions and three expected denials verified")
+    print("Eight audio permissions and five expected denials verified")
     for domain, target, kind, permission in (
             ("vendor_init", "r9_trigger_prop", "file", "read"),
             ("r9_factory_probe", "r9_inventory_prop", "property_service", "set"),

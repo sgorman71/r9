@@ -242,6 +242,8 @@ For M5.2, reuse these controls for the [isolated PCM playback check](android-14-
 
 ## M5 integrated framework
 
+For the targeted M5.2 run, follow the [integrated playback replay](android-14-audio.md#integrated-playback-replay) after preparing M4 controls. The earlier framework profiles can be reused from existing logs.
+
 For a repeat run with already authorized inputs, restore inbox/m4, inbox/m4-controls and the extracted tools in the same layout. Regenerate m4-controls if its absolute tools symlink is stale. Restore run1 and final-a for source and policy checks. Verify the tools and M4 hashes again. Never copy a running VM or reuse its mutable state.
 
 Use fresh output directories and keep each log beside its lab.img, persistent.raw when present, and report.json. The runner checks image hashes before and after QEMU. It uses no network, monitor, display or device passthrough. The virtual profile uses a disposable snapshot over a zero-filled 1 MiB file. A timeout merely ends observation.

@@ -500,6 +500,33 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                               (b"ready to run", b"failed")]:
             self.assertFalse(summarize(data.replace(before, after))["observed"]["software_primary_open"])
 
+    def test_pcm_requires_matching_stereo_samples(self):
+        evidence = runpy.run_path(str(guest / "report.py"))["pcm_evidence"]
+        header = ("I/R9Tap   ( 402): software primary opened\n"
+                  "R9PCM stream rate=48000 channels=2 format=1 mmap=0 device=2\n"
+                  "R9PCM closed written=48000 read=48000\n"
+                  "D/AAudio ( 818): AAudioStream_requestStart(s#1) called\n"
+                  "I/R9Tap   ( 402): accepted=1920 bits=16 pcm=")
+        stop = "\nD/AudioTrack ( 818): stop(29): called with 48000 frames delivered\n"
+
+        def encode(scale):
+            return "".join(f"{(v*scale)&65535:04x}" for i in range(11, 43)
+                           for v in ((13*i)%32-16, (7*i+5)%32-16))
+
+        sample = header + encode(512) + stop
+        self.assertEqual(evidence(sample), [dict(pid="402", client="818", phase=11, gain=0.5,
+                                                bits=16, accepted_bytes=1920, exact=False)])
+        self.assertTrue(evidence(header + encode(1024) + stop)[0]["exact"])
+        wide = header.replace("1920 bits=16", "2880 bits=24") + re.sub("....", r"\g<0>00", encode(512)) + stop
+        self.assertEqual(evidence(wide)[0]["gain"], 0.5)
+        self.assertEqual(evidence(wide.replace(stop, "[ 1178.44] init: message" + stop)), evidence(wide))
+        self.assertEqual(evidence(wide)[0]["bits"], 24)
+        for bad in (wide.replace("bits=24", "bits=16"), sample.replace("402): accepted", "403): accepted"), header + encode(512)[:-1] + stop,
+                    sample.replace("mmap=0", "mmap=1"), header + "0"*256 + stop,
+                    header + encode(-512) + stop, header + encode(512)[:-4] + "7fff" + stop,
+                    sample.replace("818): stop", "819): stop"), header + stop):
+            self.assertFalse(evidence(bad))
+
     def test_guest_inventory(self):
         # Host-only fixtures. No device paths or property service are accessed.
         with tempfile.TemporaryDirectory() as folder:
@@ -533,7 +560,14 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             profile = summarize(path.read_bytes())["profile"]
             disk = files(path)
             self.assertIn(b"setprop dalvik.vm.usejit false", disk["/init.rc"])
-            self.assertIn(b"ro.hardware.audio.primary=default", disk["/build.prop"])
+            if profile == "pcm":
+                self.assertIn(b"ro.hardware.audio.primary=sdm660", disk["/build.prop"])
+                self.assertIn(b"audio.primary.default.so", disk["/pcm-tap.so"])
+                self.assertIn(b"AudioStreamTrack R9Tap", disk["/init.environ.rc"])
+                self.assertIn((guest / "pcm.cil").read_bytes(), disk["/vendor_sepolicy.cil"])
+                self.assertIn(b"AAudioStream_write", disk["/hw/r9pcm"])
+            else:
+                self.assertIn(b"ro.hardware.audio.primary=default", disk["/build.prop"])
             self.assertTrue(disk["/vendor_sepolicy.cil"].endswith((guest / "framework.cil").read_bytes()))
             plat = disk["/plat_property_contexts"]
             names = re.findall(rb"^([\w.]+) u:object_r:r9_trigger_prop:s0 exact string$", plat, re.M)
@@ -544,7 +578,7 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             self.assertNotIn(b"usb.config", disk["/numservice.sh"])
             self.assertEqual("/display" in disk, profile == "nodisplay")
             self.assertEqual("/composition" in disk, profile == "composition")
-            self.assertEqual("/virtual" in disk, profile == "virtual")
+            self.assertEqual("/virtual" in disk, profile in ("virtual", "pcm"))
             if profile == "virtual":
                 self.assertIn(b"R9_DISPLAY_PROBE", disk["/surfaceflinger.rc"])
                 self.assertIn(b"android.gui.IDisplayEventConnection", disk["/virtual"])
@@ -654,7 +688,11 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                                     set(result["package_manager_start_pids"]))
                     for request in ("2", "6", "7", "12", "13", "47"):
                         self.assertGreater(result["display_requests"][request], 0, request)
-                if result["profile"] in ("direct", "nodisplay", "composition", "virtual"):
+                if result["profile"] == "pcm":
+                    self.assertFalse(result["observed"]["pcm_queue_error"])
+                    self.assertTrue(result["observed"]["pcm_delivery"])
+                    self.assertTrue(result["observed"]["pcm_client_closed"])
+                if result["profile"] in ("direct", "nodisplay", "composition", "pcm", "virtual"):
                     self.assertEqual(result["audio_adapter_errors"], 0)
                     self.assertEqual(result["audio_rpc_errors"], 0)
                     self.assertTrue(result["observed"]["software_primary_open"])

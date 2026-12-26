@@ -11,7 +11,8 @@ import subprocess
 
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
-virtual = sys.argv[3] == "virtual"
+pcm = sys.argv[3] == "pcm"
+virtual = pcm or sys.argv[3] == "virtual"
 canvas_probe = virtual and sys.argv[5:] == ["--canvas-probe"]
 keymint_probe = canvas_probe or (virtual and sys.argv[5:] == ["--keymint-probe"])
 permission_probe = keymint_probe or (virtual and sys.argv[5:] == ["--permission-probe"])
@@ -127,6 +128,24 @@ service r9screen /system/bin/sh -c "cmd battery set ac 1 && svc power stayon tru
         actions = actions.replace("on fs\n", "on early-init\n    setprop dalvik.vm.extra-opts -Xint\n\non fs\n")
     # Exercise the original stop action without starting logging.
     actions += "\non post-fs-data\n    setprop fiio.output.logs 0\n"
+if pcm:
+    if actions.count(" R9Display WindowManager") != 1:
+        raise ValueError("Cannot attach playback log filters")
+    actions = actions.replace(" R9Display WindowManager",
+                              " AAudio AudioTrack AudioStreamTrack R9Tap R9Display WindowManager")
+    actions += """
+on property:init.svc.audioserver=running
+    start r9pcm
+
+service r9pcm /system/bin/sh -c "until service check media.audio_policy | grep -q '^Service media.audio_policy: found'; do sleep 20; done; /system/lib64/hw/r9pcm; until service check audio | grep -q '^Service audio: found'; do sleep 20; done; sleep 15; exec /system/lib64/hw/r9pcm"
+    user shell
+    group shell audio
+    seclabel u:r:shell:s0
+    console console
+    disabled
+    oneshot
+    timeout_period 1750
+"""
 for name in events:
     actions += f'\non property:{name}=*\n    write /dev/kmsg "R9LAB {name}=${{{name}}}"\n'
 
@@ -162,6 +181,8 @@ def display_control(add):
             binder = root / "libbinder.so"
             binder.write_bytes(source("system", "/system/lib64/libbinder.so")[1])
             libc = Path(sys.argv[4])
+            if pcm:
+                libc = libc / "apex/com.android.runtime/lib64/bionic/libc.so"
             if hashlib.sha256(libc.read_bytes()).hexdigest() != "711c6ebf1330f991d45eccd2c5b44b02eaa04ea5b2590bec08c7ed97c0ab3785":
                 raise ValueError("Unexpected Android 14 libc")
             libgui = root / "libgui.so"
@@ -200,6 +221,40 @@ def audio_adapter(add):
     if rc.count(preload) != 1:
         raise ValueError("Unexpected audioserver configuration")
     add("/audioserver.rc", meta, rc.replace(preload, b""))
+
+
+def pcm_control(add):
+    runtime = Path(sys.argv[4])
+    manifest = Path(__file__).resolve().parents[1] / "audio-guest/runtime.sha256"
+    hashes = {line.split()[1]: line.split()[0] for line in manifest.read_text().splitlines()}
+
+    def pinned(name):
+        path = runtime / name
+        if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[name]:
+            raise ValueError(name)
+        return path
+
+    meta, stub = source("vendor", "/lib/hw/audio.primary.default.so")
+    if hashlib.sha256(stub).hexdigest() != "ab62e3a370ae2b2e5c2d46a9eb9fc06fc1b933569c62a7be2b7b694283fa58e5":
+        raise ValueError("Unexpected software audio HAL")
+    _, aaudio = source("system", "/system/lib64/libaaudio.so")
+    if hashlib.sha256(aaudio).hexdigest() != "92418837c8f2b72be87c37b95628138d3aca66d5d1a468058d1989b53d0b291c":
+        raise ValueError("Unexpected AAudio runtime")
+    with tempfile.TemporaryDirectory(dir=".") as temp:
+        root = Path(temp)
+        lib = root / "libaaudio.so"
+        lib.write_bytes(aaudio)
+        cc = [tools / "usr/bin/clang-19", "-Wall", "-Wextra", "-Werror", "-O2",
+              "-ffreestanding", "-nostdlib", "-fuse-ld=lld-19"]
+        subprocess.run([*cc, "--target=armv7a-linux-android31", "-shared", "-fPIC", "-Wl,-z,defs",
+                        Path(__file__).with_name("pcm-tap.c"), pinned("system/lib/liblog.so"),
+                        pinned("apex/com.android.runtime/lib/bionic/libdl.so"), "-o", root / "tap"], check=True)
+        add("/pcm-tap.so", meta, (root / "tap").read_bytes())
+        subprocess.run([*cc, "--target=aarch64-linux-android34", "-fPIE", "-pie",
+                        "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
+                        Path(__file__).with_name("pcm-client.c"), lib,
+                        pinned("apex/com.android.runtime/lib64/bionic/libc.so"), "-o", root / "client"], check=True)
+        add("/hw/r9pcm", source("system", "/system/bin/toybox")[0], (root / "client").read_bytes())
 
 
 def fiio(add):
@@ -340,7 +395,7 @@ def populate(add, _):
         assert prop.count(b"ro.build.ab_update=true") == 1
         if framework:
             prop = prop.replace(b"ro.sf.lcd_density=xhdpi", b"ro.sf.lcd_density=320")
-            prop += b"\nro.hardware.audio.primary=default\n"
+            prop += b"\nro.hardware.audio.primary=sdm660\n" if pcm else b"\nro.hardware.audio.primary=default\n"
         if virtual:
             single_slot_manifest(add)
             original = b"ro.frp.pst=/dev/block/bootdevice/by-name/frp"
@@ -387,6 +442,9 @@ def populate(add, _):
             fiio(add)
             if direct:
                 audio_adapter(add)
+                if pcm:
+                    pcm_control(add)
+                    extra += Path(__file__).with_name("pcm.cil").read_bytes()
             if display:
                 display_control(add)
             if keymint_probe:
