@@ -51,3 +51,9 @@ with tempfile.TemporaryDirectory(dir=scratch) as directory:
             ("numservice", "persist_file", "file", "read")):
         P["require"](not access.allows(domain, target, kind, permission), (domain, target, permission))
     print("Four FiiO permissions and seven expected denials verified")
+    # Check the six replacements under the combined guest policy, not only M3.
+    services = runpy.run_path(str(here / "r9-services.py"))
+    decisions = services["verify"](access, services["scripts"]())
+    P["require"](decisions == json.loads((stage / "access.json").read_text()),
+                 "FiiO service decisions changed under the guest policy")
+    print(len(decisions), "FiiO service and factory probe decisions match M3")

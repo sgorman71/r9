@@ -270,6 +270,8 @@ done
 python3 -B tests/test-r9-startup.py inbox/m5/{virtual,permission,keymint,canvas}/log
 ```
 
+For M5.1, reuse the virt and canvas logs with the [FiiO service checks](android-14-fiio-services.md#replay). The combined policy test above already covers all 299 service and probe decisions. Repeat it only when the policy or inputs change.
+
 ### What to validate
 
 Use the [framework controls](android-14-framework.md), [startup traces](android-14-startup.md), [virtual display](android-14-display.md) and [permission evidence](android-14-permissions.md). Older experiments intentionally fail at different steps. The current scripts reproduce the supported profiles. Historical intermediate edits and private serial logs are not in Git. For an exact historical replay use a separate checkout of the corresponding commit and its tests.

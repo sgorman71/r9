@@ -30,7 +30,11 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [x] Reach phase 1000 and observe Settings and System UI post [software Canvas frames](docs/android-14-display.md#software-canvas-guest) without EGL aborts in the guest.
 - [ ] Confirm a resumed, focused QuickstepLauncher with identifiable home content.
 - [ ] Investigate guest GateKeeper availability, Bluetooth HCI startup failures and phone process timeouts.
-- [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
+- [x] Compare the six M4 service bindings, 299 policy decisions and archived guest activity. Locate stock CD action references in FiiO Music.
+- [ ] [M5.1 · FiiO integration](docs/android-14-fiio-services.md) — Trace all six actions, dependencies and framework delivery. Resolve essential software blockers.
+- [ ] M5.2 · Audio — Verify sample transfer, callbacks, volume, routing, cleanup and recovery through the scoped adapter.
+- [ ] M5.3 · Stability — Verify both Zygotes, system_server and essential apps. Classify persistent failures and hardware gaps.
+- [ ] M5.4 · Readiness — Build the candidate and perform one targeted integrated cold boot against the [exit criteria](docs/android-14-roadmap.md#m5-priorities-and-exit-criteria).
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.
 - [ ] M8 — Validate feature parity and stability against the Android 12 baseline.
