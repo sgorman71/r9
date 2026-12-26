@@ -11,7 +11,8 @@ import subprocess
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
 virtual = sys.argv[3] == "virtual"
-permission_probe = virtual and sys.argv[5:] == ["--permission-probe"]
+keymint_probe = virtual and sys.argv[5:] == ["--keymint-probe"]
+permission_probe = keymint_probe or (virtual and sys.argv[5:] == ["--permission-probe"])
 composition = virtual or sys.argv[3] == "composition"
 display = composition or sys.argv[3] == "nodisplay"
 direct = display or sys.argv[3] == "direct"
@@ -80,6 +81,12 @@ service r9permission /system/bin/sh -c "while sleep 5; do {check}; if [ x$$check
                        "PermissionControllerServiceImpl RuntimePermissions RuntimePermissionsUpgradeController "
                        "BinderCallsStats ServiceConnector ActivityThread ActivityTaskManager "
                        "PermissionController PackageManagerService AndroidFuture UserController ")
+        if keymint_probe:
+            filters += "R9KeyMint keystore2 Keystore2 KeyStore2 KeyMint LockSettingsService gatekeeperd "
+            events += ("init.svc.keystore2", "init.svc.r9keymint", "init.svc.gatekeeperd")
+            actions = actions.replace("android.security.maintenance", "android.security.maintenance|"
+                                      "android.system.keystore2.IKeystoreService/default|"
+                                      "android.hardware.security.keymint.IKeyMintDevice/default")
         actions = actions.replace(" -s Zygote", filters +
                                   "vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
                                   "DefaultPermGrantPolicy StorageManagerService PackageInstallerSession "
@@ -190,6 +197,34 @@ def fiio(add):
     add("/numservice.sh", meta, (here / "numservice.sh").read_bytes())
 
 
+def software_keymint(add):
+    # Use only the reference software device from the read-only M4 GSI.
+    with tempfile.TemporaryDirectory(dir=".") as directory:
+        root = Path(directory)
+        libs = []
+        for name in ("libkeymint.so", "libbinder_ndk.so", "liblog.so"):
+            library = root / name
+            library.write_bytes(source("system", "/system/lib64/" + name)[1])
+            libs.append(library)
+        if hashlib.sha256(libs[0].read_bytes()).hexdigest() != "a55ade7ffacb4db96f015fe7cd2266ff1ae679dfad1cba049796da14c132c8fc":
+            raise ValueError("Unexpected software KeyMint ABI")
+        binary = root / "keymint"
+        subprocess.run([tools / "usr/bin/clang-19", "--target=aarch64-linux-android34",
+                        "-std=c++17", "-fno-exceptions", "-fno-rtti", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-ffreestanding", "-nostdlib", "-fuse-ld=lld-19", "-fPIE", "-pie",
+                        "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
+                        Path(__file__).with_name("keymint.cpp"), *libs, Path(sys.argv[4]), "-o", binary], check=True)
+        add("/hw/r9keymint", (0o100755, 0, 0, {"selinux": b"u:object_r:hal_keymint_default_exec:s0\0"}),
+            binary.read_bytes())
+    meta, _ = source("vendor", "/etc/init/android.hardware.keymaster@4.0-service-qti.rc")
+    add("/keymint.rc", meta, b"""service r9keymint /system/lib64/hw/r9keymint
+    class early_hal
+    user system
+    group system
+    oneshot
+""")
+
+
 def single_slot_manifest(add):
     # The QEMU disks have no boot slots. Do not advertise a HAL that waits
     # for slot metadata while vold holds its storage lock.
@@ -201,7 +236,18 @@ def single_slot_manifest(add):
                   if b"<name>android.hardware.boot</name>" in m]
         if len(blocks) != 1 or b"@" + version + b"::IBootControl/default" not in blocks[0]:
             raise ValueError("Unexpected boot control manifest")
-        add(target, meta, xml.replace(blocks[0], b""))
+        xml = xml.replace(blocks[0], b"")
+        if keymint_probe and target == "/device.xml":
+            masters = [m for m in re.findall(rb'<hal format="hidl">.*?</hal>', xml, re.S)
+                       if b"<name>android.hardware.keymaster</name>" in m]
+            if len(masters) != 1 or b"@4.0::IKeymasterDevice/default" not in masters[0]:
+                raise ValueError("Unexpected Keymaster manifest")
+            xml = xml.replace(masters[0], b"""<hal format="aidl">
+        <name>android.hardware.security.keymint</name>
+        <version>3</version>
+        <fqname>IKeyMintDevice/default</fqname>
+    </hal>""")
+        add(target, meta, xml)
     meta, rc = source("vendor", "/etc/init/android.hardware.boot@1.1-service.rc")
     if rc.count(b"service vendor.boot-hal-1-1 ") != 1 or rc.count(b"    class early_hal") != 1:
         raise ValueError("Unexpected boot control service")
@@ -267,6 +313,8 @@ def populate(add, _):
                 audio_adapter(add)
             if display:
                 display_control(add)
+            if keymint_probe:
+                software_keymint(add)
             extra += Path(__file__).with_name("framework.cil").read_bytes()
         add("/vendor_sepolicy.cil", meta, policy + b"\n" + extra)
     meta, _ = source("vendor", "/etc/fstab.default")

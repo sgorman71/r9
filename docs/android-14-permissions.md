@@ -2,7 +2,7 @@
 
 This investigation continues the [phase 550 display guest](android-14-display.md#single-slot-storage-and-phase-550). The guest uses the original PermissionController APK from the Android 14 permission APEX. It runs on ARM64 QEMU TCG with SELinux enforcing, VNDK 31, read-only M4 images and disposable data. No physical device is attached.
 
-**Current result** · The [extended guest probe](#phase-600) completed the permission upgrade and reached phase 600. The original system_server then crashed in LockSettings. M5 remains open.
+**Current result** · The [extended guest probe](#phase-600) completed the permission upgrade and reached phase 600. The permission-only run then crashed in LockSettings. The [software KeyMint experiment](#software-keymint-guest) reached System UI startup with the same server. M5 remains open.
 
 ## Why startup stalled
 
@@ -62,11 +62,23 @@ The controller reached 89 calls to addAllowlistedRestrictedPermission and one ca
 
 Activity Manager requested Settings FallbackHome. PID 1267 then reported a fatal main-thread exception during LockSettingsService.initializeSyntheticPassword. KeyStore2.getService attempted to use a null IKeystoreService interface. Zygote reported the server's termination. No boot completion was observed.
 
-Init started keystore2 as PID 332 early in the run. Vold could not reach the maintenance service for earlyBootEnded. The guest also logged unresolved Keymaster and Gatekeeper lookups. These observations do not establish which dependency blocked registration. The next isolated check should trace Keystore2 startup, service registration and availability of the guest key services before LockSettings runs. Preserve the platform credential checks and SELinux enforcement.
+Init started keystore2 as PID 332 early in the run. Vold could not reach the maintenance service for earlyBootEnded. The guest also logged unresolved Keymaster and Gatekeeper lookups. These observations do not establish which dependency blocked registration. The next run checked service registration and the consumer separately.
+
+## Software KeyMint guest
+
+The opt-in `--keymint-probe` includes the permission experiment. Only the disposable QEMU overlay replaces the Qualcomm Keymaster 4.0 declaration and init service with the Android 14 GSI's software KeyMint implementation. The [small service](../scripts/framework-guest/keymint.cpp) calls the platform factory with security level SOFTWARE. Its C++ calling convention is specific to the pinned ARM64 binaries. The build checks the library hash and uses the existing hal_keymint_default_exec label. No SELinux rules, credentials or M4 partitions are modified. The launcher uses temporary data, an isolated virtual machine and the same extended observation window.
+
+The service registered as PID 329. Keystore2 PID 326 registered its Binder interface and reported SOFTWARE for the boot-level key. Shell could list the KeyMint instance but SELinux denied shell lookup of its descriptor. The Keystore2 client logs and the separate Keystore2 service descriptor provided independent confirmation. The report recorded zero missing Keymaster lookups.
+
+Server PID 1058 reached phase 600, logged successful synthetic password initialization for the fresh unsecured user 0, then entered StartSystemUI. This is the path that failed in PID 1267. GateKeeper was still unavailable, the StrongBox early-boot call failed and the software provider reported rollback resistance unavailable. This run cannot validate protected credentials, hardware key storage or persistence. Keep the software service confined to disposable guests.
+
+### App startup
+
+PID 1058 survived the 3,200-second window. The capture attributed eight EGL context aborts to Settings and four to System UI. Settings was handling FallbackHome. The captured error was `EGL_NOT_INITIALIZED`. The virtual display provides events, but no working app renderer has been demonstrated. Launcher3 attached for TouchInteractionService, which is insufficient evidence of a displayed home screen. Bluetooth also aborted during HCI startup and the phone process timed out. Track rendering, credential services and peripheral behavior independently. No boot completion was observed in this run.
 
 ## Replay
 
-Use the private inputs from the [virtual display setup](android-14-display.md#replay). The final argument enables the experiment only for the virtual profile. Omit it for the normal guest. Use a fresh output path for each run.
+Use the private inputs from the [virtual display setup](android-14-display.md#replay). Use `--permission-probe` for the original permission experiment or `--keymint-probe` to include software KeyMint. Both require the virtual profile. Omit the final argument for the normal guest. Use a fresh output path for each run.
 
 ```bash
 bash scripts/framework-guest/run.sh inbox/m4 inbox/lab/tools inbox/permission-run virtual \
@@ -74,6 +86,8 @@ bash scripts/framework-guest/run.sh inbox/m4 inbox/lab/tools inbox/permission-ru
 python3 -B tests/test-r9-startup.py inbox/permission-run/log
 python3 -B scripts/framework-guest/report.py inbox/permission-run/log
 ```
+
+For the KeyMint replay, review `observed.software_keymint`, `observed.keystore_service`, `system_ui_after_locksettings_pids` and `egl_context_crashes`. The test requires matching registration and software-level logs, a nonempty Keystore2 descriptor and successful user-0 initialization followed by StartSystemUI in the same server.
 
 The extended capture test requires a published proxy, both package sources, a permission version read and write, and the same server advancing through synchronization and a later phase. Review `permission_service_samples`, `permission_workers` and `permission_sync_after_wait_pids` to inspect that evidence.
 

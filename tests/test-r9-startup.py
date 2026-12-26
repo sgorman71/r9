@@ -305,6 +305,78 @@ R9-CALLS end=713
                                 for call, count in worker["max_call_counts"].items())
                         for worker in matched))
 
+    def test_software_keymint_needs_registration_and_consumer(self):
+        trace = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+init: ... started service 'r9keymint' has pid 329
+init: ... started service 'keystore2' has pid 326
+I/R9KeyMint( 329): software registration status=0
+I/keystore2( 326): Successfully registered Keystore 2.0 service.
+I/keystore2( 326): In get_level_zero_key: security_level=r#SOFTWARE, deny_later_strategy=EarlyBootOnly
+13 android.system.keystore2.IKeystoreService/default: [android.system.keystore2.IKeystoreService]
+"""
+        result = summarize(trace)
+        self.assertTrue(result["observed"]["software_keymint"])
+        self.assertTrue(result["observed"]["keystore_service"])
+        self.assertFalse(result["observed"]["boot_completed"])
+        for old, new in [(b"status=0", b"status=1"), (b"326): In", b"333): In"),
+                         (b"SOFTWARE", b"TRUSTED_ENVIRONMENT"), (b"pid 329", b"pid 328")]:
+            self.assertFalse(summarize(trace.replace(old, new))["observed"]["software_keymint"])
+        empty = trace.replace(b"[android.system.keystore2.IKeystoreService]", b"[]")
+        self.assertFalse(summarize(empty)["observed"]["keystore_service"])
+
+    def test_locksettings_progress_is_ordered(self):
+        start = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+I/SystemServiceManager( 601): Starting phase 600
+"""
+        initialized = b"I/LockSettingsService( 601): Successfully initialized synthetic password for user 0\n"
+        ui = b"D/SystemServerTiming( 601): StartSystemUI\n"
+        result = summarize(start + initialized + ui)
+        self.assertEqual(result["system_ui_after_locksettings_pids"], ["601"])
+        self.assertFalse(result["observed"]["boot_completed"])
+        for sample in (start + ui + initialized, start + initialized + ui.replace(b"601", b"602"),
+                       start + initialized.replace(b"user 0", b"user 1") + ui, initialized + start + ui):
+            self.assertFalse(summarize(sample)["system_ui_after_locksettings_pids"])
+
+    def test_egl_abort_attribution(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+F/DEBUG   ( 9692): Cmdline: com.android.settings[ 3135.822540] init: starting service
+F/DEBUG   ( 9711): Cmdline: com.android.bluetooth
+F/DEBUG   ( 9692): Abort message: 'Failed to create context, error = EGL_NOT_INITIALIZED'
+F/DEBUG   ( 9711): Abort message: 'Cannot start stack'
+"""
+        result = summarize(data)
+        self.assertTrue(result["egl_failure"])
+        self.assertEqual(result["egl_context_crashes"], {"com.android.settings": 1})
+        self.assertFalse(summarize(data.replace(b"9692): Abort", b"9742): Abort"))["egl_context_crashes"])
+
+    def test_keymint_overlay(self):
+        for path in captures:
+            disk = files(path)
+            if "/keymint.rc" not in disk:
+                self.assertNotIn("/hw/r9keymint", disk)
+                continue
+            with self.subTest(path=path):
+                result = summarize(path.read_bytes())
+                self.assertEqual(result["profile"], "virtual")
+                self.assertIn(b"service r9keymint /system/lib64/hw/r9keymint", disk["/keymint.rc"])
+                self.assertIn(b"libkeymint.so", disk["/hw/r9keymint"])
+                self.assertNotIn(b"android.hardware.keymaster", disk["/device.xml"])
+                manifest = ET.fromstring(disk["/device.xml"])
+                self.assertEqual([hal.findtext("fqname") for hal in manifest.findall("hal")
+                                  if hal.findtext("name") == "android.hardware.security.keymint"],
+                                 ["IKeyMintDevice/default"])
+                self.assertTrue(result["observed"]["software_keymint"])
+                self.assertTrue(result["observed"]["keystore_service"])
+                self.assertFalse(result["keymaster_misses"])
+                self.assertFalse(result["locksettings_keystore_failure_pids"])
+                self.assertTrue(set(result["system_ui_after_locksettings_pids"]) &
+                                set(result["permission_sync_after_wait_pids"]))
+
     def test_keystore_failure_requires_matching_server_and_locksettings(self):
         data = b"""R9LAB profile=virtual
 R9 LAB enforcing=1

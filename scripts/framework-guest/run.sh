@@ -12,8 +12,8 @@ verify_images() (
 verify_images
 (cd "$tools" && sha256sum -c "$src/runtime.sha256" --strict)
 if [[ $4 == nodisplay || $4 == composition || $4 == virtual ]]; then (cd "$tools" && sha256sum -c "$src/compiler.sha256" --strict); fi
-if (( $# > 5 )) && [[ $4 != virtual || $# != 6 || $6 != --permission-probe ]]; then
-    echo "Only virtual accepts an optional sixth argument (--permission-probe)" >&2
+if (( $# > 5 )) && [[ $4 != virtual || $# != 6 || ($6 != --permission-probe && $6 != --keymint-probe) ]]; then
+    echo "Only virtual accepts an optional sixth argument (--permission-probe or --keymint-probe)" >&2
     exit 2
 fi
 libc=
@@ -64,7 +64,7 @@ fi
 limit=240
 if [[ $4 == framework || $4 == direct || $4 == nodisplay || $4 == composition || $4 == virtual ]]; then limit=390; fi
 if [[ $4 == virtual ]]; then limit=2400; fi
-if [[ ${6:-} == --permission-probe ]]; then limit=3200; fi
+if [[ ${6:-} == --permission-probe || ${6:-} == --keymint-probe ]]; then limit=3200; fi
 if [[ $4 == ab ]]; then limit=100; fi
 set +e
 timeout -k 10 "$limit" qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 3 -m 4096M \

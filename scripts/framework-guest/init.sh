@@ -63,6 +63,9 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                             mount -o bind /new/debug_ramdisk/device.xml /new/vendor/etc/vintf/manifest.xml
                             mount -o bind /new/debug_ramdisk/boot.xml /new/vendor/etc/vintf/manifest/android.hardware.boot@1.1.xml
                             mount -o bind /new/debug_ramdisk/boot.rc /new/vendor/etc/init/android.hardware.boot@1.1-service.rc
+                            if [ -f /new/debug_ramdisk/keymint.rc ]; then
+                                mount -o bind /new/debug_ramdisk/keymint.rc /new/vendor/etc/init/android.hardware.keymaster@4.0-service-qti.rc
+                            fi
                             echo 'R9LAB disposable persistent block ready'
                             echo 'R9LAB profile=virtual'
                         elif [ -f /new/debug_ramdisk/composition ]; then

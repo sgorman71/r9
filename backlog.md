@@ -24,7 +24,9 @@
 - [x] Verify [virtual backlight power and brightness](docs/android-14-display.md#virtual-backlight) and reach phases 520 and 550 in the single-slot guest.
 - [x] Trace the [phase 550 controller process hold](docs/android-14-permissions.md) and verify application process attachment in the guest.
 - [x] Verify [PermissionController binding, grant completion and phase 600](docs/android-14-permissions.md#phase-600) in the extended isolated probe.
-- [ ] Investigate [Keystore2 service availability](docs/android-14-permissions.md#lock-settings-failure) before LockSettings initializes user 0 in the guest. Verify the same server survives app startup.
+- [x] Register [software KeyMint in the disposable guest](docs/android-14-permissions.md#software-keymint-guest) and verify the same server initializes user 0 and starts System UI.
+- [ ] Resolve [EGL context failures in Settings and System UI](docs/android-14-permissions.md#app-startup) and verify a rendered home screen.
+- [ ] Investigate guest GateKeeper availability, Bluetooth HCI startup failures and phone process timeouts.
 - [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.

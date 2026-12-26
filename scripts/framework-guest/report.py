@@ -150,6 +150,32 @@ def summarize(raw):
     synchronized = {pid for pid in permission_waits if re.search(
         rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_callback_waiting-0\b.*?"
         rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_synchronize_permissions-0\b", text, re.S)}
+    # A listed HAL can have an empty descriptor from shell. Check registration
+    # and the consumer's selected security level independently.
+    def started_with_log(service, tag, message):
+        launched = set(re.findall(rf"init: \.\.\. started service '{service}' has pid (\d+)\b", text))
+        return launched & set(re.findall(rf"I/{tag}\s*\(\s*(\d+)\): [^\n]*{message}", text))
+
+    keymint = started_with_log("r9keymint", "R9KeyMint", r"software registration status=0\b")
+    registered = started_with_log("keystore2", "keystore2", r"Successfully registered Keystore 2\.0 service\.")
+    software = registered & started_with_log("keystore2", "keystore2", r"security_level=r#SOFTWARE\b")
+    # Require ordered observations in a single system_server, not just a
+    # service startup log or a different process after a Zygote restart.
+    initialized = set()
+    phase600 = set()
+    ui_after_locksettings = set()
+    for pid, step in re.findall(
+            r"(?:I/SystemServiceManager|D/SystemServerTiming|I/LockSettingsService)\s*\(\s*(\d+)\): "
+            r"(Starting phase 600|OnBootPhase_600|Successfully initialized synthetic password for user 0|StartSystemUI)\b",
+            text):
+        if pid not in servers:
+            continue
+        if step in ("Starting phase 600", "OnBootPhase_600"):
+            phase600.add(pid)
+        elif step.startswith("Successfully") and pid in phase600:
+            initialized.add(pid)
+        elif step == "StartSystemUI" and pid in initialized:
+            ui_after_locksettings.add(pid)
     # A Keystore daemon PID alone does not establish Binder availability.
     keystore_failures = {pid for pid in servers if re.search(
         rf"E/AndroidRuntime\s*\(\s*{pid}\): java\.lang\.NullPointerException:[^\n]*"
@@ -187,6 +213,14 @@ def summarize(raw):
     continued = {pid for pid in set(forked) & set(entered)
                  if [name for process, name in startup if process == pid] ==
                  ["WaitForDisplay", "OnBootPhase_100", "StartPackageManagerService"]}
+    # Tombstones interleave with other crashes on the serial console.
+    commands = {}
+    egl_crashes = Counter()
+    for dump, message in re.findall(r"F/DEBUG\s*\(\s*(\d+)\): (Cmdline: [^\s\[]+|Abort message: [^\n]+)", text):
+        if message.startswith("Cmdline: "):
+            commands[dump] = message.split()[1]
+        elif dump in commands and "Failed to create context, error = EGL_NOT_INITIALIZED" in message:
+            egl_crashes[commands.pop(dump)] += 1
     checks = {
         "package_scan_after_display_wait": any(
             re.search(r"I/PackageManager\s*\(\s*" + pid + r"\): /system/.*collecting certs", text)
@@ -199,6 +233,10 @@ def summarize(raw):
                              ("ro.frp.pst", "/dev/block/vda") in properties),
         "virtual_backlight": bool(panel_pids),
         "after_phase_500_callbacks": bool(after_callbacks),
+        "software_keymint": bool(keymint and software),
+        "keystore_service": bool(re.search(
+            r"^\d+\s+android\.system\.keystore2\.IKeystoreService/default: "
+            r"\[android\.system\.keystore2\.IKeystoreService\]", text, re.M)),
         "past_phase_550": bool(past_550),
         "past_phase_500": bool(beyond_500),
         "past_phase_200": bool(beyond_200),
@@ -238,6 +276,16 @@ def summarize(raw):
                 block_checksum_failure_pids=re.findall(
                     r"E/AndroidRuntime\s*\(\s*(\d+)\): Caused by: java.lang.IllegalStateException: invalid checksum", text),
                 lights_failure_pids=sorted(set(light_errors)),
+                software_keymint_pids=sorted(keymint),
+                keystore_registered_pids=sorted(registered),
+                keystore_software_pids=sorted(software),
+                strongbox_early_boot_failure="Call to earlyBootEnded failed for security level STRONGBOX" in text,
+                locksettings_initialized_pids=sorted(initialized),
+                system_ui_after_locksettings_pids=sorted(ui_after_locksettings),
+                gatekeeper_unavailable_pids=sorted(servers & set(re.findall(
+                    r"E/LockSettingsService\s*\(\s*(\d+)\): Unable to acquire GateKeeperService", text))),
+                gatekeeper_misses=text.count("Could not find 'android.hardware.gatekeeper@"),
+                rollback_resistance_unavailable="Error::Km(r#ROLLBACK_RESISTANCE_UNAVAILABLE)" in text,
                 locksettings_keystore_failure_pids=sorted(keystore_failures),
                 permission_hold_observed="R9-PERMISSION held-ready" in text,
                 permission_start_statuses=re.findall(r"R9-PERMISSION start-status=(\d+)\b", text),
@@ -278,10 +326,11 @@ def summarize(raw):
                 boot_control_waits=text.count("Waited one second for android.hardware.boot@"),
                 keymaster_misses=text.count("Could not find 'android.hardware.keymaster@"),
                 fmq_null_read_pointer=text.count('assertion "mReadPtr is null" failed'),
-                egl_failure="no suitable EGLConfig found" in text,
+                egl_context_crashes=egl_crashes,
+                egl_failure=bool(egl_crashes) or "no suitable EGLConfig found" in text,
                 rejected_fiio_triggers=Counter(triggers),
                 binder_services_seen=sorted(set(re.findall(
-                    r"^\s*\d+\s+([\w.]+): \[", text, re.M))),
+                    r"^\s*\d+\s+([\w./]+): \[", text, re.M))),
                 binder_counts=[int(n) for n in re.findall(r"^Found (\d+) services:", text, re.M)],
                 preloaded_classes=[int(n) for n in re.findall(r"I/Zygote .*preloaded (\d+) classes", text)],
                 jit_suspend_timeout="Thread not suspended:" in text and "Jit thread pool" in text,
