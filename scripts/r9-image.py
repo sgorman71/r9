@@ -115,7 +115,11 @@ def build(part, src, args, out):
                               part, out, work, args.tools, identity)
         else:
             def fill(add, expected):
-                populate(fs, part, args.stage, work, add)
+                if args.fiio_libc:
+                    args.fiio["apply"](part, add, lambda emit: populate(fs, part, args.stage, work, emit),
+                                       args.events)
+                else:
+                    populate(fs, part, args.stage, work, add)
                 require((PRIVATE if part == "system" else "/bin/r9-factory-probe") in expected, part)
             free = P["write_ext4"](part, out, work, args.tools, SIZES[part], fill, identity)
     raw = digest(img)
@@ -135,6 +139,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("images", "stage", "tools", "avb", "out"):
         parser.add_argument(key, type=lambda p: Path(p).resolve())
+    parser.add_argument("--fiio-libc", type=lambda p: Path(p).resolve(),
+                        help="opt into M5.1 service changes using pinned ARM64 Bionic libc.so")
     args = parser.parse_args()
     os.umask(0o077)
     P["check"](args.stage)
@@ -147,6 +153,9 @@ def main():
                for part, source in (("system", "gsi"), ("vendor", "stock"))}
     group = json.loads((HERE / "r9-gsi.json").read_text())["group"]
     require(group["bytes"] == 5314772992 and set(group["partitions"]) == set(SIZES), "unexpected group")
+    if args.fiio_libc:
+        args.fiio = runpy.run_path(str(HERE / "fiio/rom.py"))
+        args.events = args.fiio["compile_events"](args.tools, args.fiio_libc)
     args.out.mkdir()
     records = {}
     for part in SIZES:
@@ -163,7 +172,8 @@ def main():
     require(remaining >= 0, "group overflow")
     G["write_json"](args.out / "build.json", dict(partitions=records, group=group,
                     remaining_bytes=remaining, vndk=31, flashable=False, signed=False,
-                    audio_scope="audioserver", resolution=P["INDEX"], avbtool=AVB))
+                    audio_scope="audioserver", resolution=P["INDEX"], avbtool=AVB,
+                    **({"fiio_services": "M5.1"} if args.fiio_libc else {})))
     (args.out / "SHA256SUMS").write_text("".join(
         f"{row['sha256']}  {part}.img\n" for part, row in records.items()))
 

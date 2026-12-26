@@ -36,6 +36,9 @@ properties = {"logd.ready": "true", "servicemanager.ready": "true", "ro.property
               "sys.boot_completed": "0", "vendor.fiio.factory.pending": "0",
               "sys.fiio.cd.state": "0", "sys.fiio.cd.run.state": "idle",
               **{f"sys.fiio.cd.sg{i}.state": "idle" for i in range(3)}}
+properties.update({"vendor.fiio.cd.mask": "", "vendor.fiio.check.ready": "",
+                   **{prefix + key: "" for prefix in ("vendor.fiio.check.", "pensir.check.file.")
+                      for key in ("sn", "wifi", "bt", "nb")}})
 for key, value in properties.items():
     node = 0
     for word in key.encode().split(b"."):

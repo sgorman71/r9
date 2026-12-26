@@ -61,6 +61,7 @@ cp /ready.prop /dev/__properties__
 sleep 1
 test -e /ready
 cd /system/bin
+if [ -f /fiio/guest.sh ]; then . /fiio/guest.sh; exit 0; fi
 ./fiio_restart_wifi.sh
 ./fiio_restart_bt.sh
 grep -qx 'activity broadcast -a fiio.factory.restart.wifi' /events

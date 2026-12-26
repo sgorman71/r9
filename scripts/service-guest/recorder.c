@@ -145,7 +145,8 @@ static void property_server(void) {
         unsigned size=word(client);
         CHECK(size<sizeof(value) && recv(client,value,size,MSG_WAITALL)==size);
         CHECK(!strncmp(key,"sys.fiio.cd.",12) || !strcmp(key,"sys.boot_completed") ||
-              !strcmp(key,"vendor.fiio.factory.pending"));
+              !strcmp(key,"vendor.fiio.factory.pending") || !strcmp(key,"vendor.fiio.cd.mask") ||
+              !strncmp(key,"vendor.fiio.check.",18) || !strncmp(key,"pensir.check.file.",18));
         char *name=memmem(area+224,131072-224,key,n+1);
         CHECK(name && (name-area)%4==0);
         memcpy(name-92,value,92);
