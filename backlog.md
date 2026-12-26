@@ -6,6 +6,8 @@
 
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 
+Before each Android 14 test, [assess its value to the port](docs/android-14-m1-mac.md#decide-what-to-test). Record which decision depends on the outcome, the cheapest sufficient check and where to stop. Reuse evidence for unchanged components.
+
 - [x] Verify the [stock and Google comparison inputs](Android%2014%20port/README.md#71-input-and-baseline-checks) and reproduce the generic audio transaction mismatch.
 - [x] Check the [scoped translation](Android%2014%20port/README.md#152-test-a-scoped-transaction-shim) against all 41 standard device methods.
 - [x] Exercise [cross-process Binder and service restart](Android%2014%20port/README.md#161-results-per-service) and [generated factory and stream proxies](Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) in the guest.
@@ -25,7 +27,8 @@
 - [x] Trace the [phase 550 controller process hold](docs/android-14-permissions.md) and verify application process attachment in the guest.
 - [x] Verify [PermissionController binding, grant completion and phase 600](docs/android-14-permissions.md#phase-600) in the extended isolated probe.
 - [x] Register [software KeyMint in the disposable guest](docs/android-14-permissions.md#software-keymint-guest) and verify the same server initializes user 0 and starts System UI.
-- [ ] Resolve [EGL context failures in Settings and System UI](docs/android-14-permissions.md#app-startup) and verify a rendered home screen.
+- [x] Reach phase 1000 and observe Settings and System UI post [software Canvas frames](docs/android-14-display.md#software-canvas-guest) without EGL aborts in the guest.
+- [ ] Confirm a resumed, focused QuickstepLauncher with identifiable home content.
 - [ ] Investigate guest GateKeeper availability, Bluetooth HCI startup failures and phone process timeouts.
 - [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.

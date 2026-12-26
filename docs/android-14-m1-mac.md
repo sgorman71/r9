@@ -2,6 +2,19 @@
 
 This runbook is for an agent working on a Mac with the owner's authorization. **Keep the R9 disconnected.** The goal is a repeatable Android 14 API 34 guest with the November 2024 Android 12 FiiO vendor stack, API 31 and VNDK 31. M1 in the milestone names means inventory. It is independent of the Mac chip.
 
+## Decide what to test
+
+This is a reproduction reference. For routine changes, select only the steps that can change a decision about a functional R9 port. Before starting, write down the unresolved behavior, the result that would change the next implementation step, the cheapest way to observe it and a stop condition. Skip a run when success and failure would lead to the same action.
+
+| Question | Start here | When to run a full guest |
+| --- | --- | --- |
+| Did a report or capture parser improve? | Synthetic failures and existing private logs | Only if a required event was never captured and that event affects the port decision. |
+| Do ABI, service actions or audio requests match? | Pinned image inspection, policy tests or a short Binder recorder run | When real framework dispatch, service ordering or audio queue behavior is the uncertainty. |
+| Does a graphics fix let Android apps run? | Host buffer tests and the smallest affected guest profile | Confirm a meaningful change in app startup or stability. Stop once there is evidence for the decision. |
+| Is the integrated build ready for milestone review? | Review existing evidence against [M5](../backlog.md#android-14-port) | Cold boot the candidate after relevant changes. Repeat for a specific reproducibility question. |
+
+Prefer evidence about boot stability, usable apps, FiiO service behavior and audio delivery. Treat improvements to emulation as useful when they unlock one of those checks. A saved VM state is only diagnostic and must match the exact build. This runner currently starts fresh. Never use a resumed session to certify cold boot or infer physical hardware compatibility.
+
 ## Choose the host
 
 The verified host is Debian 13 amd64 on x86-64 Linux. The Mac setup below is a proposed way to reproduce that environment. It has not been run on Apple silicon. Do a timing trial before promising completion.
