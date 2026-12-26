@@ -6,7 +6,7 @@ Match the volume knob and light strip to the album playing on your R9. Give each
 
 > **Use at your own risk.** This unofficial build targets only FiiO’s **November 2024 Android 12 beta** for the R9. Custom colors require flashing a modified boot image on an unlocked device. You could lose data or brick the R9. Read the [recovery limits](docs/recovery.md) before you start. Returning to Android 10 after migration remains untested.
 
-**Android 14 development** — See the [ROM roadmap](docs/android-14-roadmap.md) and [test results](Android%2014%20port/README.md). No Android 14 build is available for installation.
+**Android 14 development** — See the [ROM roadmap](docs/android-14-roadmap.md), [test results](Android%2014%20port/README.md) and [M1 Mac lab guide](docs/android-14-m1-mac.md). No Android 14 build is available for installation.
 
 ## What the build changes
 
