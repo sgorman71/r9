@@ -2,6 +2,8 @@
 
 This investigation continues the [phase 550 display guest](android-14-display.md#single-slot-storage-and-phase-550). The guest uses the original PermissionController APK from the Android 14 permission APEX. It runs on ARM64 QEMU TCG with SELinux enforcing, VNDK 31, read-only M4 images and disposable data. No physical device is attached.
 
+**Current result** · The [extended guest probe](#phase-600) completed the permission upgrade and reached phase 600. The original system_server then crashed in LockSettings. M5 remains open.
+
 ## Why startup stalled
 
 The main thread waited in PermissionPolicyService.grantOrUpgradeDefaultRuntimePermissionsIfNeeded for user 0. A watchdog sample from earlier in startup also showed contention while Package Manager updated default grants. That wait cleared before phase 550. A later sample showed the permission and process-start threads idle while the main thread waited for the callback.
@@ -28,11 +30,39 @@ In the isolated replay, system_server PID 1129 entered phase 550 and logged `Per
 * PID 8050 logged `Updating user sensitive for user 0`. In the supplied APK this message comes from a separate flags update. It cannot confirm that the grant request reached the upgrade handler.
 * The same server never logged `Permission_synchronize_permissions-0`. Watchdog reported a 628-second main-thread stall and sampled `CompletableFuture.get` in `PermissionPolicyService.grantOrUpgradeDefaultRuntimePermissionsIfNeeded` at line 623. It killed PID 1129. The controller's DeadSystemException followed the server failure. The guest did not reach phase 600 or complete boot.
 
-### What remains unresolved
+### Following the callback
 
 In the supplied framework, PermissionControllerManager submits the grant request through ServiceConnector.postAsync. PermissionControllerServiceImpl invokes RuntimePermissionsUpgradeController.upgradeIfNeeded. Its completion runnable returns the result through AndroidFuture. PermissionPolicyService waits on a separate future completed by the manager's callback. On success, onStartUser proceeds to permission synchronization.
 
-The binding was present while the server waited. This capture cannot distinguish a grant request still queued in the connector, an unfinished upgrade in the app or a result awaiting delivery. The next isolated trace should correlate the controller's upgrade worker stack with the server PermissionThread and the grant-specific future. Keep the watchdog, SELinux and permission checks active.
+The binding was present while the server waited. This capture cannot distinguish a grant request still queued in the connector, an unfinished upgrade in the app or a result awaiting delivery. The following experiment added worker logs and Android Binder statistics to distinguish those cases.
+
+## Worker progress
+
+The guest shell looks up the exact user-0 package UID and requests Binder call statistics before the one-shot activity launch. The report matches the process start, attachment, worker logs and service client. It accepts complete rows only when the caller and work source both identify PermissionController. Counts are cumulative across the UID. The report keeps the largest count for each method. They are not per-request identifiers, and missing or interrupted rows cannot establish that a call never happened.
+
+An initial run with the inventory and probe on the same shell loop returned launch status 0 but produced no controller process. That capture failed the attachment check. The probe now runs independently of the inventory, checking for the existing hold and readiness conditions every five seconds. It waits an additional 30 seconds between post-launch samples. No service-start exemption or manual permission grant was added.
+
+With the original guest timeout multiplier of 10, server PID 1482 connected to controller PID 8564. The worker read the permission version, observed the user and preinstalled package lists and began applying migration decisions. Seven samples showed up to 66 calls to addAllowlistedRestrictedPermission. One AndroidFuture completion was visible, but the server was still waiting for the grant. Watchdog reported a 601-second stall and stopped it. The capture passed the worker check but failed the strict window check because the phase 200 start marker was absent.
+
+## Phase 600
+
+The opt-in probe raises the guest's Android timeout multiplier to 20 and observes up to 3,200 seconds. The watchdog stays active. This changes several Android timeouts and does not establish timing on an R9. The default virtual profile retains 10 and 2,400 seconds.
+
+| Approximate guest seconds | Observation |
+| --- | --- |
+| 1,672 | Server PID 1267 waited for the user-0 grant callback. |
+| 1,756 and 1,879 | Controller PID 8360 observed the user and preinstalled package lists. |
+| 2,418 | PID 1267 began permission synchronization after about 746 seconds of waiting. |
+| 2,502 | The same server logged Permission_onInitialized-0. |
+| 2,597 | PID 1267 entered phase 600 and subsequently began app startup. |
+
+The controller reached 89 calls to addAllowlistedRestrictedPermission and one call to setRuntimePermissionsVersion. The server's synchronization marker shows that the grant wait returned successfully. The clock estimates come from adjacent serial timestamps. The result supports slow first-boot work under emulation as a contributor to the previous watchdog failure. It still depends on the guest activity launch and has not been reproduced on the default profile.
+
+## Lock settings failure
+
+Activity Manager requested Settings FallbackHome. PID 1267 then reported a fatal main-thread exception during LockSettingsService.initializeSyntheticPassword. KeyStore2.getService attempted to use a null IKeystoreService interface. Zygote reported the server's termination. No boot completion was observed.
+
+Init started keystore2 as PID 332 early in the run. Vold could not reach the maintenance service for earlyBootEnded. The guest also logged unresolved Keymaster and Gatekeeper lookups. These observations do not establish which dependency blocked registration. The next isolated check should trace Keystore2 startup, service registration and availability of the guest key services before LockSettings runs. Preserve the platform credential checks and SELinux enforcement.
 
 ## Replay
 
@@ -45,4 +75,6 @@ python3 -B tests/test-r9-startup.py inbox/permission-run/log
 python3 -B scripts/framework-guest/report.py inbox/permission-run/log
 ```
 
-The capture checks verify the launch and matching process attachment. For captures with the binding probe they also require a published proxy for the waiting server in `permission_service_samples`. Check `permission_sync_after_wait_pids` for a later synchronization marker from that same server. This is indirect evidence of progress. Check `permission_watchdog_pids`, `system_server_terminations`, `past_phase_550_pids` and `boot_completed` separately. A passing probe can accompany a failed boot. The temporary stack collection service and the unsuccessful background service experiment are excluded from the replay.
+The extended capture test requires a published proxy, both package sources, a permission version read and write, and the same server advancing through synchronization and a later phase. Review `permission_service_samples`, `permission_workers` and `permission_sync_after_wait_pids` to inspect that evidence.
+
+A passing probe can accompany a failed boot. Check `locksettings_keystore_failure_pids`, `system_server_terminations` and `observed.boot_completed` separately. Replay excludes the temporary stack collection service and unsuccessful background service experiment.

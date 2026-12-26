@@ -173,17 +173,21 @@ pidof() {
 }
 timeout() {
     case "$2:$4" in
+        dumpsys:|dumpsys:activities) return 0 ;;
         dumpsys:service) echo "SERVICE $5" ;;
         dumpsys:services) echo "$bind" ;;
         dumpsys:processes) echo "$hold"; echo "$flags" ;;
+        cmd:list) echo "$listing" ;;
+        cmd:--enable|cmd:--work-source-uid) echo "$*" ;;
+        dumpsys:--work-source-uid) echo "getRuntimePermissionsVersion $5" ;;
         cmd:start-activity) echo "$*"; return 1 ;;
         *) exit 99 ;;
     esac
 }
-ui=$1; bind=$2; hold=$3; flags=$4; child=$5
+ui=$1; bind=$2; hold=$3; flags=$4; child=$5; listing=$6
 """ + joined + "\n" + joined
-        def run(ui="running", bind=pending, hold=held, flags=ready, child=""):
-            return subprocess.check_output(["sh", "-c", mock, "check", ui, bind, hold, flags, child], text=True)
+        def run(ui="running", bind=pending, hold=held, flags=ready, child="", listing=""):
+            return subprocess.check_output(["sh", "-c", mock, "check", ui, bind, hold, flags, child, listing], text=True)
         self.assertEqual(run().splitlines(), ["R9-PERMISSION held-ready",
                          "45 cmd activity start-activity --user 0 -a android.intent.action.MANAGE_PERMISSIONS -p com.android.permissioncontroller",
                          "R9-PERMISSION start-status=1"])
@@ -192,6 +196,17 @@ ui=$1; bind=$2; hold=$3; flags=$4; child=$5
         self.assertEqual(sampled.count("R9-BIND end=713"), 2)
         self.assertEqual(sampled.count("SERVICE " + component), 1)
         self.assertNotIn("R9-BIND", run(child="713 714"))
+        listing = "package:com.android.permissioncontroller uid:10092"
+        tracked = run(child="713", listing=listing)
+        self.assertEqual(tracked.count("10 cmd binder_calls_stats --enable"), 1)
+        self.assertEqual(tracked.count("10 cmd binder_calls_stats --work-source-uid 10092"), 1)
+        self.assertLess(tracked.index("tracking=10092"), tracked.index("start-activity"))
+        self.assertEqual(tracked.count("R9-CALLS begin=713 uid=10092"), 2)
+        self.assertEqual(tracked.count("getRuntimePermissionsVersion 10092"), 2)
+        self.assertEqual(tracked.count("R9-CALLS end=713"), 2)
+        for invalid in [listing.replace("10092", "1000"), listing + "0", listing + "\n" + listing,
+                        listing.replace("controller", "controller.extra")]:
+            self.assertEqual(run(child="713", listing=invalid), sampled)
         self.assertEqual(run(ui="absent"), "")
         self.assertEqual(run(bind=pending.replace("u0 ", "u1 ")), "")
         self.assertEqual(run(bind=""), "")
@@ -235,6 +250,73 @@ R9-BIND end=713
         self.assertFalse(result["permission_sync_after_wait_pids"])
         self.assertFalse(summarize(sync + startup + sync.replace(b"601", b"602"))["permission_sync_after_wait_pids"])
         self.assertEqual(summarize(startup + sync)["permission_sync_after_wait_pids"], ["601"])
+
+    def test_permission_worker_attribution(self):
+        trace = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+I/am_proc_start( 601): [0,713,10092,com.android.permissioncontroller,top-activity,{}]
+I/ActivityManager( 601): Start proc 713:com.android.permissioncontroller/u0a92 for activity
+I/am_proc_bound( 601): [0,713,com.android.permissioncontroller]
+I/RuntimePermissions( 713): observing UserPackageInfoLiveData for 0 in RuntimePermissionsUpgradeController
+I/RuntimePermissions( 714): observing PreinstalledUserPackageInfoLiveData for 0 in RuntimePermissionsUpgradeController
+"""
+        sample = b"""R9-CALLS begin=713 uid=10092
+    com.android.permissioncontroller/u0a92,com.android.permissioncontroller/u0a92,pm.Impl#getRuntimePermissionsVersion,false,55,55,100,100,0,92,8,1,1
+R9-CALLS end=713
+"""
+        result = summarize(trace + sample + sample)
+        self.assertEqual(result["permission_workers"], [dict(
+            server="601", controller="713", uid="10092", observed_sources=["UserPackageInfoLiveData"],
+            binder_samples=2, max_call_counts={"pm.Impl#getRuntimePermissionsVersion": 1})])
+        self.assertFalse(result["permission_sync_after_wait_pids"])
+        later = sample.replace(b",8,1,1", b",8,5,5")
+        peak = summarize(trace + sample + later + sample)["permission_workers"][0]
+        self.assertEqual(peak["max_call_counts"]["pm.Impl#getRuntimePermissionsVersion"], 5)
+        self.assertFalse(summarize(trace.replace(b"bound( 601", b"bound( 602") + sample)["permission_workers"])
+        for invalid in [sample.replace(b",8,1,1", b",8,1,1F/DEBUG"), sample.replace(b"end=713", b"end=714"),
+                        sample.replace(b"uid=10092", b"uid=10093"),
+                        sample.replace(b"u0a92", b"u0a91", 1), sample.replace(b"u0a92,pm", b"u0a91,pm"),
+                        b"I/am_proc_died( 601): [0,713,com.android.permissioncontroller]\n" + sample]:
+            self.assertFalse(summarize(trace + invalid)["permission_workers"][0]["max_call_counts"])
+
+    def test_permission_worker_capture(self):
+        for path in captures:
+            config = files(path)["/init.environ.rc"]
+            if b"service r9permission " not in config:
+                continue
+            result = summarize(path.read_bytes())
+            with self.subTest(path=path):
+                matched = [worker for worker in result["permission_workers"]
+                    if worker["server"] in result["permission_wait_pids"]
+                    and "UserPackageInfoLiveData" in worker["observed_sources"]
+                    and any(call.endswith("#getRuntimePermissionsVersion") for call in worker["max_call_counts"])
+                    and any(sample["server"] == worker["server"] and sample["controller"] == worker["controller"]
+                            and sample["binder_proxy"] and sample["received"]
+                            for sample in result["permission_service_samples"])]
+                self.assertTrue(matched)
+                if b"timeout_period 3150" in config:
+                    self.assertTrue(any(
+                        worker["server"] in result["permission_sync_after_wait_pids"]
+                        and worker["server"] in result["past_phase_550_pids"]
+                        and "PreinstalledUserPackageInfoLiveData" in worker["observed_sources"]
+                        and any(call.endswith("#setRuntimePermissionsVersion") and count > 0
+                                for call, count in worker["max_call_counts"].items())
+                        for worker in matched))
+
+    def test_keystore_failure_requires_matching_server_and_locksettings(self):
+        data = b"""R9LAB profile=virtual
+R9 LAB enforcing=1
+I/Zygote( 400): System server process 601 has been created
+I/SystemServer( 601): Entered the Android system server!
+E/AndroidRuntime( 601): java.lang.NullPointerException: Attempt to invoke interface method 'android.os.IBinder android.system.keystore2.IKeystoreService.asBinder()' on a null object reference
+E/AndroidRuntime( 601):     at com.android.server.locksettings.LockSettingsService.initializeSyntheticPassword(Unknown)
+"""
+        self.assertEqual(summarize(data)["locksettings_keystore_failure_pids"], ["601"])
+        for unrelated in [data.replace(b"601):     at", b"602):     at"),
+                          data.replace(b"IKeystoreService", b"Other")]:
+            self.assertFalse(summarize(unrelated)["locksettings_keystore_failure_pids"])
 
     def test_permission_callback_wait_is_not_phase_progress(self):
         data = b"""R9LAB profile=virtual
@@ -434,10 +516,12 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                         self.assertTrue(set(result["after_phase_500_callback_pids"]) &
                                         set(result["backlight_pids"]) &
                                         set(result["window_ready_pids"]))
-                    if b"ro.hw_timeout_multiplier=10" in disk["/build.prop"]:
+                    if b"ro.hw_timeout_multiplier=" in disk["/build.prop"]:
+                        multiplier = "20" if b"timeout_period 3150" in disk["/init.environ.rc"] else "10"
+                        self.assertIn(b"ro.hw_timeout_multiplier=" + multiplier.encode() + b"\n", disk["/build.prop"])
                         self.assertIn(b"android.gui.ITunnelModeEnabledListener", binary)
                         self.assertIn(b"android.gui.ISurfaceComposerClient", binary)
-                        self.assertEqual(result["last_properties"]["ro.hw_timeout_multiplier"], "10")
+                        self.assertEqual(result["last_properties"]["ro.hw_timeout_multiplier"], multiplier)
                         self.assertEqual(result["last_properties"]["pm.dexopt.first-boot"], "verify")
                         self.assertTrue(set(result["past_phase_200_pids"]) &
                                         set(result["window_ready_pids"]) &

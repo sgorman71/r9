@@ -64,6 +64,7 @@ fi
 limit=240
 if [[ $4 == framework || $4 == direct || $4 == nodisplay || $4 == composition || $4 == virtual ]]; then limit=390; fi
 if [[ $4 == virtual ]]; then limit=2400; fi
+if [[ ${6:-} == --permission-probe ]]; then limit=3200; fi
 if [[ $4 == ab ]]; then limit=100; fi
 set +e
 timeout -k 10 "$limit" qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 3 -m 4096M \

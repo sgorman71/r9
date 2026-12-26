@@ -1,6 +1,6 @@
 # M5 · Virtual display and display events
 
-The isolated ARM64 guest now powers on the virtual display and reaches phases 520 and 550. The watchdog stops system_server while it waits for the default runtime permissions callback. M5 remains open. The [composition control](android-14-startup.md#composition-metadata-test) still reproduces the previous failure. All changes are confined to the test disk and launcher. The four [M4 images](android-14-image.md) remain read-only and VNDK 31 stays mounted under enforcing SELinux.
+The isolated ARM64 guest now powers on the virtual display and reaches phases 520 and 550. In the default run the watchdog stops system_server while it waits for the default runtime permissions callback. The [extended permission probe](android-14-permissions.md#phase-600) reached phase 600 before a Keystore2 failure. M5 remains open. The [composition control](android-14-startup.md#composition-metadata-test) still reproduces the previous failure. All changes are confined to the test disk and launcher. The four [M4 images](android-14-image.md) remain read-only and VNDK 31 stays mounted under enforcing SELinux.
 
 ## What the guest provides
 
@@ -85,4 +85,4 @@ cc -Wall -Wextra -Werror -O1 -fsanitize=undefined -fno-sanitize-recover=all \
 inbox/virtual-run/display-test
 ```
 
-The virtual run now has a 2,400-second observation limit. The capture test requires the same process to reach MakeDisplayReady, send power and brightness requests and enter a numbered phase above 500 after the callbacks. Shorter development runs used 560 seconds. Some runs overlapped on the same host, so timings are diagnostic only. The host test requires anonymous Unix socket sends. Keep the generated disks, binaries, serial captures and reports in the private inbox.
+The default virtual run has a 2,400-second observation limit. The capture test requires the same process to reach MakeDisplayReady, send power and brightness requests and enter a numbered phase above 500 after the callbacks. Shorter development runs used 560 seconds. Some runs overlapped on the same host, so timings are diagnostic only. The host test requires anonymous Unix socket sends. Keep the generated disks, binaries, serial captures and reports in the private inbox.

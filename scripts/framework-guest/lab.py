@@ -11,6 +11,7 @@ import subprocess
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
 virtual = sys.argv[3] == "virtual"
+permission_probe = virtual and sys.argv[5:] == ["--permission-probe"]
 composition = virtual or sys.argv[3] == "composition"
 display = composition or sys.argv[3] == "nodisplay"
 direct = display or sys.argv[3] == "direct"
@@ -54,24 +55,36 @@ if framework:
         events += ("ro.hw_timeout_multiplier", "pm.dexopt.first-boot", "ro.frp.pst")
         actions = actions.replace("echo R9CHECK-START;", "echo R9CHECK-START; ls -lZ /dev/block/vda;")
         filters = " -s "
-        if sys.argv[5:] == ["--permission-probe"]:
+        if permission_probe:
             # Android init consumes one layer of quoting before passing -c to sh.
             check = Path(__file__).with_name("permission-check.sh").read_text()
             check = " ".join(line.strip() for line in check.splitlines() if line and not line.startswith("#"))
             if '"' in check or "\\" in check:
                 raise ValueError("Unsupported init quoting in guest check")
             check = check.replace("$", "$$")
-            actions = actions.replace("echo R9CHECK-END;", check + "; echo R9CHECK-END;")
+            # Keep service inventory timeouts out of the launch path.
+            actions = actions.replace("    start r9checks", "    start r9checks\n    start r9permission")
+            actions += f"""
+service r9permission /system/bin/sh -c "while sleep 5; do {check}; if [ x$$checked = x1 ]; then sleep 30; fi; done"
+    user shell
+    group shell log readproc
+    seclabel u:r:shell:s0
+    console console
+    disabled
+    oneshot
+    timeout_period 3150
+"""
             actions = actions.replace("system_server|zygote", "permissioncontr|systemui|system_server|zygote")
             filters = (" -b events -s am_proc_start am_proc_bound am_proc_died am_kill am_crash "
                        "am_anr am_process_start_timeout PermissionControllerManager PermissionControllerService "
-                       "PermissionControllerServiceImpl ServiceConnector ActivityThread ActivityTaskManager "
+                       "PermissionControllerServiceImpl RuntimePermissions RuntimePermissionsUpgradeController "
+                       "BinderCallsStats ServiceConnector ActivityThread ActivityTaskManager "
                        "PermissionController PackageManagerService AndroidFuture UserController ")
         actions = actions.replace(" -s Zygote", filters +
                                   "vold Vold BootControlClient UserManagerService PermissionManager PermissionPolicyService "
                                   "DefaultPermGrantPolicy StorageManagerService PackageInstallerSession "
                                   "PersistentDataBlockService TestHarnessModeService artd ArtService dex2oat dex2oat64 Zygote")
-    delays = "20" + " 30" * (77 if virtual else 8)
+    delays = "20" + " 30" * (105 if permission_probe else 77 if virtual else 8)
     actions = actions.replace("20 30 30 30", delays)
     actions = actions.replace(" Zygote AndroidRuntime", " R9Display WindowManager Watchdog Zygote ZygoteProcess SystemServerTiming AndroidRuntime "
                               "DisplayManagerService SystemServiceManager SurfaceControl Process System.err "
@@ -218,7 +231,7 @@ def populate(add, _):
             add("/ueventd.rc", attrs, rules + b"\n/dev/block/vda 0600 system system\n")
             # Watchdog.run uses Build.HW_TIMEOUT_MULTIPLIER. Keep the watchdog
             # and first-boot package verification active under software emulation.
-            prop += b"\nro.hw_timeout_multiplier=10\n"
+            prop += b"\nro.hw_timeout_multiplier=" + (b"20" if permission_probe else b"10") + b"\n"
         add("/build.prop", meta, prop.replace(b"ro.build.ab_update=true", b"ro.build.ab_update=false"))
         meta, rc = source("system", "/system/etc/init/hw/init.rc")
         ab = b"    exec_start update_verifier_nonencrypted\n"

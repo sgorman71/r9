@@ -23,7 +23,8 @@
 - [x] Verify [tunnel mode callbacks, headless surface creation and Window Manager startup](docs/android-14-display.md#window-manager-and-phase-500) through entry into phase 500.
 - [x] Verify [virtual backlight power and brightness](docs/android-14-display.md#virtual-backlight) and reach phases 520 and 550 in the single-slot guest.
 - [x] Trace the [phase 550 controller process hold](docs/android-14-permissions.md) and verify application process attachment in the guest.
-- [ ] Trace PermissionController service binding and callback delivery after process attachment. Verify system_server survives phase 550.
+- [x] Verify [PermissionController binding, grant completion and phase 600](docs/android-14-permissions.md#phase-600) in the extended isolated probe.
+- [ ] Investigate [Keystore2 service availability](docs/android-14-permissions.md#lock-settings-failure) before LockSettings initializes user 0 in the guest. Verify the same server survives app startup.
 - [ ] M5 — Stabilize both Zygotes and system_server. Confirm boot, graphics, app startup, remaining FiiO actions and end-to-end audio queue handling.
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.

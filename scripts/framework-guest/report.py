@@ -62,6 +62,42 @@ def permission_bindings(text, attached):
     return samples
 
 
+def permission_workers(text, attached):
+    """Match app progress to user-0 process events and cumulative UID statistics."""
+    workers = []
+    for start in re.finditer(
+            r"I/am_proc_start\s*\(\s*(\d+)\): \[0,(\d+),(1\d{4}),com\.android\.permissioncontroller,", text):
+        server, child, uid = start.groups()
+        if (server, child) not in attached:
+            continue
+        # Stop attribution if the PID dies or a new controller starts.
+        trace = re.split(rf"I/am_proc_died\s*\(\s*\d+\): \[0,{child},|"
+                         r"I/am_proc_start\s*\(\s*\d+\): \[0,\d+,\d+,com\.android\.permissioncontroller,",
+                         text[start.end():], maxsplit=1)[0]
+        sources = re.findall(
+            rf"I/RuntimePermissions\s*\(\s*{child}\): observing (\w+) for 0 in RuntimePermissionsUpgradeController\b",
+            trace)
+        account = rf"com\.android\.permissioncontroller/u0a{int(uid) - 10000}"
+        calls = {}
+        samples = 0
+        for frame in trace.split("R9-CALLS begin=")[1:]:
+            body, end, pid = frame.partition("R9-CALLS end=")
+            if not re.match(rf"{child} uid={uid}\b", body) or not end or not re.match(rf"{child}\b", pid):
+                continue
+            # Both direct caller and work source must identify this app.
+            rows = re.findall(rf"(?m)^ +{account},{account},([\w.$]+#[\w$]+),(?:true|false),"
+                              r"(?:\d+,){8}(\d+) *$", body)
+            if rows:
+                samples += 1
+                # Repeated dumps are cumulative. Never add them together.
+                for method, count in rows:
+                    calls[method] = max(calls.get(method, 0), int(count))
+        if samples or sources:
+            workers.append(dict(server=server, controller=child, uid=uid, observed_sources=sources,
+                                binder_samples=samples, max_call_counts=calls))
+    return workers
+
+
 def summarize(raw):
     text = raw.decode(errors="replace")
     profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|virtual)$", text, re.M)
@@ -114,6 +150,12 @@ def summarize(raw):
     synchronized = {pid for pid in permission_waits if re.search(
         rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_callback_waiting-0\b.*?"
         rf"D/SystemServerTiming\s*\(\s*{pid}\): Permission_synchronize_permissions-0\b", text, re.S)}
+    # A Keystore daemon PID alone does not establish Binder availability.
+    keystore_failures = {pid for pid in servers if re.search(
+        rf"E/AndroidRuntime\s*\(\s*{pid}\): java\.lang\.NullPointerException:[^\n]*"
+        r"android\.system\.keystore2\.IKeystoreService\.asBinder\(\)' on a null object", text)
+        and re.search(rf"E/AndroidRuntime\s*\(\s*{pid}\):\s+at com\.android\.server\.locksettings\."
+                      r"LockSettingsService\.initializeSyntheticPassword\(", text)}
     past_550 = later_phase(550)
     support = set(re.findall(r"I/R9Display\s*\(\s*\d+\): backlight support pid=(\d+)\b", text))
     panel = re.findall(
@@ -196,10 +238,12 @@ def summarize(raw):
                 block_checksum_failure_pids=re.findall(
                     r"E/AndroidRuntime\s*\(\s*(\d+)\): Caused by: java.lang.IllegalStateException: invalid checksum", text),
                 lights_failure_pids=sorted(set(light_errors)),
+                locksettings_keystore_failure_pids=sorted(keystore_failures),
                 permission_hold_observed="R9-PERMISSION held-ready" in text,
                 permission_start_statuses=re.findall(r"R9-PERMISSION start-status=(\d+)\b", text),
                 controller_bound_server_pids=sorted(controller_bound),
                 permission_service_samples=permission_bindings(text, attached),
+                permission_workers=permission_workers(text, attached),
                 permission_sync_after_wait_pids=sorted(synchronized),
                 permission_wait_pids=sorted(permission_waits),
                 permission_watchdog_pids=sorted(permission_stalls),
