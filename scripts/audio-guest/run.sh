@@ -37,24 +37,32 @@ vintf)
     "${cc[@]}" --target=aarch64-linux-android34 -pie -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64 \
         "$work/client.o" "$lib/libvintf.so" "$lib/libc++.so" \
         "$root/apex/com.android.runtime/lib64/bionic/libc.so" -o "$root/client" ;;
-bindings|control)
+bindings|control|playback)
     lib=$root/system/lib64
     name=android.hardware.audio@6.0.so
-    if [[ $1 == bindings ]]; then
+    if [[ $1 != control ]]; then
         python3 "$src/bindings.py" "$lib/$name" "$work/$name"
         mv "$work/$name" "$lib/$name"
+    fi
+    flags=() server_libs=() client_libs=()
+    if [[ $1 == playback ]]; then
+        echo "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23  $lib/$name" | sha256sum -c -
+        python3 -B "$src/stage-fmq.py" "${2:?provide M4 system.img}" "$root"
+        flags=(-DR9_PLAYBACK)
+        server_libs=("$root/system/lib/libfmq.so")
+        client_libs=("$lib/libfmq.so")
     fi
     for role in registry factory; do
         "${cc[@]}" --target=armv7a-linux-android34 -fPIE -pie -D"BUILD_${role^^}" \
             -isystem /usr/include -isystem /usr/include/x86_64-linux-gnu \
             -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker \
-            "$src/registry.c" "$root/system/lib/libhidlbase.so" "$root/apex/com.android.runtime/lib/bionic/libc.so" -o "$root/$role"
+            "$src/registry.c" "${flags[@]}" "${server_libs[@]}" "$root/system/lib/libhidlbase.so" "$root/apex/com.android.runtime/lib/bionic/libc.so" -o "$root/$role"
     done
     clang-19 --target=aarch64-linux-gnu -std=c++17 -nostdinc++ -fno-exceptions -fno-rtti \
         -Wall -Wextra -Werror -O2 -fPIE -isystem tools/usr/lib/llvm-19/include/c++/v1 \
-        -isystem tools/usr/aarch64-linux-gnu/include -c "$src/client.cpp" -o "$work/client.o"
+        -isystem tools/usr/aarch64-linux-gnu/include "${flags[@]}" -c "$src/client.cpp" -o "$work/client.o"
     "${cc[@]}" --target=aarch64-linux-android34 -pie -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64 \
-        "$work/client.o" "$lib/$name" "$lib/libhidlbase.so" "$lib/libc++.so" \
+        "$work/client.o" "${client_libs[@]}" "$lib/$name" "$lib/libhidlbase.so" "$lib/libc++.so" \
         "$root/apex/com.android.runtime/lib64/bionic/libc.so" -o "$root/client" ;;
 *) exit 2 ;;
 esac
@@ -76,6 +84,11 @@ fi
 grep -qx 'R9 GUEST PASS' <(tr -d '\r' < "$work/log")
 
 case ${1:-baseline} in
+playback)
+    for pass in 1 2; do
+        grep -q "Sink $pass verified 620 PCM frames and released queues" "$work/log"
+    done
+    grep -q 'PCM reject, recovery, close and reopen PASS' "$work/log" ;;
 bindings) grep -q 'Generated openDevice and openPrimaryDevice PASS' "$work/log" ;;
 control)
     grep -q 'Control: volume reached R9 setMasterVolumeDac ID 2' "$work/log"

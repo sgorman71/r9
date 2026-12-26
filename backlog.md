@@ -35,7 +35,7 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [x] Stage [selective ROM changes and FiiO Music](docs/android-14-fiio-candidate.md), verify ordered inventory and exercise the filtered USB optical producer in a recorder guest.
 - [ ] Verify init dispatch under enforcing Android, Music installation and app identity, media access and CD receipt during a justified integrated run.
 - [ ] [M5.1 · FiiO integration](docs/android-14-fiio-services.md) — Trace all six actions, dependencies and framework delivery. Resolve essential software blockers.
-- [ ] M5.2 · Audio — Verify sample transfer, callbacks, volume, routing, cleanup and recovery through the scoped adapter.
+- [ ] [M5.2 · Audio](docs/android-14-audio.md) — Isolated queue transfer and reopen passed. Verify AudioFlinger sample delivery, callbacks, volume, routing, cleanup and recovery through the scoped adapter.
 - [ ] M5.3 · Stability — Verify both Zygotes, system_server and essential apps. Classify persistent failures and hardware gaps.
 - [ ] M5.4 · Readiness — Build the candidate and perform one targeted integrated cold boot against the [exit criteria](docs/android-14-roadmap.md#m5-priorities-and-exit-criteria).
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.

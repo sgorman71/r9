@@ -115,6 +115,10 @@ void _start(void) {
     }
 }
 #else
+#ifdef R9_PLAYBACK
+#include "sink.h"
+static unsigned opened,closed;
+#endif
 static void open_stream(Parcel *req,Parcel *reply,unsigned code) {
     int handle,flags;
     Size slot,child;
@@ -134,6 +138,13 @@ static void open_stream(Parcel *req,Parcel *reply,unsigned code) {
 
     // HIDL status, audio result, strong stream node, echoed AudioConfig.
     unsigned node=capture ? INPUT : OUTPUT;
+#ifdef R9_PLAYBACK
+    if (!capture) {
+        CHECK(opened==closed && opened<2);
+        CHECK(((const unsigned *)config)[1]==3 && ((const unsigned *)config)[2]==1);
+        node+=opened++;
+    }
+#endif
     struct {
         int status,result;
         struct flat_binder_object stream;
@@ -197,6 +208,25 @@ void _start(void) {
         const char *iface=get_string(&request);
         CHECK(iface);
         status(&reply);
+#ifdef R9_PLAYBACK
+        if (endpoint==OUTPUT || endpoint==OUTPUT+1) {
+            static unsigned expected=4;
+            CHECK(endpoint==OUTPUT+closed && opened==closed+1 && code==expected);
+            if (code==30) {
+                CHECK(!strcmp(iface,"android.hardware.audio@6.0::IStreamOut"));
+                serve_pcm(&request,&reply,opened);
+                expected=26;
+            } else {
+                CHECK(!strcmp(iface,"android.hardware.audio@6.0::IStream") && !available(&request));
+                CHECK(!put_int(&reply,code==4 ? 48000 : 0));
+                if (code==26) ++closed;
+                expected=code==4 ? 30 : 4;
+                send_parcel(BC_REPLY,0,&reply);
+            }
+            destroy(&request);
+            continue;
+        }
+#endif
         if (endpoint==INPUT || endpoint==OUTPUT) {
             static unsigned next[2]={4,4};
             CHECK(!strcmp(iface,"android.hardware.audio@6.0::IStream") && !available(&request));

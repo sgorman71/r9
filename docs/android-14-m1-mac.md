@@ -238,6 +238,8 @@ verify_m4
 
 Check all four hashes against [the M4 table](android-14-image.md#measured-result). Total size is 3,720,101,888 bytes within 5,314,772,992. Verify runtime bindings and the deliberate wrong-volume control. The generated bindings must open both devices. The first four VINTF profiles must produce `1 1 0`, no-ext and missing-hal must produce `1 0 1`, and bad-policy and bad-kernel must produce `0 1 1`. The runner checks the exact failure reasons. A mock transaction does not validate the DAC.
 
+For M5.2, reuse these controls for the [isolated PCM playback check](android-14-audio.md#offline-replay).
+
 ## M5 integrated framework
 
 For a repeat run with already authorized inputs, restore inbox/m4, inbox/m4-controls and the extracted tools in the same layout. Regenerate m4-controls if its absolute tools symlink is stale. Restore run1 and final-a for source and policy checks. Verify the tools and M4 hashes again. Never copy a running VM or reuse its mutable state.

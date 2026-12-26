@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**M5.1 is in progress.** The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Physical testing is on hold.
+**M5.2 has started.** The [audio queue test](android-14-audio.md) passed in isolation. M5.1 service verification remains open. The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Physical testing is on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
@@ -12,7 +12,7 @@ Use the current main branch for implementation. The original research checkpoint
 |---|---|---|
 | Why does generic audio fail? | [Device dispatch](../Android%2014%20port/README.md#72-audio-hidl-60-transaction-comparison-failed) agrees on only 1 of 41 standard IDs. | A matching HIDL version alone cannot establish compatibility. |
 | Can the IDs be translated? | [Scoped shim](../Android%2014%20port/README.md#152-test-a-scoped-transaction-shim) maps 41/41 and avoids eight FiiO extensions. | The private test binding is tied to one image. Keep the system Binder libraries intact. |
-| Does the translation survive IPC? | [Guest tests](../Android%2014%20port/README.md#16-isolated-android-14-binder-guest) exercised real Binder, typed controls and service restart. [Generated clients](../Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) discovered a mock factory, queried and closed both streams. | Production service discovery, FiiO HAL, audio queues and playback remain open. |
+| Does the translation survive IPC? | [Guest tests](../Android%2014%20port/README.md#16-isolated-android-14-binder-guest) exercised real Binder, typed controls and service restart. [Generated clients](../Android%2014%20port/README.md#17-generated-audio-bindings-in-the-guest) discovered a mock factory, queried and closed both streams. | The [queue test](android-14-audio.md) reached a software sink. Integrated playback and the FiiO HAL remain open. |
 | Do the declared interfaces fit? | [VINTF](../Android%2014%20port/README.md#181-guest-matrix-tests) passed both ways with system_ext. [Kernel checks](../Android%2014%20port/README.md#182-kernel-requirements) matched all 227 applicable settings. | Keep FCM 4 and the VNDK 31 declaration. These checks do not compile SELinux policy or validate boot. |
 
 The [guest replay](../Android%2014%20port/README.md#162-offline-replay), [binding controls](../Android%2014%20port/README.md#173-replay-and-limitations) and [VINTF profiles](../Android%2014%20port/README.md#184-replay-and-next-test) are regression tests. Rerun them when changing inputs or integration code. Defer more DSP and FPGA tracing until a specific playback failure needs it.
@@ -49,7 +49,7 @@ Keep work isolated within 32 GiB. Preserve VNDK 31, both Android ABIs, enforcing
 | Stage | Work | Evidence needed to advance |
 |---|---|---|
 | [M5.1 · FiiO services](android-14-fiio-services.md) · Critical | Trace the six replacement services from init properties through executable dependencies and Binder consumers. Distinguish image behavior from guest overrides. | Account for each required action, demonstrate safe framework dispatch and resolve essential software dependencies. Record any hardware-only gaps. |
-| M5.2 · Audio · Critical | Follow playback from AudioFlinger through the scoped adapter. Check volume mapping, routing, queue transfers, callbacks, close, failure and reopen. | A known sample reaches the software sink intact through the intended path. Confirm callback and cleanup behavior. Leave the physical DAC and output levels unverified. |
+| [M5.2 · Audio](android-14-audio.md) · Critical | Follow playback from AudioFlinger through the scoped adapter. Check volume mapping, routing, queue transfers, callbacks, close, failure and reopen. | A known sample reaches the software sink intact through the intended path. Confirm callback and cleanup behavior. Leave the physical DAC and output levels unverified. |
 | M5.3 · Stability and apps · High | Check both Zygotes, system_server and essential app startup. Classify GateKeeper, Bluetooth, phone and launcher failures by impact and cause. | No unresolved critical software crash attributable to the port. Report missing evidence separately from confirmed emulator limits. |
 | M5.4 · Readiness · Critical | Integrate validated changes into a reproducible offline candidate. Review image hashes, guest-only substitutions, open risks and regressions. | One targeted cold boot of the candidate with service, app and audio evidence. Record a decision on entering recovery review. Repeat only for a defined uncertainty. |
 

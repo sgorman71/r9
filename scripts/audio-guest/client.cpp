@@ -50,6 +50,10 @@ extern Scalar input_rate(void *) asm(AUDIO "12BpHwStreamIn13getSampleRateEv");
 extern Scalar output_close(void *) asm(AUDIO "13BpHwStreamOut5closeEv");
 extern Scalar input_close(void *) asm(AUDIO "12BpHwStreamIn5closeEv");
 
+#ifdef R9_PLAYBACK
+#include "writer.h"
+#endif
+
 static void stream(void *dev,bool capture) {
     Address address={{capture ? 0x80000004u : 2u},str(""),str("")};
     Config config={{capture ? 44100u : 48000u,capture ? 12u : 3u,1}};
@@ -60,6 +64,10 @@ static void stream(void *dev,bool capture) {
         CHECK(!result && ref.ptr && returned.fields[0]==config.fields[0]);
         auto rate=capture ? input_rate(ref.ptr) : output_rate(ref.ptr);
         CHECK(!rate.exception && rate.value==config.fields[0]);
+#ifdef R9_PLAYBACK
+        static unsigned pass=0;
+        if (!capture) playback(ref.ptr,++pass);
+#endif
         auto closed=capture ? input_close(ref.ptr) : output_close(ref.ptr);
         CHECK(!closed.exception && !closed.value);
         ++calls;
@@ -82,6 +90,10 @@ static void devices(const Ref &remote) {
         if (!mismatch) {
             CHECK(!set.value);
             stream(dev.ptr,false);
+#ifdef R9_PLAYBACK
+            stream(dev.ptr,false);
+            dprintf(1,"PCM reject, recovery, close and reopen PASS\n");
+#endif
         }
         ++callbacks;
     });
