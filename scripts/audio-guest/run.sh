@@ -38,7 +38,7 @@ vintf)
     "${cc[@]}" --target=aarch64-linux-android34 -pie -Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64 \
         "$work/client.o" "$lib/libvintf.so" "$lib/libc++.so" \
         "$root/apex/com.android.runtime/lib64/bionic/libc.so" -o "$root/client" ;;
-bindings|control|playback)
+bindings|control|playback|primary)
     lib=$root/system/lib64
     name=android.hardware.audio@6.0.so
     if [[ $1 != control ]]; then
@@ -46,6 +46,7 @@ bindings|control|playback)
         mv "$work/$name" "$lib/$name"
     fi
     flags=() server_libs=() client_libs=()
+    if [[ $1 == primary ]]; then flags=(-DR9_PRIMARY); fi
     if [[ $1 == playback ]]; then
         echo "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23  $lib/$name" | sha256sum -c -
         python3 -B "$src/stage-fmq.py" "${2:?provide M4 system.img}" "$root"
@@ -92,6 +93,7 @@ playback)
         grep -q "Sink $pass verified 620 PCM frames and released queues" "$work/log"
     done
     grep -q 'PCM reject, recovery, close and reopen PASS' "$work/log" ;;
+primary) grep -q 'R9 primary device DAC and gain PASS' "$work/log" ;;
 bindings) grep -q 'Generated openDevice and openPrimaryDevice PASS' "$work/log" ;;
 control)
     grep -q 'Control: volume reached R9 setMasterVolumeDac ID 2' "$work/log"

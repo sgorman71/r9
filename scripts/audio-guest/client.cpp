@@ -77,6 +77,10 @@ static void stream(void *dev,bool capture) {
     CHECK(!result.exception && calls==1);
 }
 
+#ifdef R9_PRIMARY
+#include "primary-probe.h"
+#endif
+
 static void devices(const Ref &remote) {
     Proxy f{};
     factory(&f,remote);
@@ -106,6 +110,9 @@ static void devices(const Ref &remote) {
         CHECK(!result && dev.ptr);
         auto set=mute(dev.ptr,true);
         CHECK(!set.exception && !set.value);
+#ifdef R9_PRIMARY
+        primary_probe(dev);
+#endif
         stream(dev.ptr,true);
         ++callbacks;
     });

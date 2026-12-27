@@ -23,6 +23,8 @@ LIBRARIES = {
             "ae93a74175603e31aa1e44452ec5943ac159f25605476e1ffe4cfee3d9156e73",
     },
     "system": {
+        "/system/framework/services.jar":
+            "d41080524ff81b8693a453f4d5cfe8a119be433f3e375a0780683acc71f20d6e",
         "/system/lib64/r9/android.hardware.audio@6.0.so":
             "5c9908fd2590b901b62eba6f4855f58a61877c3b1f487508b499c5e5ec166e23",
         "/system/lib64/libaudiohal@6.0.so":
@@ -62,10 +64,65 @@ def check_image(file, part, pin):
                 check(hal.startswith(label + b"\0", offset), "mixer selector")
 
 
+SOURCE = {
+    "AudioService.java": "cc15613584efc9a623575997b573574dcbf9dd1112f0b42aa9c93c9e47971e5e",
+    "PhoneWindowManager.java": "8b802bccd305422b916a901d0e455ada3a0116819acf5adb37ecc75fec28e263",
+}
+
+
+def overlay(source, output):
+    """Stage only the Android 14 r29 source changes. Never rewrite the prebuilt JAR."""
+    inputs = {}
+    for name, pin in SOURCE.items():
+        data = (source / name).read_bytes()
+        check(digest(data) == pin, name)
+        inputs[name] = data.decode()
+    audio = inputs["AudioService.java"]
+    policy = inputs["PhoneWindowManager.java"]
+
+    def after(text, marker, addition):
+        check(text.count(marker) == 1, marker)
+        return text.replace(marker, marker + "\n" + addition)
+
+    audio = after(audio, "    public void onSystemReady() {\n        mSystemReady = true;", """
+        R9AudioBridge.start(mAudioHandler, () ->
+                getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC).equals(
+                        java.util.Collections.singleton(AudioSystem.DEVICE_OUT_SPEAKER)));""")
+    audio = after(audio, "                case AudioSystem.AUDIO_STATUS_SERVER_DIED:",
+                  "                    R9AudioBridge.serverDied();")
+    policy = after(policy,
+                   "        final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;",
+                   """        if (com.android.server.audio.R9AudioBridge.consume(event, isInjected)) {
+            return 0;
+        }""")
+    output.mkdir(mode=0o700)
+    root = output / "services/core/java/com/android/server"
+    (root / "audio").mkdir(parents=True)
+    (root / "policy").mkdir()
+    (root / "audio/AudioService.java").write_text(audio)
+    (root / "policy/PhoneWindowManager.java").write_text(policy)
+    src = HERE / "framework-guest/volume"
+    for name in ("R9AudioBridge.java", "R9Primary.java", "R9VolumeSession.java"):
+        (root / "audio" / name).write_bytes((src / name).read_bytes())
+    native = output / "services/r9volume"
+    native.mkdir()
+    (native / "volume.h").write_bytes((HERE / "audio-guest/volume.h").read_bytes())
+    (native / "volume-jni.c").write_bytes((src / "volume-jni.c").read_bytes())
+    (native / "Android.bp").write_text("""cc_library_shared {
+    name: "libr9volume",
+    srcs: ["volume-jni.c"],
+    header_libs: ["jni_headers"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trial", type=Path)
-    trial = parser.parse_args().trial
+    parser.add_argument("--overlay", nargs=2, type=Path, metavar=("SOURCE", "NEW_OUTPUT"))
+    args = parser.parse_args()
+    trial = args.trial
     data = (trial / "verified-inputs.json").read_bytes()
     check(digest(data) == MANIFEST, "unexpected fourth-trial manifest")
     pins = json.loads(data)
@@ -78,6 +135,8 @@ def main():
                         "-I", HERE / "audio-guest", HERE.parent / "tests/test-r9-m6-volume.c",
                         "-o", binary], check=True)
         subprocess.run([binary], check=True)
+    if args.overlay:
+        overlay(*args.overlay)
 
 
 if __name__ == "__main__":

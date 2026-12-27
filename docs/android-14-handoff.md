@@ -1,5 +1,37 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Android 14 port audit · fourth Google trial
+
+**Hold hardware audio and ZIP distribution.** Three independent read-only reviews compared the [prior guide](https://github.com/sgorman71/r9/blob/60ff1fc690c2035eecc344d401fd6cb71c6014f2/Android%2014%20port/README.md) with the local fourth build and recorded trials. No fresh device read. Treat a reference finding, a staged change, a signed image and a hardware pass as separate milestones. The guide identified the missing DAC path before the hardware trial. It should have been an explicit prerequisite for listening.
+
+| Guide | Evidence carried forward | Still required |
+|---|---|---|
+| §§1–4, 6 platform, GSI, DSU and trial | Direct A trial reached launcher with SELinux enforcing. B firmware spared. ICE in both vendor fstabs, checker compatibility fix and XMOS failed-open guard retained. DSU was an alternative. | Confirm repeat boots, wake, native abort cause, encrypted data persistence, update state and recovery. No tested return to stock with shared data. Earlier Android 10 recovery and Android 12 reference cannot be treated as interchangeable. |
+| §§5, 7, 15–17 audio baseline and Binder | 173 of 174 selected vendor audio paths matched stock. Exception was fiio_system_ctrl.sh. Scoped translated dependency and generated stream tests retained. Primary interface loaded on A. | Android 14 lacks the stock DAC setter in the running framework. Verify owner, encoder, actual mute and levels before enabling. XMOS serial access and relay clicks remain separate investigations. |
+| §§8–9 volume and selector | Stock transactions and gain tables reused. PO 3, balanced jack state and type 8. Owner heard silence even with a moving playback counter. | Prove mute through startup, service death and changes including fixed LO 2. Verify low gain and all output combinations, then stock knob display and five gain choices. |
+| §§10–13 rate and routing | 48 kHz app type 69937 observed. Stock high-rate negotiation and clock requests documented. | Identify effective policy under /vendor/etc or /vendor/etc/audio, distinguish deep buffer 69936, measure final hardware format, channel count and clock including possible four-channel S16 override. Verify full-resolution files, rate and bit-depth indication, USB, Bluetooth and digital paths. |
+| §14 startup and services | [Candidate decisions](android-14-fiio-candidate.md) supersede the early service inventory. 19 rejected triggers intentionally omitted. CD uses r9-cd-events. | Trace startup recipients, ready marker, output logs, factory restrictions and disabled Wi-Fi/Bluetooth helpers. Keep obsolete actions excluded. |
+| §18 compatibility | Static vendor interface checks and lab boot cover different risks. QCC and Miracast clients remain without matching providers. | Determine required providers, Quectel dependency and actual feature impact before adding or removing services. |
+| Stock UI and services | 198 of 267 selected markers present on both stock builds absent by name on A14. Marker counts cannot measure functional parity. US English and New York persisted. Play sign-in and player install worked once. | Restore Ethernet enable and Settings (no eth0 observed), address RGB Lab launch and verify both zones, remove unsupported camera and torch affordances after dependency checks. Verify time and region controls, clean Play install, updates, certification and service crashes. |
+| ZIP and trust | Nine local image hashes checked. Combined AVB digest `9d5913f1ad17ec2a13ed29df3f264b60cb50e8c4485e562060e1cf99b1428b90`, flags zero at both levels. Stock and port system OTA certificate archives each contain one certificate with no overlap. | Verify actual installer trust separately from AVB. Check snapshot state, rollback floors, target slot in both directions, rejection and recovery tests. Remove lab ADB trust and diagnostic logging, address old system/vendor patches, Google redistribution rights and reproducible clean packaging. Earlier candidate reports do not certify this build. |
+
+**Capacity.** [FiiO specifications](https://www.fiio.com/r9_parameters) list 64 GB internal and about 46 GB available. The saved userdata count of 93,145,055 sectors at 512 bytes gives 47.69 GB (44.42 GiB) before filesystem overhead. This is consistent with factory sizing. It does not measure free space or removable storage.
+
+### Offline volume integration
+
+The pinned services.jar routes keys through PhoneWindowManager, including MediaSessionLegacyHelper and a direct path. AudioService.handleVolumeKey alone misses dispatches. The [overlay builder](../scripts/r9-m6-volume.py) stages an early policy hook, AudioService startup and death handling, a [guarded session](../scripts/framework-guest/volume/R9VolumeSession.java) and an optional JNI library. The android-14.0.0_r29 sources are reference inputs. No complete platform build, library packaging, replacement JAR or signed image was produced here.
+
+Use decoded AudioService.java and PhoneWindowManager.java from the audio and policy directories of AOSP frameworks/base/services/core/java/com/android/server at that tag. Place them with the pinned services.jar in the private service directory. Set JAVA_HOME to JDK 17. Use a new output directory for each run.
+
+```sh
+python3 -B scripts/r9-m6-volume.py inbox/m6-google/fourth --overlay inbox/m6-volume/service inbox/m6-volume/staged
+python3 -B tests/test-r9-volume-service.py inbox/m6-volume/staged
+```
+
+Host JNI tests with Android doubles passed, including stale gestures and worker delays over 250 ms, ownership loss, disconnect and closed production access. The separate primary mode in the section 16 guest passed ARM64 to ARM32 generated primary DAC and gain transactions with a mock device. Neither test exercises the physical amp. The production bridge rejects all paths and encoders and leaves normal Android keys alone. Static SELinux lookup rules give no reason to broaden policy. Confirm that any future primary binding shares the existing owner before opening it.
+
+**Next evidence.** Check read-only output_mode, headset_type and dac_vol under /sys/devices/virtual/misc/fiio_control/ on A. The earlier platform path missed these attributes. They report cached state, and headset type differs from the state mask. Verify live availability, labels and event origin. The driver emits changes after switching. The asynchronous dac_ctrl path and HAL selectors 20 and 6 lack proof of a synchronous hardware mute. No exact DAC MUTE or Audio Headset Type control strings found in the pinned kernel or 34 modules. Never substitute selector 5 or the Android speaker label for physical route proof. Keep the bridge disabled until an independent barrier is verified.
+
 ## Headphone volume and gain, offline only
 
 **No listening trial yet.** The fourth Google image on A still lacks the FiiO DAC volume path. The owner reported silence on 4.4 mm in PO even when raising the knob. Android had an active 48 kHz track and advancing frame counts. The driver logged mode 3, gain 2 and zero DAC indices. The software sample was taken after turning back down. Logs are consistent with the missing stock setter but do not prove the cause of silence. PCM setup is not evidence of analog output. The XMOS serial denial remains separate.
@@ -40,11 +72,11 @@ The verified APKs from the [removable experiment](#removable-google-package-expe
 | First | system, system_ext, vbmeta_system | All three privileged and READ_DEVICE_CONFIG granted. Store failed device-policy checks. A Play services permission listener failed. |
 | Second | system, system_ext, vbmeta_system | Store reached UnauthenticatedMainActivity. Eight Play services startup crashes involved user queries, subscriptions or location hardware. |
 | Third | system, vbmeta_system | Store reached UnauthenticatedMainActivity in 710 ms. Five Play services crashes through uptime 149 s, all involving user queries. Hold sign-in. |
-| Fourth | system_ext, vbmeta_system | Aligned MANAGE_USERS for Framework. All three packages now have it. Store reached UnauthenticatedMainActivity in 457 ms. Sign-in remains untested. |
+| Fourth | system_ext, vbmeta_system | Aligned MANAGE_USERS for Framework. All three packages now have it. Store reached UnauthenticatedMainActivity in 457 ms. Owner later signed in, saw a spinner, reached the catalog and installed and ran a player. |
 
 The first trial used 16 explicit grants. The second added MANAGE_USERS for Store and OBSERVE_GRANT_REVOKE_PERMISSIONS for Play services. The third added MANAGE_USERS, READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE for Play services. Trial three contained 21 grants and 130 explicit denials for matched privileged requests. This count excludes automatic system permissions. Play services and Services Framework share a UID, so grants can apply to both even where one package has a denial. No signature substitution or SELinux exception. Reassess these privileges before release.
 
-On trial three, both the live XML and Package Manager allowed MANAGE_USERS for Play services and denied it for Services Framework. Their shared UID lacked it. READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE were granted. Trial four changed only this Framework denial to a grant (22 grants, 129 denials). The independent payload diff and tests confirmed that change. Reused trial three system.raw and signed system.img. Only the system_ext descriptor changed. No sign-in, download or certification test yet.
+On trial three, both the live XML and Package Manager allowed MANAGE_USERS for Play services and denied it for Services Framework. Their shared UID lacked it. READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE were granted. Trial four changed only this Framework denial to a grant (22 grants, 129 denials). The independent payload diff and tests confirmed that change. Reused trial three system.raw and signed system.img. Only the system_ext descriptor changed. Certification, clean setup and update stability remain open.
 
 All trials passed independent review, filesystem checks and AVB verification. The combined vbmeta digests in trial order were
 
@@ -790,7 +822,7 @@ Present the exact candidate hashes, write set, fallback, abort conditions and re
 
 ### Owner's working R9
 
-- Demonstrate repeatable cold and warm boots, usable launcher and Settings, sleep and wake, networking, storage, thermal stability, reliable FiiO services and real FiiO Music playback. Compare DAC routing, safe mute and gain, knob volume, sample rates, USB DAC and digital outputs against Android 12. Record gaps and regressions.
+- Demonstrate repeatable cold and warm boots, usable launcher and Settings, sleep and wake, networking, storage, thermal stability, reliable FiiO services and real playback from the owner’s Play-installed player. Compare DAC routing, safe mute and gain, knob volume, sample rates, USB DAC and digital outputs against Android 12. Record gaps and regressions.
 - Port the [RGB Lab app](../app/README.md) and required kernel support to the exact candidate. Follow the [RGB baseline](../kernel/android-12/README.md) and independent review requirement. Never transplant offsets blindly. Verify stock presets, independent knob and strip, automatic artwork colors, last-writer behavior, restart and disable/restore. Verify APK signing continuity and permissions.
 - At build and release time review the latest applicable [Android Security Bulletins](https://source.android.com/docs/security/bulletin), upstream Android 14 revisions, kernel fixes and available FiiO/Qualcomm updates. The pinned UQ1A.231205.015 GSI is an old comparison fixture. Maintain a dated ledger of applicable fixes, source revisions, tests, actual system/vendor/kernel/firmware coverage and unresolved vulnerabilities. Changing a patch date does not apply fixes. Recheck VINTF, policy, audio, RGB and boot after rebasing. If current coverage cannot be demonstrated, report the shortfall and keep the security goal open.
 
