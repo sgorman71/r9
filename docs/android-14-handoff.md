@@ -78,7 +78,22 @@ qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 2 -m 1024 \
 python3 -B tests/test-r9-m6-fsck.py "$lab"
 ```
 
-Passing the lab path enables all five tests. The nine tree runs compare clean, dirty and forced checks across all three binaries. Original Android 14 detached the three children on dirty and forced checks. Both Android 12 and corrected Android 14 preserved them in all cases. The two additional forced runs compared eleven policy pairs. The corrected checker preserved all four compatible pairs and still repaired all seven deliberate mismatches covering descriptor, flags, contents mode, filename mode, AES and v2. Read-only rechecks were clean after repair. Before any device trial, obtain independent review, rebuild and verify AVB for the specific candidate and get explicit hardware approval.
+Passing the lab path enables all five tests. The nine tree runs compare clean, dirty and forced checks across all three binaries. Original Android 14 detached the three children on dirty and forced checks. Both Android 12 and corrected Android 14 preserved them in all cases. The two additional forced runs compared eleven policy pairs. The corrected checker preserved all four compatible pairs and still repaired all seven deliberate mismatches covering descriptor, flags, contents mode, filename mode, AES and v2. Read-only rechecks were clean after repair. The [signed candidate](#signed-ice-checker-candidate) has since passed offline review.
+
+### Signed ICE checker candidate
+
+**Offline review and signing complete. No device action taken.** Independent review of commit `31194e5` confirmed the context bounds, ARM64 registers and branches, eight descriptor bytes, exact comparison and 32-byte change boundary. The reviewer also checked the guest fixtures and results. Keep both A retries available and leave the reader parked at the bootloader. The last observed state was A active and bootable, B successful and bootable with seven retries. Recheck live state before any authorized trial.
+
+Private files in `inbox/m6-fsck/signed` include development ADB trust. Keep them out of Git and release bundles.
+
+| Target | File | Bytes | SHA-256 |
+|---|---|---:|---|
+| system_a | system.img | 1251303424 | `15fb3fa139496ed0c91083456afaea89d2c227576c3f776cc178436efffffe0f` |
+| vbmeta_system_a | vbmeta_system.img | 4096 | `ec856c4f1bca3d25133907f19e2e0700fa405b1b8038ac90ce9f2f1f6e8da97e` |
+
+The system SHA-256 hashtree uses the raw digest as salt and no FEC. The existing [AVB builder](../scripts/r9-m6-avb.py) signed the child twice with identical bytes. Only the system descriptor changed from the audio trial. Both pinned signing identities and the full offline chain passed verification, with flags zero, parent index 0 and child index 1644019200 at chain location 2. Expected combined digest is `7171ebea5b0f9242a6cc65687f83f32fc4fce5ae793bf15cf7b41d0789acb012`. The verifier rejected a damaged signature and the earlier audio image paired with the new child. All five checker tests passed again with the executable extracted from the final system image.
+
+The parent remains unchanged. Verification used the Android 12 reference recovery while A previously showed Android 10 recovery. The offline result cannot establish live bootloader acceptance. No existing data was repaired. For a separately approved A-only trial, distinguish old storage damage from first-start behavior, coordinate physical return to the bootloader before automatic fallback, and authorize any shared userdata erase separately. Do not modify B firmware, encryption or SELinux.
 
 ## Physical audio binding trial
 
