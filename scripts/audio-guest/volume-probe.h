@@ -70,11 +70,11 @@ static void volume_server(void) {
     // Independent oracle. Reject the second raise and expect only zero recovery.
     static const int trace[][2]={
         {2,0},{4,4},{3,2},{4,2},{4,4},
-        {4,2},{4,4},{2,10},{4,4},{4,2},
+        {4,2},{4,4},{2,1},{4,4},{4,2},
         {4,2},{4,4},{2,0},{4,4},{4,2},
-        {4,2},{4,4},{2,10},{2,0},{4,4}
+        {4,2},{4,4},{2,1},{2,0},{4,4}
     };
-    int gain=2,level=230;
+    int gain=2,level=23;
     for (unsigned i=0;i<sizeof(trace)/sizeof(trace[0]);i++) {
         Parcel req,res;
         int op=(int)receive(BR_TRANSACTION,&req),arg;
@@ -129,7 +129,7 @@ static void volume_server(void) {
         }
         CHECK(!available(&req));
         destroy(&req);
-        if (op==2 && (!run || arg==10)) _exit(0);
+        if (op==2 && (!run || arg==1)) _exit(0);
         construct(&res);
         CHECK(!put_int(&res,0) && !put_int(&res,0));
         if (op==4) {

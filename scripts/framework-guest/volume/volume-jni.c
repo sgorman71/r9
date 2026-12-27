@@ -32,7 +32,7 @@ static _Bool call(void *context, unsigned code, const unsigned *args,
         *out = (unsigned)read;
         return 1;
     }
-    if (code == R9_DAC && !out && count == 1 && *args <= 1200)
+    if (code == R9_DAC && !out && count == 1 && *args <= R9_STEPS)
         return invoke(context, code, *args) == 0;
     if (code == R9_SET_CODEC && !out && count == 4 && args[0] == R9_GAIN &&
         !args[1] && !args[2] && !args[3])

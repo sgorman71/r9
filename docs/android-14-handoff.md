@@ -1,5 +1,37 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Mute-only driver experiment · offline
+
+**Do not flash or listen.** This is a permanent inhibit in a private unsigned test image. It has no mechanism to enable playback. The running R9 was untouched. Keep the Android bridge disabled. The physical isolation and fault behavior required to authorize a bench trial remain unproven.
+
+### Corrections and coverage
+
+- The earlier offline controller multiplied the DAC index by ten in error. Guide §§8.2–8.4 convert Android tenths before dispatch. The vendor HAL and tinyalsa forward the integer unchanged. The kernel indexes 121 entries directly at 0xe03384 and 0xe033a0. A mixer ceiling of 255 cannot enforce the table bound. The C, Java, JNI and guest fixtures now use 0–120. This is a numeric limit, not a safe listening level. The old controller was never flashed.
+- [Driver assembly](../kernel/android-12/mute.s) targets the two pinned device trees. The AW9523 low bank mask 0x4f keeps amplifier enable, gain, THX power switch, line unmute and headphone unmute requests low. It leaves PO_SEL and MCLK separate. The stock mode-dependent mute branch handles the selector. Do not infer polarity or isolation from the signal names alone.
+- The GPIO callbacks use locked regmap masked updates, reject input direction on protected pins and request the latch value before switching to output. Probe and resume initialization check writes and low bank latch readback before direction programming. Error paths return status where the callback supports it.
+- The [builder](../scripts/r9-m6-mute.py) starts from stock, retains RGB, enforcing boot arguments and XMOS corrections, forces the mute branch even for delayed requests, disables generic DAC register writes in the inspected debug path and holds soft mute through initialization. The gain offset, volume table index and ramp length are forced to zero. Both channel requests use raw attenuation code 255, including fixed LO. This changes normal audio behavior deliberately and must stay out of the release ZIP.
+
+### Offline reproduction
+
+Run on the ARM64 Mac with Apple Clang and the exact [stock Android 12 beta input](../kernel/android-12/README.md). Supply a new destination. No dependency install, signing or device operation is part of these commands.
+
+```sh
+python3 -B scripts/r9-m6-mute.py inbox/a12-stock-boot.img inbox/mute-only.img
+python3 -B tests/test-r9-m6-mute.py inbox/a12-stock-boot.img
+python3 -B tests/test-r9-m6-xmos.py inbox/a12-stock-boot.img
+```
+
+| Reviewed SHA-256 | Value |
+|---|---|
+| Decompressed kernel | `ed5a8d129ad2b116a88f4d8b711fd541bd925b22218a06886c6ce3329ed94dec` |
+| Private unsigned image | `46e279fc98ed6239858eb9b0d147c78db277902250d9e739adf603e505781e02` |
+
+Independent review reproduced both hashes and caught a separate variable-index fade path before the final build. Older intermediate images are superseded. The [ARM64 replay](../tests/test-r9-m6-mute.py) exercises actual patched instruction spans with [mocked regmap calls](../tests/r9-mute-bus.c). It passed 8,192 bank cases, direction and reset faults, readback mismatch and a ramp test that traps variable lookup. Image diff, header, embedded digest, RGB and XMOS regressions passed. The corrected controller passed 240 steps, bounds and fault tests, Java/JNI host checks and separate primary and volume Binder guest runs. The earlier stale-unmute and acknowledgement-loss reproductions still apply to a sampled userspace gate.
+
+### Remaining evidence before hardware
+
+The GPIO chip is registered before initialization. A void set callback cannot return a bus error. Regmap state can be cached. Partial dual-DAC failures, power sequencing, faulted reset lines, other writers and analog transients remain unresolved. Offline tests do not execute the entire kernel or guarantee electrical silence. First establish the board's independent isolation and fault behavior, plan an isolated balanced load with measured limits, review the actual trial and recovery path, then request separate approval. No automatic unmute or headphone test.
+
 ## Audio integration plan and stop conditions
 
 **Keep the new volume bridge disabled. No headphone test.** The [guide](https://github.com/sgorman71/r9/blob/68e7516/Android%2014%20port/README.md) established the stock path. The port still needs a physical mute guarantee, one volume owner and a compatible high-rate policy. These are separate problems. No single finding explains the reported silence.
@@ -11,7 +43,7 @@ Read-only checks identified FiiO R9, R9A14.2, Android 14, completed boot on A an
 - **§§7–9.** sw_decoder at sw_decode/input0 advertised keys 0x72 and 0x73 (114 and 115). Verify direction and detents later. The three files output_mode, headset_type and dac_vol exist under /sys/devices/virtual/misc/fiio_control. Shell reads were denied. No new permission is justified. These are cached observations even if read by a permitted service.
 - **§10.1.** Both installed XML hashes match the guide. The running media.audio_policy dump explicitly selected /vendor/etc/audio_policy_configuration.xml. Primary advertised stereo PCM16 at 48 kHz, deep_buffer packed PCM24 at 44.1/48. The idle deep_buffer handle 29 reported PCM32 at 48 kHz with zero active clients. An open handle does not identify a player's path.
 - **§§10–14.** The other file, /vendor/etc/audio/audio_policy_configuration.xml, advertises primary through 192 kHz and four deep-buffer PCM formats through 768 kHz. Stock search order is static evidence. The Android 14 selection is observed. Neither establishes why the loader chose this file. A stock-only direct DSD format and an empty explicit compressed profile list make a blind XML swap risky. Preserve USB, Bluetooth, HDMI and offload routes.
-- **§§15–17.** Keep scoped Binder translation and the existing generated guest tests. Java/JNI doubles exercised a separate simulated device. They do not prove physical ownership. The new tests reproduce a write applied before acknowledgement loss and a stale unmute during a write. In both cases the simulated level reaches 10 before the session stops. The latter leaves the simulated gate open. These are counterexamples to relying on sampled state. No analog output was observed.
+- **§§15–17.** Keep scoped Binder translation and the existing generated guest tests. Java/JNI doubles exercised a separate simulated device. They do not prove physical ownership. The new tests reproduce a write applied before acknowledgement loss and a stale unmute during a write. In both cases the simulated level reaches 1 with the corrected scale before the session stops. The latter leaves the simulated gate open. These are counterexamples to relying on sampled state. No analog output was observed.
 
 ### Driver evidence from the pinned boot image
 
@@ -26,7 +58,7 @@ The following offsets refer only to the decompressed fourth-trial kernel. Confir
 
 ### Ordered implementation and acceptance
 
-1. **Driver first, offline.** Inventory every writer and delayed worker, lock ordering and resume defaults against exact stock and the XMOS patch. Require a closed-by-default latch with one serialized bank owner, checked I/O and independent isolation on bus failure. Revoke before switching, disconnect, service death, suspend or power loss. Revalidate the route generation after every delay and immediately before enabling. No automatic restoration. If the board cannot remain isolated on failure, stop and document the hardware limit. No kernel change approved here.
+1. **Driver first, offline.** Inventory every writer and delayed worker, lock ordering and resume defaults against exact stock and the XMOS patch. Require a closed-by-default latch with one serialized bank owner, checked I/O and independent isolation on bus failure. Revoke before switching, disconnect, service death, suspend or power loss. Revalidate the route generation after every delay and immediately before enabling. No automatic restoration. If the board cannot remain isolated on failure, stop and document the hardware limit. Only the offline mute-only experiment above has been approved.
 2. **One Android owner.** Use AudioFlinger's existing primary via its scoped adapter. Retire the proposed second factory open in R9Primary before enabling. Keep vendor transaction IDs private to the translated boundary. Serialize on a dedicated worker. Require a coherent selector, jack, power, local music owner and mute snapshot on startup and reconnect. Pair both key edges across invalidation, synchronize Android mute and displayed level, reject injected or stale input and restart at zero then Low. Never count a failed reply as a successful zero. Rebuild the actual platform services and test against the signed image before any trial.
 3. **Policy work can proceed offline in parallel.** Trace Android 14 loader search and parse errors. Compare a minimal PCM-only profile change against current routes using the actual parser and HAL negotiation. Exercise both rate families, unknown duration, 29,999,999 and 30,000,000 microseconds, effects, cold and switched streams, concurrent clocks and failed opens. No broad XML replacement. Reject unsupported formats and stale status indicators.
 4. **Independent review and isolated bench only after approval.** Verify build, update state, fallback, AVB, ICE and enforcing policy before writes. No B changes. With headphones and external amplification disconnected, use an instrumented isolated balanced load and define acceptable leakage and transients before energizing. Verify both channels through boot, LO/PO transitions, jack changes, delayed work, partial I/O failure, sleep, wake and crash. Any unexpected signal, uncertain measurement or lost control stops the trial. Only after those checks measure zero, Low, one step and return to mute. No listening authorization follows automatically.
@@ -82,7 +114,7 @@ Host JNI tests with Android doubles passed, including stale gestures and worker 
 
 The [controller](../scripts/audio-guest/volume.h) accepts serialized physical detents in a verified local PO session. Its caller must hold an independent mute gate closed before any command. Start a fresh epoch on boot, mute, reconnect, route change or service replacement. Discard queued events. New sessions set DAC index zero before selecting Low, read back both and ignore saved volume. No automatic unmute or gain increases. Every step checks gain and level before writing. A failure invalidates the session. A failed raise or other nonzero change attempts zero only while the same route remains valid. A blocked result requires continued external isolation, even if the last request was zero.
 
-- Stock vendor IDevice transaction 2 takes one unsigned index. Use ten units per detent, 0 through 1200. Standard Android floating master volume remains on translated transaction 8.
+- Stock vendor IDevice transaction 2 takes one unsigned index. Use one table index per simulated detent, 0 through 120. Never send a tenths-scaled index. Standard Android floating master volume remains on translated transaction 8.
 - Transaction 3 takes four unsigned words. Low is (2, 0, 0, 0). Transaction 4 reads selector 2 for DAC PO Gain or 4 for DAC Playback Volume. Readback reflects driver state, not independent confirmation of either DAC's analog level.
 - The [selector map](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#91-physical-selector-map) distinguishes PO 3 from startup 4 and fixed LO 2. LO can bypass index zero. Never rely on this code to mute LO. No commands to change routing or write a non-PO level.
 
@@ -156,6 +188,7 @@ In the isolated builder check the payload hash and unpack payload.tar in an empt
 | Google Play | Verify service stability and user-controlled sign-in, install and update on clean userdata. |
 | Ethernet | Restore the hardware enable command and Settings page. Verify wired link, DHCP, persistence and Wi-Fi fallback. |
 | Region and time | US English and America/New_York persisted after reboot, automatic time on and automatic zone off. Check region picker, daylight saving and location preferences separately. |
+| Wallpaper | Owner reports being unable to change wallpaper. Reproduce picker launch, image selection, apply, launcher refresh and persistence across reboot. No diagnosis yet. |
 | Other cleanup | Check the unsupported camera and flashlight tile, DAC clicks, native init abort and repeat boots. |
 
 Compared Settings, SystemUI and framework-res from R9 Android 10 1.0.6, the 2024-11-05 Android 12 beta and the Android 14 port. Among 267 selected flags, resources and classes, 198 named classes or resources were found in both stock images and absent by name on the port. Both stock builds include GainPreferenceController, ShowSampleRatePreferenceController, SampleRateStatusControler, KnobVolControl, FiioDeskVolumeView and EthernetSettings. Both advertise dual LEDs and the desktop volume display. Presence does not establish behavior. See [the existing framework call inventory](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths) before restoring vendor controls.

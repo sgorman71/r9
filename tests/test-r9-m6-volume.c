@@ -27,8 +27,8 @@ static _Bool command(void *context, unsigned code, const unsigned *args,
         assert(!out);
         m->writes++;
         if (code == 2) {
-            assert(count == 1 && *args <= 1200 && !(*args % 10));
-            assert(!*args || (!m->gain && *args <= m->level + 10));
+            assert(count == 1 && *args <= 120);
+            assert(!*args || (!m->gain && *args <= m->level + 1));
             m->level = *args;
         } else {
             assert(code == 3 && count == 4 && args[0] == 2 && !args[1] &&
@@ -44,24 +44,25 @@ static _Bool command(void *context, unsigned code, const unsigned *args,
 }
 
 static Mixer fresh(void) {
-    return (Mixer){.route={1,3,1,1,1,1}, .gain=2, .level=1000};
+    return (Mixer){.route={1,3,1,1,1,1}, .gain=2, .level=100};
 }
 
 int main(void) {
     Mixer m = fresh();
     R9Port port = {&m,route,command};
     R9Volume v = {0};
+    assert(!r9_level(port,1,121) && !r9_level(port,1,1200) && !m.calls);
     assert(r9_detent(&v,port,1,1) == R9_BLOCKED && !m.calls);
     assert(r9_begin(&v,port,1) == R9_ZERO && !m.level && !m.gain);
     for (unsigned n=1; n<=120; n++) {
         assert(r9_detent(&v,port,1,1) == R9_LEVEL_CONFIRMED);
-        assert(m.level == n*10);
+        assert(m.level == n);
     }
     unsigned writes = m.writes;
     assert(r9_detent(&v,port,1,1) == R9_LEVEL_CONFIRMED && m.writes==writes);
     for (unsigned n=120; n; n--) {
         assert(r9_detent(&v,port,1,-1) == (n==1 ? R9_ZERO : R9_LEVEL_CONFIRMED));
-        assert(m.level == (n-1)*10);
+        assert(m.level == (n-1));
     }
     writes = m.writes;
     assert(r9_detent(&v,port,1,-1) == R9_ZERO && m.writes==writes);
@@ -106,7 +107,7 @@ int main(void) {
         assert(r9_detent(&v,port,1,1)==R9_LEVEL_CONFIRMED);
         writes=m.writes;
         if (i==0) m.gain=2;
-        if (i==1) m.level=990;
+        if (i==1) m.level=99;
         if (i==2) m.route.epoch++;
         if (i==3) m.route.plugged=0;
         assert(r9_detent(&v,port,1,i==4 ? 8 : i==5 ? 0 : 1)==R9_BLOCKED);

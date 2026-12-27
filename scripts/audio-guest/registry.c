@@ -240,12 +240,12 @@ void _start(void) {
         }
 #ifdef R9_PRIMARY
         if (endpoint==PRIMARY && code>=2 && code<=4) {
-            static int gain=2,level=500;
+            static int gain=2,level=50;
             int arg;
             CHECK(!strcmp(iface,"android.hardware.audio@6.0::IDevice"));
             CHECK(!get_int(&request,&arg) && !put_int(&reply,0));
             if (code==2) {
-                CHECK(arg==0 || (arg==10 && !gain && !level));
+                CHECK(arg==0 || (arg==1 && !gain && !level));
                 level=arg;
             } else if (code==3) {
                 CHECK(arg==2 && !level);

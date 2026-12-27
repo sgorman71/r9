@@ -16,7 +16,7 @@ public class R9ServiceTest {
         boolean loseAck;
         boolean staleUnmute;
         boolean powered = true;
-        int level = 330;
+        int level = 33;
         int gain = 2;
         int opens;
         final List<String> writes = new ArrayList<>();
@@ -98,13 +98,21 @@ public class R9ServiceTest {
     public static void main(String[] args) {
         if (!R9ServiceTest.class.desiredAssertionStatus()) throw new AssertionError();
         Fixture f = new Fixture();
+        R9Primary boundary = new R9Primary(f::died);
+        assert boundary.transact(2, 0) == 0;
+        assert boundary.transact(3, 2) == 0;
+        assert boundary.transact(2, 120) == 0;
+        for (int invalid : new int[]{-1, 121, 255, 1200}) {
+            assert boundary.transact(2, invalid) < 0 && f.level == 120;
+        }
+        f = new Fixture();
         f.boot();
         assert f.writes.equals(List.of("v0", "low"));
         f.click(24, 1);
         f.queue.remove(0).run();
         f.click(25, 3);
         f.queue.remove(0).run();
-        assert f.writes.equals(List.of("v0", "low", "v10", "v0")) && f.opens == 1;
+        assert f.writes.equals(List.of("v0", "low", "v1", "v0")) && f.opens == 1;
         for (String mode : List.of("0", "1", "2", "4", "03", "bad")) {
             f = new Fixture();
             assert f.session.observe("change", "/selector", mode, null, null) == 0;
@@ -155,8 +163,8 @@ public class R9ServiceTest {
         f.loseAck = true;
         f.click(24, 1);
         f.queue.remove(0).run();
-        assert f.level == 10 && f.closed && !f.key(24, 0, 5, false);
-        assert f.writes.equals(List.of("v0", "low", "v10"));
+        assert f.level == 1 && f.closed && !f.key(24, 0, 5, false);
+        assert f.writes.equals(List.of("v0", "low", "v1"));
 
         // Counterexample, not a safety pass. A sampled gate can reopen
         // inside a write. No later Java check can prevent that exposure.
@@ -165,7 +173,7 @@ public class R9ServiceTest {
         f.staleUnmute = true;
         f.click(24, 1);
         f.queue.remove(0).run();
-        assert !f.closed && f.level == 10 && !f.key(24, 0, 5, false);
+        assert !f.closed && f.level == 1 && !f.key(24, 0, 5, false);
         System.out.println("REPRODUCED: stale unmute during write and lost acknowledgement");
 
         // State changes before a queued detent must revoke the session.

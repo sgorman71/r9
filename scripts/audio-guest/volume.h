@@ -40,9 +40,9 @@ static inline _Bool r9_read(R9Port p, unsigned epoch, unsigned key, unsigned exp
 
 static inline _Bool r9_level(R9Port p, unsigned epoch, unsigned step) {
     if (step > R9_STEPS) return 0;
-    unsigned index = step * 10;
-    return r9_current(p,epoch) && p.call(p.context,R9_DAC,&index,1,0)
-           && r9_read(p,epoch,R9_LEVEL,index);
+    // AudioService converts tenths before dispatch (guide §8.2).
+    return r9_current(p,epoch) && p.call(p.context,R9_DAC,&step,1,0)
+           && r9_read(p,epoch,R9_LEVEL,step);
 }
 
 static inline R9Result r9_block(R9Volume *v) {
@@ -70,7 +70,7 @@ static inline R9Result r9_begin(R9Volume *v, R9Port p, unsigned epoch) {
 static inline R9Result r9_detent(R9Volume *v, R9Port p, unsigned epoch, int delta) {
     if (!v->ready || epoch != v->epoch || (delta != 1 && delta != -1) ||
         v->gain != R9_LOW || v->step > R9_STEPS ||
-        !r9_read(p,epoch,R9_GAIN,R9_LOW) || !r9_read(p,epoch,R9_LEVEL,v->step*10))
+        !r9_read(p,epoch,R9_GAIN,R9_LOW) || !r9_read(p,epoch,R9_LEVEL,v->step))
         return r9_block(v);
     unsigned next = v->step;
     if (delta > 0 && next < R9_STEPS) ++next;

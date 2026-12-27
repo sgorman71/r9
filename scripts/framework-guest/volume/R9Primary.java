@@ -35,7 +35,7 @@ final class R9Primary implements R9VolumeSession.Primary {
     }
 
     @Override public int transact(int code, int argument) {
-        if (!((code == 2 && argument >= 0 && argument <= 1200 && argument % 10 == 0)
+        if (!((code == 2 && argument >= 0 && argument <= 120)
                 || (code == 3 && argument == 2)
                 || (code == 4 && (argument == 2 || argument == 4)))) return -1;
         // Never resolve a replacement during a nonzero write or a failed session.
