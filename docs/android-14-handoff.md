@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
-**Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery, slot flags and image identity remain unverified. No device write is approved. M5 guest work is paused with open issues. M6 starts with a read-only audit. Do not restart the emulator to begin this phase.
+**Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery and image identity remain unverified. A separately approved ADB-to-recovery/fastbootd check confirmed both slots successful and not unbootable, followed by a completed Android 12 B boot. No device write is approved. M5 guest work is paused with open issues. M6 starts with a read-only audit. Do not restart the emulator to begin this phase.
 
 ## Fresh session prompt
 
@@ -44,10 +44,10 @@ Record the date, Git revision, tools and a sanitized table in this document. Kee
 | Check | Required evidence | Live status |
 |---|---|---|
 | Identity and state | Model, kernel, build, system and vendor patch levels, verified boot, lock state, idle OTA, snapshot state | Android 12 B confirmed; unlocked/orange; updater idle; SELinux Permissive; snapshot state unknown |
-| Both slots | Count, suffix mapping, current versus next active, bootable and successful flags for each. Explain missing retry data | A/B partitions present; current B; bootctl absent, flags and next active unknown |
+| Both slots | Count, suffix mapping, current versus next active, bootable and successful flags for each. Explain missing retry data | fastbootd reports two slots, current B, both successful and not unbootable; retry counts unsupported; no slot selection performed |
 | Image identity | Compare like-for-like boot digests with [Android 10](../kernel/android-10/README.md) and [Android 12 stock and RGB](advanced-installation.md) references. Account for partition padding. A boot digest alone cannot identify every logical partition | Boot/recovery and inactive logical blocks unreadable to shell; RGB Lab 0.4 installed; patched boot hash and A firmware unverified |
 | Layout | Compare both metadata slots, physical super size, groups, free extents, alignment, snapshots, logical sizes and shared partitions with M4. Check growth of system_ext, product and vendor individually. Protect all B extents and shared firmware | Both metadata copies read; 12 GiB super; group limit matches M4; A needs resizing and system_ext_a; metadata copies differ for B |
-| Recovery | Identify dedicated or shared recovery dependencies, verified matching stock restore artifacts and access to fastbootd if Android and ADB fail | Dedicated recovery_a/b present; independent entry, contents, dependencies and restore artifacts unverified |
+| Recovery | Identify dedicated or shared recovery dependencies, verified matching stock restore artifacts and access to fastbootd if Android and ADB fail | Dedicated recovery_a/b present; ADB recovery entry, manual Enter fastboot and return to Android 12 B verified; physical entry, contents, dependencies and restore artifacts unverified |
 | Decision | GO, NO-GO or insufficient evidence for each prerequisite. State whether A is a possible target and separately whether a trial is safe | **NO-GO for installation. A is a possible capacity target only. M6 remains open.** |
 
 If Android cannot establish independent recovery, report the gap. Propose a separately approved, non-writing recovery-entry check using [FiiO's instructions](https://www.fiio.com/newsinfo/891476.html) and the [recorded Fastboot checks](advanced-installation.md). Do not execute the installation walkthrough. Check userspace mode, correct product, slot count, current slot, both sets of flags and an exit path without changing slots. Recovery from a healthy device is weaker evidence than recovery independent of a broken target. Never rely on automatic rollback, ordinary bootloader Fastboot, a factory reset or a working ADB session as the sole fallback.
@@ -67,7 +67,7 @@ Host: ARM64 macOS 27.3, build 26C62; ADB 1.0.41 and fastboot 37.0.3-16887417. Ab
 - **Live `getenforce` reports `Permissive`.** Verity enforcement is a separate mechanism. The Android 14 requirement remains enforcing SELinux; do not copy this baseline's permissive state into the candidate or claim enforcement from the verity property. No SELinux setting was changed.
 - System and vendor advertise security patch `2022-02-05`. These are declared dates, not a verification of applied fixes. The pinned Android 14 GSI is also an old fixture; latest security coverage remains an open release requirement.
 - Update engine explicitly reported `UPDATE_STATUS_IDLE`. `ro.virtual_ab.enabled` and `ro.boot.snapshot_merge_status` were empty. Snapshot merge status could not be queried; neither blank properties nor an idle updater certify the absence of snapshot state.
-- Every `bootctl` query failed with exit 127; it is absent from the checked system, vendor and system_ext binary paths. Boot HAL 1.0/1.1 services are registered, but no client was installed or invoked to change state. Slot count from boot control, next active slot, bootable/successful flags, retry counts and merge status remain unverified. Partition naming and metadata show A/B layout, not these flags.
+- Every `bootctl` query failed with exit 127; it is absent from the checked system, vendor and system_ext binary paths. Boot HAL 1.0/1.1 services are registered, but no client was installed or invoked to change state. At this initial Android-shell audit, slot count from boot control, next active slot, bootable/successful flags, retry counts and merge status were unverified. The separately approved fastbootd follow-up below resolves slot count and successful/unbootable flags, but not retry counts, merge status or an independently reported next-active field. Partition naming and metadata show A/B layout, not these flags.
 
 ### Physical layout and capacity
 
@@ -91,19 +91,47 @@ Physical boot_a/b are each 67,108,864 bytes, recovery_a/b each 100,663,296, vbme
 
 The migration introduction in [hardware findings](hardware-findings.md#stock-android-12-beta-migration-log) still says the Android 12 RGB kernel is untested, while the later RGB trial section records a successful hardware trial. This conflicts with the requirement to distinguish current evidence from history; use the later trial as historical RGB evidence, not that stale introduction. No historical log was rewritten in this audit.
 
-The owner's understanding is **partly verified**: B currently runs the expected Android 12 beta with RGB Lab installed. The reviewed RGB boot installation is historical evidence, not a newly matched digest. A's Android 10 1.0.6 identity and bootability remain historical only; its present logical layout is consistent with that history but cannot establish its files or ability to handle migrated userdata. Current userdata is file-encrypted and shared. Accepting data loss does not make B recoverable after a wipe or incompatible migration.
+The owner's understanding is **partly verified**: B currently runs the expected Android 12 beta with RGB Lab installed. The reviewed RGB boot installation is historical evidence, not a newly matched digest. A's Android 10 1.0.6 identity and actual post-migration boot behavior remain historical only; the later fastbootd check confirms its flags, not an actual boot; its present logical layout is consistent with that history but cannot establish its files or ability to handle migrated userdata. Current userdata is file-encrypted and shared. Accepting data loss does not make B recoverable after a wipe or incompatible migration.
 
-FiiO's [R9 recovery instructions](https://www.fiio.com/newsinfo/891476.html), rechecked for this audit, describe USB-connected power-off entry using the lower rear recessed button and power. They do not demonstrate that this unit reaches fastbootd, that slot B remains selectable after A fails, or that a factory reset restores images. The repository records userspace Fastboot slot selection in healthy sessions, and ordinary bootloader Fastboot rejecting slot selection and RAM boot. No recovery entry or boot test was performed now.
+FiiO's [R9 recovery instructions](https://www.fiio.com/newsinfo/891476.html), rechecked for this audit, describe USB-connected power-off entry using the lower rear recessed button and power. They do not demonstrate that this unit reaches fastbootd, that slot B remains selectable after A fails, or that a factory reset restores images. The repository records userspace Fastboot slot selection in healthy sessions, and ordinary bootloader Fastboot rejecting slot selection and RAM boot. No recovery entry or boot test was performed during the initial read-only collection; the later approved recovery check is recorded below.
 
 A bounded filename search in Downloads, Documents and the older repository (depth five) found no matching R9 ZIP, boot/recovery image, build.json or SHA256SUMS. This does not prove absence elsewhere on the Mac or a remote build host. The fresh checkout intentionally contains no private firmware or M4 binaries. Matching stock Android 12 restore artifacts and the exact working RGB boot image must be located and hash-verified; the Android 10 fallback artifacts also need verification if relied upon. M4 compatibility here is a comparison with checked-in measurements, not verification of locally supplied candidate bytes.
 
 **NO-GO for the first physical installation.** A is a plausible inactive capacity target, not a verified safe target. Required gates are:
 
-1. Separately approve a hardware-button recovery-entry and return check with no flash, wipe or slot selection. Confirm product, userspace Fastboot, slot count, current slot, both boot flags and exit behavior. A reboot/mode transition itself needs approval. This first check is weaker than proof of recovery after a broken target; identify and preserve the complete recovery dependency chain before a trial.
+1. ADB recovery entry, fastbootd identity/flags and return have now passed as recorded below. Hardware-button recovery entry independent of Android remains untested and requires a separately coordinated check. Do not repeat the software entry solely to reconfirm unchanged flags. Identify and preserve the complete recovery dependency chain before a trial; healthy-device recovery does not prove recovery after a broken target.
 2. Locate and verify matching stock restore material and the working B RGB boot image. Obtain like-for-like image identities and AVB/rollback evidence through an approved available read-only interface; account for partition padding. Do not root merely to fill audit gaps.
-3. Produce a reviewed A-only logical allocation and exact write set preserving B, its recovery and shared firmware. Resolve stale metadata copies, snapshot state and current slot flags. Do not infer A firmware from its sizes.
+3. Produce a reviewed A-only logical allocation and exact write set preserving B, its recovery and shared firmware. Account for differing metadata copies and resolve snapshot state; recheck the now-observed slot flags immediately before any approved operation. Do not infer A firmware from its sizes.
 4. Assemble an actual hardware candidate with compatible kernel, ramdisk, DTBO, AVB descriptors/trust, encryption behavior, both ABIs and VNDK 31. M4 has no validated boot image, super image or installation package, uses AVB algorithm NONE and predates separately staged FiiO integrations. Preserve enforcing SELinux and exclude all guest substitutions. Static VINTF, policy and capacity results do not establish physical graphics, audio or encryption compatibility.
 5. Disposition critical framework/service/media failures before promoting a candidate; keep M5 emulator work paused unless one narrowly justified result changes this decision. Present candidate hashes, recovery steps, abort conditions and each requested persistent operation for explicit approval. Physical audio trials require their own safe-output approval. Security rebasing and a reproducible safeguarded installation ZIP remain release work.
+
+## 2026-12-27 · Approved recovery and return check
+
+Starting checkout: `867d80e`. The owner approved recovery entry and return, with no flash, wipe, slot switching, root or other persistent modifications, then explicitly requested ADB-assisted entry. The starting properties again matched FiiO R9, Android 12 `eng.FiiO.20241105.121144`, B, completed boot and an idle updater.
+
+Sequence actually performed:
+
+1. `adb -d reboot recovery`. Recovery ADB enumerated as unauthorized; no recovery-shell command was issued. The owner confirmed the Android Recovery screen and its **Enter fastboot** option.
+2. The owner selected **Enter fastboot** and confirmed the **fastbootd** screen. Exactly one Fastboot USB device was present. Only the specific read-only variables below were queried; no `getvar all`, slot-selection, flash, erase or unlock command was used.
+3. With current slot still B and B reported not unbootable, `fastboot reboot` returned OKAY. ADB initially enumerated as unauthorized during startup. After allowing startup time, ADB was authorized and queries succeeded; the owner also confirmed authorizing ADB. No key deletion or device authorization-setting change was performed by the agent.
+4. Android reported model FiiO R9, Android 12 `eng.FiiO.20241105.121144`, `_b`, `sys.boot_completed=1`, kernel `4.19.157-perf` and updater `UPDATE_STATUS_IDLE`. SELinux still reported Permissive.
+
+| Fastboot variable | Observed result |
+|---|---|
+| is-userspace | yes |
+| product | sdm660_64 |
+| slot-count | 2 |
+| current-slot | b |
+| slot-successful:a | yes |
+| slot-unbootable:a | no |
+| slot-successful:b | yes |
+| slot-unbootable:b | no |
+| slot-retry-count:a | Unsupported: Unknown variable |
+| slot-retry-count:b | Unsupported: Unknown variable |
+
+**Passed:** software entry to recovery, manual transition to fastbootd, both sets of successful/unbootable flags, and completed return to the expected Android 12 B without selecting a slot. **Not established:** physical-button entry independent of Android/ADB, recovery after a broken experimental target, current A firmware contents or actual Android 10 boot, exact working boot/recovery image identities, rollback/trust state, or physical audio/RGB operation after return. Boot flags are metadata, not a boot test. No powered audio test was conducted.
+
+Installation remains **NO-GO**. Preserve this working B and its recovery dependencies. The smallest remaining recovery question is physical entry without relying on Android; image identification, matching restore files and the reviewed hardware candidate remain parallel prerequisites. This completed approval does not authorize a further reboot or persistent device action.
 
 ## M7 · First approved boot
 

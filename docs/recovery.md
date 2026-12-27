@@ -10,6 +10,12 @@
 
 The next proposed hardware check requires separate approval for power/mode transitions: use FiiO's physical recovery entry, verify userspace Fastboot and read-only identity/slot state, then return without a flash, wipe or slot selection. Do not execute that check under read-only Android inspection authorization. Preserve both recovery partitions and determine their boot dependencies before proposing an A trial.
 
+## Approved recovery check, 2026-12-27
+
+The owner authorized ADB-assisted recovery entry and return. `adb -d reboot recovery` reached Android Recovery; the owner selected **Enter fastboot**. Fastbootd reported `is-userspace=yes`, product `sdm660_64`, two slots and current slot B. Both A and B reported successful=yes and unbootable=no; retry-count variables were unsupported. `fastboot reboot` returned to Android 12 `eng.FiiO.20241105.121144` on B with completed boot and idle updater. No slot-selection, flash, wipe or root command was issued.
+
+This supersedes the initial audit's unknown slot flags and untested software recovery return. Physical-button entry remains untested because the performed entry used ADB. Flags do not identify A's firmware or prove an actual post-migration boot. [Detailed sequence and limits](android-14-handoff.md#2026-12-27--approved-recovery-and-return-check). Installation remains **NO-GO** pending independent recovery, verified restore artifacts and a reviewed hardware candidate.
+
 ## Observed on the test R9
 
 - Bootloader Fastboot accepted a stock image transfer but rejected RAM boot and slot selection with an unknown-command error.
