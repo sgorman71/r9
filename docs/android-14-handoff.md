@@ -18,6 +18,24 @@ At uptime 18.59 s, the same /data/local inode now had two links. The three direc
 
 The R9 returned to bootloader with two A attempts remaining and B successful, bootable with seven. Do not spend these retries on repeated starts. Next establish which filesystem check ran and what it reported before changing encryption. Preserve checking and SELinux enforcement. The original restart after Activity Manager readiness is still unexplained.
 
+### Offline reproduction of directory loss
+
+**Leading explanation for the repeat-boot failure.** A full check by the Android 14 binary can detach an entire subtree that the R9 kernel considers valid. This result does not establish the cause of the first Android restart. No R9 boot or write was used for this investigation.
+
+In the decompressed candidate.2 ARM64 kernel (SHA-256 `b6b7172bd89da3849440a54c58cb2f695aaf336ce8ce6a124dd5af558e15dde1`), offsets are relative to the uncompressed image. The policy setter at `0x24fde0` builds a context without the extra flag. In `fscrypt_inherit_context` at `0x250720`, mode 127 (ICE) and storage type sdhci lead to an OR of 0x10 into byte 3 of the child context. The storage helper at `0x2511a0` examines androidboot.bootdevice. The kernel's ICE comparison at `0x24fa98` checks the descriptor and modes and masks the flags difference with 0xef. An independent review confirmed these branches. Both boot device trees at boot.img offsets 0xf90000 and 0xff8d28 identify the nonremovable controller at c0c4000 and name c0c4000.sdhci in the vendor path, consistent with the captured mmcblk0p71 mount. The logged c084000.sdhci string concerns the separate card slot.
+
+Ran the original ARM64 checkers and corresponding libraries in an isolated QEMU initramfs using the pinned guest kernel and BusyBox. The harness used the bootstrap linker with a private library path, synthetic metadata and no real keys, journal replay, device storage or Android framework. The Android 12 checker was 1.45.4 (`f28e713a2dadc506fd36a63a34a75117a20bfd2ec36afd66c9545d0eccefee88`). Android 14 was 1.46.6 (`edd9a425bd6a967bea5e17f1186b9615a9562b3739d542363a096ae69b937437`).
+
+To reproduce, use a disposable 16 MiB ext4 image with 4096-byte blocks, encrypt enabled and orphan_file, metadata_csum and 64bit off. Give a directory three children and the last child four subdirectories. Use 16-byte placeholder names, encrypted inode flags and 28-byte v1 encryption contexts with modes 127/4, identical dummy descriptors and distinct nonces. Set parent flags to 0 and descendants to 0x10. Compare fresh copies against matching 0/0 and 0x10/0x10 ICE trees and a matching AES tree. Also exercise a separate synthetic AES mismatch as a negative control. Verify links by inode after each run and follow with a forced read-only check.
+
+| Input and repair invocation | Android 12 parent links | Android 14 parent links |
+|---|---|---|
+| Clean, `-y` | 5 | 5 |
+| Clean bit cleared, `-y` | 5 | 2 |
+| Clean, `-f -y` | 5 | 2 |
+
+All twelve comparisons across the two fixture variants matched expectations. On the isolated mismatch Android 14 reconnected exactly three directories to lost+found (2 → 5 links), leaving the nested directory at six links. Matching controls remained intact. On the clean unforced copy a subsequent read-only full check still reported the mismatch. The [Android 14 mount code](https://android.googlesource.com/platform/system/core/+/android-14.0.0_r1/fs_mgr/fs_mgr.cpp) can request a forced check after an unclean shutdown or mount failure. The physical run's actual invocation, on-disk flags and repair transcript remain unobserved. Preserve normal checking and encryption. Before a hardware experiment, test a narrowly scoped compatibility fix against matching controls and genuine policy mismatches, including different key descriptors and other flag bits.
+
 ## Physical audio binding trial
 
 **A started System UI but rebooted to recovery. Daily use remains NO-GO.** Two clean starts with the normal-init private diagnostic passed primary-user setup. Both USB logs ended around primary audio initialization. The second showed DeviceHalHidl NOT_ENOUGH_DATA on getMasterVolume and getMasterMute. The candidate still used the M4 preload despite the [later lab result](android-14-startup.md#primary-audio). The existing encryption policy conflict explains a subsequent failure and does not establish the original cause.
