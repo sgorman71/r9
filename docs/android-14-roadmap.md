@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**M5.2 is in progress.** [AudioFlinger playback](android-14-audio.md) reached the guest software sink. [FiiO Music 3.3.6](android-14-music.md#m52-app-trial) installed and launched. Speaker gain changed at verified indices 5 and 10 for the reference stream. Guest media extractor crashes and framework restarts remain open. M5.1 service verification remains open. The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Physical testing is on hold.
+**[M6 read-only Mac audit](android-14-handoff.md) is next.** M5.2 is paused with open issues. [AudioFlinger playback](android-14-audio.md) reached the guest software sink. [FiiO Music 3.3.6](android-14-music.md#m52-app-trial) installed and launched. Speaker gain changed at verified indices 5 and 10 for the reference stream. Guest media extractor crashes and framework restarts remain open. M5.1 service verification remains open. The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Device changes and boot trials remain on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 
@@ -44,7 +44,7 @@ The selected [32 GiB GSI workflow](android-14-gsi.md) uses the prebuilt Google p
 
 ## M5 priorities and exit criteria
 
-Keep work isolated within 32 GiB. Preserve VNDK 31, both Android ABIs, enforcing SELinux and the stock fallback. Before a test, identify the port decision, the cheapest evidence that could change it and the stop condition. Follow the [test selection guide](android-14-m1-mac.md#decide-what-to-test).
+These are deferred guest checks. They do not block the read-only M6 audit. Keep guest work isolated within 32 GiB. Preserve VNDK 31, both Android ABIs, enforcing SELinux and the stock fallback. Before a test, identify the port decision, the cheapest evidence that could change it and the stop condition. Follow the [test selection guide](android-14-m1-mac.md#decide-what-to-test).
 
 | Stage | Work | Evidence needed to advance |
 |---|---|---|
@@ -60,10 +60,10 @@ Keep home rendering open. Spend time on a compositor, virtual peripherals or sus
 | Milestone | Evidence needed to finish |
 |---|---|
 | [M4 · First offline ROM](android-14-image.md) · Verified | Build an ext4 system image with the scoped audio integration. Record hashes, build logs, AVB metadata and expanded sizes for every partition in the dynamic group. Verify against the [R9 limits](../Android%2014%20port/README.md#1-platform-checks). Repeat the build and explain any differences. |
-| [M5 · Integrated guest](android-14-display.md) · Open | Boot a full Android framework where emulation permits. Verify service discovery, graphics, app startup, audio callbacks, queues, cleanup and failure handling. List hardware-only gaps and persistent crashes. |
-| M6 · Recovery review | Verify stock artifacts, image trust and rollback constraints. Document a recovery path independent of Android and ADB. Record a go/no-go decision against the [trial prerequisites](../Android%2014%20port/README.md#6-trial-prerequisites). Treat post-migration slot fallback as unverified. |
+| [M5 · Integrated guest](android-14-display.md) · Paused | Boot a full Android framework where emulation permits. Verify service discovery, graphics, app startup, audio callbacks, queues, cleanup and failure handling. List hardware-only gaps and persistent crashes. |
+| [M6 · Recovery review](android-14-handoff.md) | Verify stock artifacts, image trust and rollback constraints. Document a recovery path independent of Android and ADB. Record a go/no-go decision against the [trial prerequisites](../Android%2014%20port/README.md#6-trial-prerequisites). Treat post-migration slot fallback as unverified. |
 | M7 · Approved hardware trials | Requires separate explicit authorization. Establish boot, display, touch, storage, networking and a safe return path first. Obtain separate approval for controlled audio tests with output safety checks. |
-| M8 · Feature validation | Compare gain, routing, native rates, USB DAC, digital outputs, controls, RGB, FiiO apps, thermals and stability against the Android 12 baseline. Review licensing and privacy before any distribution. |
+| M8 · Owner installation and reusable ZIP | Compare gain, routing, native rates, USB DAC, digital outputs, controls, RGB, FiiO apps, thermals and stability against the Android 12 baseline. Verify [security coverage and ZIP installation](android-14-handoff.md) across supported layouts. Review licensing and privacy before any distribution. |
 
 ## Keep the handover current
 
