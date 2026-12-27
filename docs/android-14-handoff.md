@@ -2,6 +2,16 @@
 
 **Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery, live image identity and physical candidate compatibility remain unverified. The integrated offline candidate now combines enforcing boot configuration, RGB Lab and reviewed FiiO service changes; runtime enforcement is unverified. Stock Android 12 restore files are now verified locally; retained M4 artifacts are verified on the original cloud host. A separately approved ADB-to-recovery/fastbootd check confirmed both slots successful and not unbootable, followed by a completed Android 12 B boot. No device write is approved. M5 guest work is paused with open issues. M6 remains open after its read-only audit. Do not restart the emulator to begin this phase.
 
+## Physical Stage 4 checkpoint · 2026-12-27
+
+**Candidate.2 staged on A. Android 12 RGB is running on B. Do not repeat the resize or flash.** The owner accepted unresolved AVB compatibility for staging only. No slot selection, A boot or wipe was authorized or performed. The audit summary above is historical.
+
+Both Stage 3 map pins and all seven local files passed preflight. Fastbootd on the previously identified recovery transport reported B current, successful and bootable with no snapshot before and after each write. Explicit targets in order were system_a, product_a, vendor_a, system_ext_a, boot_a, vbmeta_system_a and vbmeta_a. The host requested same-size logical resizes and printed sparse header warnings on the raw logical images before splitting them for the 256 MiB transfer limit. All 17 sends and corresponding writes returned OKAY. Recovery and DTBO were left untouched.
+
+Normal reboot completed on the original Android USB identity, B build eng.FiiO.20241105.121144, updater idle. Both lpdump sections matched the Stage 3 pins below. The only audit differences were timestamps. Reported B vbmeta digest, RGB Lab APK hash, SELinux mode and running audio service matched preflight. Both LED color nodes and the installed app packages were present. No physical playback or lighting test, raw device readback or Android 14 runtime verification occurred.
+
+Next decision is a separately authorized first boot and shared-data transition. A recovery and DTBO identity, key acceptance, rollback behavior and automatic fallback remain unresolved. Do not infer bootability from transfer success.
+
 ## Physical Stage 3 checkpoint · 2026-12-27
 
 **A resized, Android 12 RGB running on B. Do not repeat the resize or boot A.** The owner approved stages 1–3 only. From verified B, userspace fastbootd reported unlocked, two successful slots and no snapshot. Its USB serial differed from Android's. The single newly enumerated endpoint matched the product, shared super and seven original logical sizes. With B active, fastbootd resized system_a, product_a and vendor_a in order, then created system_ext_a. All four operations returned OKAY. B sizes and eligibility passed after each. No image flash, slot change or wipe occurred. Treat Android 10 on A as lost regardless of boot flags.
