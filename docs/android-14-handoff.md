@@ -1,8 +1,26 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical XMOS failed-open trial
+
+**A booted Android 14 and stayed up through 156.84 seconds of monitoring.** The display slept normally after a 60-second inactivity timeout. Leave the current session intact. This was one boot. Sustained playback, wake, subsequent boots and long-term stability remain untested.
+
+The owner approved only boot_a and vbmeta_a and one normal A start. Green START reported A active, successful and bootable with five retries, B successful and bootable with seven. Bootloader Fastboot accepted the transfer but rejected the boot_a write with unknown command. After a fresh check in fastbootd, both explicit A writes returned OKAY. Capacities, active A and both successful flags matched before and after each. A fastbootd lacks snapshot status and retry counts. No raw device readback, B write, slot switch, reset, policy change or storage change. No remaining device authorization from this trial.
+
+### Signed pair and boot evidence
+
+The private pair is under ignored inbox/m6-xmos. The 67,108,864-byte [boot candidate](#offline-xmos-failed-open-fix) was unchanged. The [AVB builder](../scripts/r9-m6-avb.py) signed the 8,192-byte parent twice identically, SHA-256 `aad47ddcd04b7d35d60739714ef7c3a8674399849043f584053672ae23ff22b2`. Only the boot descriptor changed. Both levels, key binding, flags and rollback indices passed against the existing [diagnostic child](#physical-kernel-logging-trial) and reference images. Verification rejected the earlier boot under the new parent and a damaged signature. Offline recovery reference remains Android 12. The previous parent and boot must remain paired for any reversal.
+
+Android reported the expected combined digest `7e5a851d70024c27908eb72148b23820265dfe8d1d0cfa11411c729a00f3d298`, slot A, SELinux Enforcing, encrypted file storage, ext4 with inlinecrypt, ro.debuggable=0 and diagnostic kernel logging enabled. Boot animation finished at 24.144 s. USB reconnected during startup and sys.boot_completed was 1 at 25.94 s. The monitored uptime continued past the former cutoff. Keep development trust and logging out of releases.
+
+### What changed at shutdown of the XMOS version check
+
+The kernel still reported errno −13 on ttyHS2. All ten retries ran. At 4.061 s after denial, the existing empty-handle branch logged that it could not close ttyHS2. The power-off routine returned and version work finished 5 ms later. The earlier restart did not recur during observation. This supports the failed-open diagnosis without establishing a previous panic or successful serial communication.
+
+System server, Launcher3, System UI and audioserver had stable process IDs across spot checks. AudioFlinger and audio policy were available and mixer outputs were idle. One separate process named init (PID 2272) aborted during startup. PID 1 remained alive. The crash helper could not attach under enforcing policy, so the specific cause remains unknown. The crash buffer still showed one fatal entry at 127.8 s. No playback, UI interaction or display wake was requested.
+
 ## Offline XMOS failed-open fix
 
-**Offline review passed. The R9 remains at the last reported [green START state](#physical-kernel-logging-trial).** No signing, USB operation or hardware trial. The new boot image requires a matching signed parent before any device trial. The current parent still describes the old boot image. Keep both private.
+**Offline review passed before the physical trial above.** The standalone image has an embedded boot hash and requires its matching signed parent. Keep both private.
 
 The [builder](../scripts/r9-m6-xmos.py) starts from the exact Android 12 beta stock boot used for the Android 14 port. It rebuilds the reviewed RGB and enforcing baseline with SHA-256 `0b43bf572058e66a8efec1b3aedfa52979864316c73965e16bbcfcdeb0087968`. It rejects other inputs and refuses to overwrite output. No system or vendor edits, policy changes, encryption changes or Android 10 offsets.
 
@@ -36,7 +54,7 @@ Two builds matched byte for byte. GPT‑6.3 Astra at ultra independently checked
 
 ## Physical kernel logging trial
 
-**Parked at green START. Fastboot reports A current, successful and bootable with five retries, B successful and bootable with seven.** Android 14 reached the launcher and reported boot completion, then restarted. Keep START untouched. A successful slot flag does not establish stability.
+**Earlier trial before the XMOS fix.** Android 14 reached the launcher and reported boot completion, then restarted. The owner returned to green START. A successful slot flag does not establish stability.
 
 The approved test wrote only system_a and vbmeta_system_a and issued one normal reboot after fastbootd. The owner observed automatic restarts and returned to the bootloader. No wipe, slot switch, policy, ICE, kernel or B firmware change. Bootloader preflight showed A six retries and B successful with seven. A fastbootd lacked snapshot status. Its available flags and the four A logical capacities and child size matched before and after each write. Both writes returned OKAY. No partition readback was available.
 
