@@ -1,8 +1,46 @@
 # Android 14 candidate AVB and partition review
 
-**NO-GO for installation.** The stock chain cannot authenticate the five changed images in `r9-a14-candidate.1`. The candidate lacks both replacement vbmeta images. The review used the saved [M6 evidence](android-14-handoff.md), the Android 12 restore set and the integrated images from `650ce4d`. It involved no device access.
+**Candidate.2 has a verified development chain. First installation remains NO-GO.** The offline build signs the five candidate payloads and two provisional Android 12 references through two external vbmeta images. The original candidate files and their embedded footers remain unchanged. The R9 has not accepted these keys in a trial. No key enrollment, lock transition, index update or device access occurred.
 
-[Candidate.2](android-14-handoff.md#candidate2-offline-verification) changes system and vendor again. Its boot, product and system_ext images still match candidate.1. Recompute descriptors from the selected images before any future signing work. Neither build includes a replacement top-level chain.
+## Candidate.2 signed development chain
+
+The [builder](../scripts/r9-m6-avb.py) pins the original candidate.2 manifest and verification receipt, rehashes the images, and checks the stock restore inputs. It uses separate private development keys outside the repository. The RGB Lab APK signing key is independent. The following details apply to the retained private Mac output `inbox/avb-reviewed`.
+
+| Metadata | Size | Signature | Reference index and effective location | Payloads |
+|---|---:|---|---|---|
+| vbmeta.img | 8,192 | SHA256_RSA4096 | 0 at 0 | boot, vendor, reference dtbo and recovery, child key |
+| vbmeta_system.img | 4,096 | SHA256_RSA2048 | 1644019200 at 2 | system, product, system_ext |
+
+Both signed headers have flags zero. The parent binds the exact child key and location 2. Each signature was verified using its own expected key. Each payload descriptor matches the pinned source descriptor byte for byte. The verifier checked three salted payload hashes and four complete hash trees. Both metadata images reproduced byte for byte on repeat construction. Development signing does not establish on-device key acceptance. The [AOSP AVB integration guide](https://android.googlesource.com/platform/external/avb/+/refs/heads/main/README.md) allows different behavior when unlocked. Confirm the actual R9 behavior including first-stage mounts and whether a successful A boot can affect B's rollback eligibility.
+
+| Evidence | SHA-256 |
+|---|---|
+| vbmeta.img | `89b340712bdf01fd5210d27c0e41b9ad8467651bcea38e214682189bab2e805b` |
+| vbmeta_system.img | `375e18ef1e4fd2ffe72985b5060b03708e21d6895f77c32153f82056c9a3005f` |
+| Combined avbtool vbmeta digest | `80f2c40842dfade426318189aca4c14c59b0a428825b8ada86be793a36c3d3d2` |
+| Root AVB public key | `c48adfe2b16b082688662d0fe05104bdb9f51151168793d24ab37d89a9e6b9c5` |
+| Child AVB public key | `b146df2b9546cdbf84e587e84116baf8e0f4282076f90d88f401b00493494d26` |
+
+The image properties retain Android 12 boot/vendor and Android 14 system source dates. The indexes reproduce the signed stock reference, without inferring stored values from patch dates. Do not deploy those values on assumption. Compare the A recovery and DTBO covered bytes with the reference salt, digest and length below. A mismatch invalidates this chain for that target. Rebuild against verified compatible A inputs after review. Do not replace recovery or DTBO to force a match.
+
+## Offline replay
+
+Use Python 3.10+ and OpenSSL with the pinned avbtool from the restore audit. The local build used OpenSSL 4.1.1. Supply the approved private directory as AVB_KEYS. Keep its mode 0700 and the two PEM files mode 0600. For an independent development build only, create a fresh directory outside Git with umask 077 and generate root.pem with `openssl genrsa -out root.pem 4096` and system.pem with `openssl genrsa -out system.pem 2048` inside that empty directory. Never overwrite retained keys. Different keys produce different signatures and require fresh trust review.
+
+From the checkout with the saved audit, verified restore set and original candidate.2 evidence, use a fresh output directory. No USB access is needed.
+
+```bash
+python3 -B scripts/r9-m6-avb.py inbox/m6-audit.log inbox/candidate2 inbox/restore "$AVB_KEYS" inbox/avb-reviewed
+python3 -B tests/test-r9-m6-avb.py inbox/m6-audit.log inbox/candidate2 inbox/restore inbox/avb-reviewed
+python3 -B tests/test-r9-m6-layout.py inbox/m6-audit.log
+(cd inbox/avb-reviewed && shasum -a 256 -c SHA256SUMS)
+```
+
+The output includes both metadata images, public keys, inspection reports, the [Android 12 return kit](recovery.md#candidate2-return-plan), review.json and SHA256SUMS. Payload links are temporary. Keep the original candidate and restore files alongside this evidence. Six AVB and return tests and five layout tests passed, including rejection of damaged authentication data, wrong child key or location, changed flags or index, mismatched boot, changed geometry and B targeting. The review always records NO-GO.
+
+## Original stock comparison
+
+The stock chain cannot authenticate the five changed images in either candidate. Candidate.2 changes system and vendor again. Its boot, product and system_ext images match candidate.1. The comparison below describes the stock inputs.
 
 ## Descriptor comparison
 

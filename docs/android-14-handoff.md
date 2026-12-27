@@ -4,6 +4,23 @@
 
 ## M6 offline review
 
+### Signed chain and A-only plan
+
+**NO-GO for a physical trial.** The [development AVB chain](android-14-avb-review.md#candidate2-signed-development-chain) verified against candidate.2 and provisional stock Android 12 recovery and DTBO. The [clean-data plan](android-14-data-review.md#clean-data-decision) accepts loss of installed data while preserving the B firmware and providing the [Android 12 RGB return kit](recovery.md#candidate2-return-plan). There is no device authorization in this handoff.
+
+The reviewed target list is closed to additional writes. The following sectors are half-open at 512 bytes per sector. The active reference is the slot 1 map. Use its B entries and preserve their group and read-only attributes. Slot 0's older three-partition B map is unsafe as a source.
+
+| Proposed A logical mapping | Protected B mapping |
+|---|---|
+| system_a [4853760, 7297712) | system_b [12583936, 16188208) |
+| product_a [7299072, 7959616) | product_b [16188208, 16614624) |
+| vendor_a [7960576, 9347696) | vendor_b [16614624, 17651368) |
+| system_ext_a [9349120, 12123328) | system_ext_b [17651368, 18131672) |
+
+The only proposed physical payloads are boot_a (67,108,864 bytes), vbmeta_a (8,192 bytes within 65,536) and vbmeta_system_a (4,096 bytes, target existence and capacity unconfirmed). A logical metadata publication in shared super is also required. The third metadata slot, physical alignment, backups and snapshot state must be resolved before implementing publication. Do not assume the recorded gap is writable. The builder emits the proposed intervals and the B map in review.json without issuing any writes.
+
+The intended sequence is to capture and compare all live metadata and dependencies, validate independent recovery and B provisioning, stage verified payloads only in confirmed free extents, and verify readback before publishing the replacement A mapping. Require an interruption-safe publication mechanism preserving active B and its backups. Check the resulting map and payloads before considering A boot and child metadata, then the parent metadata last. Keep B active throughout staging. Verify the entire readback against the accepted chain and preserved B before any separately approved activation and data transition. No available allocator or fastbootd sequence has yet been demonstrated to enforce those placements. An interruption at any point invokes the return plan above.
+
 ### Candidate.2 offline verification
 
 **First installation remains NO-GO.** Candidate.2 addresses the categorized RGB denial and build identity mismatch from candidate.1. See [identity, policy and replay](android-14-fiio-candidate.md#candidate2-identity-and-led-access). Android runtime enforcement, selected app context and physical RGB writes remain untested.
@@ -22,7 +39,7 @@ The local build used the approved candidate signer. The two signed APKs matched.
 
 All five serialized-image tests passed. Compiling the packaged policy reproduced the intended SHA-256 `be8e27c22e7ab028dba5cb4c36baba37213ef1541aced45f992b6190428b7cd1` with neverallow checks enabled. It passed 299 existing service decisions, 36 candidate decisions including both app category sets, and nine compiled label checks. Both VNDK 31 architectures and all four AVB hash trees passed verification. The receipt SHA-256 is `65f9230e9ccae971b78173a435e902e0603a924504cf47d62d03b5f9eb8d947f` for manifest `cb424327ff7eb768a389a9d829584791fbe6e9eaaffb764e8c4e9abe637a708f`. The expanded sizes are unchanged, so the A-only model below still applies.
 
-Use the ignored Mac directory `inbox/candidate2` for this build. Original candidate.1 hashes, limitations and test results below remain historical. The new images require their own AVB descriptors and reviewed signing chain. Physical recovery, A firmware dependencies, shared data and key preservation remain unresolved. No R9 commands or M5 Android guest runs occurred.
+Use the ignored Mac directory `inbox/candidate2` for this build. Original candidate.1 hashes, limitations and test results below remain historical. The separately built development metadata above covers these files. Physical recovery, A firmware dependencies, shared data and key preservation remain unresolved. No R9 commands or M5 Android guest runs occurred.
 
 ### Candidate.1 failure control
 

@@ -10,9 +10,10 @@ MAPS = ("84d7718fc0bc9f3a48f80196588a27e87935825acbb37aa2f21a669c926c3047",
         "7f3898f1bdcf66821d59f6ccdcbc7837dab805571c0aba077310ba649a9f2447")
 ORIGINAL_MANIFEST = "18e3b03cf8e2d90effbb8cf9f80aac829f80c60e37a98fdf558caf23b8be5def"
 ORIGINAL_RECEIPT = "08c8ff0af0a730b822f593b38b9c368660bfe5602a7240599ef0f6fb5400d49f"
+CANDIDATE2 = "cb424327ff7eb768a389a9d829584791fbe6e9eaaffb764e8c4e9abe637a708f"
 REVIEWED = {
     ORIGINAL_MANIFEST: ORIGINAL_RECEIPT,
-    "cb424327ff7eb768a389a9d829584791fbe6e9eaaffb764e8c4e9abe637a708f":
+    CANDIDATE2:
         "65f9230e9ccae971b78173a435e902e0603a924504cf47d62d03b5f9eb8d947f",
 }
 PARTS = ("system", "product", "vendor", "system_ext")
@@ -77,6 +78,27 @@ def project(occupied, limit, sizes):
                 blockers=["third metadata slot and snapshot state unknown",
                           "allocator placement and active B preservation unproven",
                           "AVB chain, recovery and shared userdata unresolved"])
+
+
+def transition(text, layout, chain):
+    """Model a replacement map against the recorded active slot, never publish it."""
+    occupied, limit = audit(text)
+    active = text.split(">>> lpdump --slot=1\n")[1].split("\nexit=0")[0]
+    keep = {name: [int(lo), int(hi)] for lo, hi, name in
+            re.findall(r"^super: (\d+) \.\. (\d+): (\w+_b) ", active, re.M)}
+    require(set(keep) == {part + "_b" for part in PARTS}, "incomplete B map")
+    proposed = layout["proposed"]
+    require(set(proposed) == {part + "_a" for part in PARTS}, "A-only targets required")
+    sizes = {name[:-2]: (hi - lo) * SECTOR for name, (lo, hi) in proposed.items()}
+    require(project(occupied, limit, sizes)["proposed"] == proposed, "unreviewed placement")
+    for name, sectors in (("super", 25165824), ("boot_a", 131072), ("vbmeta_a", 128)):
+        values = re.findall(r"^" + name + r" sectors \(512 bytes\)\n(\d+)$", text, re.M)
+        require(values == [str(sectors)], "physical geometry mismatch " + name)
+    require((chain / "vbmeta.img").stat().st_size <= 65536, "vbmeta_a overflow")
+    return dict(retain_b=keep, replace_a_group_only=True,
+                physical_targets_bytes={"boot_a": 67108864, "vbmeta_a": (chain / "vbmeta.img").stat().st_size,
+                                        "vbmeta_system_a": (chain / "vbmeta_system.img").stat().st_size},
+                vbmeta_system_a_capacity_verified=False, shared_super_publication_verified=False)
 
 
 def reviewed_pair(root):

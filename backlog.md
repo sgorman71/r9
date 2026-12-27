@@ -4,11 +4,12 @@
 
 ## Android 14 port
 
-**[M6 offline review](docs/android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+**[M6 offline review](docs/android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. The [signed development chain and A-only plan](docs/android-14-handoff.md#signed-chain-and-a-only-plan) use provisional recovery and DTBO inputs. Device trust, safe metadata publication and clean Android 12 RGB recovery remain unproven.
 
 - [x] Review candidate.1 boot, categorized access, AVB, A-only placement and shared-data rollback offline.
 - [x] Correct the LED policy for categorized apps, reconcile build identity and verify [candidate.2](docs/android-14-handoff.md#candidate2-offline-verification) offline.
-- [ ] Resolve the AVB chain for candidate.2, A firmware dependencies, isolated data strategy and independent recovery before a trial. Confirm live enforcing mode, app security context and physical lighting only under separate authorization.
+- [x] Build both signed development metadata images twice, verify seven payloads, model the active B mappings and prepare the private RGB return kit and clean-data plan.
+- [ ] Establish live A recovery and DTBO identity, vbmeta_system targets, trust and rollback behavior, slot firmware compatibility, metadata publication safety and physical recovery. Prove clean B reprovisioning and account for automatic fallback before a trial. Confirm live enforcing mode, app security context and physical lighting only under separate authorization.
 
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 

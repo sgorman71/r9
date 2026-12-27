@@ -4,9 +4,25 @@
 
 **A physical recovery from an unbootable experimental kernel has not been demonstrated.** This record covers successful boots and controlled slot changes only.
 
+## Candidate.2 return plan
+
+**NO-GO until independent entry and safe return are demonstrated.** The [signed development chain](android-14-avb-review.md#candidate2-signed-development-chain) uses provisional recovery and DTBO inputs. Leave both slots’ recovery and DTBO partitions unchanged. Preserving B requires its live logical map, its boot and AVB payloads, all firmware dependencies and a working clean provisioning path.
+
+The private kit in `inbox/avb-reviewed/android12-return` contains the pinned Android 12 stock boot, the reviewed RGB boot and the release RGB Lab 0.4 APK. The APK passed apksigner verification with certificate SHA-256 `01761d3bb922f5e3170684a13f9eb8817736e160765c0d30f65a443a8c4ad5ea`. Its file SHA-256 is `5fcc5cffb01bc651255f4ff58fb3fdc866a964cb2f385c791819f1552fe13800`. Keep the full verified 25-partition restore set separately. Never install the candidate APK on B. Neither boot image is part of a normal return to intact B.
+
+| Interruption | Required response under a future authorized procedure |
+|---|---|
+| Before shared metadata changes | Stop with B active. Check B and snapshot state. No reset is justified by a staging failure alone. |
+| During metadata publication or readback | Remain in recovery. Compare all copies against the pre-operation capture and the protected B map. Never choose a stale map or retry blindly. If B's map changed, require a reviewed repair before reboot. |
+| After A activation, before any Android data access | Verify fastbootd identity, both slots and B eligibility. Return to B only under separate selection authority. Treat uncertain data access as the next case. |
+| A started, failed or may have touched data | Reach recovery independently. Follow the [clean-data decision](android-14-data-review.md#clean-data-decision) before B starts. No automatic retry, reset prompt or ordinary bootloader Fastboot is an adequate recovery plan. |
+| Missing recovery, rollback rejection or inaccessible B | Stop. The files alone cannot restore access. Do not overwrite B, change lock state or apply an OTA as an improvised repair. |
+
+After an authorized return, require completed Android 12 `eng.FiiO.20241105.121144` on B, successful slot marking, idle updater, functioning storage, Settings, Equalizer and audio. If data was reset, reinstall the verified release APK under separate approval, regrant notification access if desired and physically confirm both independent lighting zones and a factory preset. Recheck after a controlled reboot before declaring B recoverable. None of these steps was carried out in the offline review.
+
 ## Read-only M6 audit, 2026-12-27
 
-**[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+**[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. The [signed development chain and A-only plan](android-14-handoff.md#signed-chain-and-a-only-plan) use provisional recovery and DTBO inputs. Device trust, safe metadata publication and clean Android 12 RGB recovery remain unproven.
 
 **First Android 14 installation: NO-GO.** The [physical audit](android-14-handoff.md#2026-12-27--physical-m6-audit) confirmed Android 12 on B and dedicated recovery_a/b partitions, but could not read their contents or boot flags. Independent hardware recovery entry and return were not exercised. A remains a historical Android 10 fallback, not a currently verified one. Matching restore artifacts were not located in the bounded Mac search. Live SELinux is Permissive; this is distinct from the reported enforcing verity mode and must not become the Android 14 policy target.
 
@@ -26,7 +42,7 @@ Stock boot explicitly requests permissive SELinux. Do not reuse it unchanged as 
 
 ## Offline candidate and signing boundary
 
-The [integrated offline candidate](android-14-fiio-candidate.md#integrated-offline-candidate) contains a separately built RGB boot with an enforcing argument and a newly signed RGB Lab APK. It does not replace the pinned Android 12 restore files or the installed app. Keep both signing identities explicit: the candidate cannot update the release APK in place, and shared userdata may retain an incompatible installed APK. No uninstall, wipe or migration is authorized. The firmware remains unsigned and nonflashable; an APK signature is not an AVB recovery or trust solution. Physical recovery, A-only layout, rollback and shared-data review remain prerequisites.
+The [integrated offline candidate](android-14-fiio-candidate.md#integrated-offline-candidate) contains a separately built RGB boot with an enforcing argument and a newly signed RGB Lab APK. It does not replace the pinned Android 12 restore files or the installed app. Keep both signing identities explicit: the candidate cannot update the release APK in place, and shared userdata may retain an incompatible installed APK. No uninstall, wipe or migration is authorized. The separate development AVB chain is verified offline. Device trust remains unknown. Physical recovery, A-only layout, rollback and shared-data review remain prerequisites.
 
 ## Observed on the test R9
 
