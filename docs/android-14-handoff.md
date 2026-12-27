@@ -1,5 +1,23 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical storage investigation
+
+**A contains a diagnostic reader.** It stops before `init_user0` and cannot boot the Android UI. Keep the unit at the bootloader pending a reviewed next step. The reader attempts a timed return to the bootloader, but USB reboot requests timed out. Automatic restarts consume A retries and risk fallback to B with incompatible shared data. Keep the amplifier muted. No image in this experiment is for distribution.
+
+The audio trial's local recorder grew from 495,616 to 954,368 bytes before USB disconnected. The concurrent host copy reached Activity Manager readiness at 28.33 seconds. The next A reader could find neither the startup directory nor, across subsequent starts, synced markers under tmp, tests and tests/unrestricted. No reset occurred between marker creation and lookup. Enforcing remained active. The first recorded storage key reference matched across the audio start and three reader captures. The per-boot reference changed as expected. Matching references alone do not prove that filenames or file contents can be read.
+
+The live mount was read-write ext4 with inlinecrypt on mmcblk0p71. A denial for e2fsck on mmcblk0p46 concerned a different block device. The parent `/data/local` retained inode 1933313. The tmp inode changed from 1933341 to 1933351 to 1933358. The last parent link count was five, consistent with three direct subdirectories. The packaged init requests encryption=Require with the default reference on the parent. Only /data/per_boot explicitly requests the per-boot reference in this sequence. No explicit cleanup of /data/local was found in the scanned init and shell files.
+
+### Observation without child creation
+
+The private observation image was made from the reader system (SHA-256 `34a3614d93014fa653ff3696a27d1bb1bf04717cc033ffa04f1081d3de471601`). In its raw filesystem, verify the 58,376-byte `/system/etc/init/hw/init.rc` at block 98151 (4096-byte blocks, SHA-256 `b43777f47031f4c6b3a4ef0b60c0f045d473e2423ffc37c0b00c15e08e9bcdb4`). Replace only the seven mkdir lines below /data/local with spaces preserving newlines. The targets are tmp, traces, tests and tests/{product,system,unrestricted,vendor}. Retain the parent and its policy. Verify every other byte, inventory and filesystem, then rebuild the tree and child signature as for the audio diagnostic.
+
+The exact diff, Mac and Linux raw hash comparison, read-only e2fsck and both AVB levels passed. Only system_a and vbmeta_system_a were flashed for the observation. Android reported A, Enforcing and expected combined digest `21a479ac4c4f7e7929d9414b0df3299896d4fd4f164d0af055a715a6c6d174fb`. No wipe, change to encryption or B firmware write occurred during this observation.
+
+At uptime 18.59 s, the same /data/local inode now had two links. The three direct subdirectories were absent before recreation. /data/lost+found had **614 links**. This suggests detached directory trees. There is no baseline count or mapping to the missing files. Shell could not read /dev/fscklogs/log. Keep that access boundary intact. The Android 14 e2fsck binary reports 1.46.6 and contains a different-policy diagnostic absent from the stock 1.45.4 binary. Android 14 [pass 2](https://android.googlesource.com/platform/external/e2fsprogs/+/android-14.0.0_r1/e2fsck/pass2.c) checks encrypted names and parent/child policy consistency. This identifies a possible mechanism, not proof of repair on this volume.
+
+The R9 returned to bootloader with two A attempts remaining and B successful, bootable with seven. Do not spend these retries on repeated starts. Next establish which filesystem check ran and what it reported before changing encryption. Preserve checking and SELinux enforcement. The original restart after Activity Manager readiness is still unexplained.
+
 ## Physical audio binding trial
 
 **A started System UI but rebooted to recovery. Daily use remains NO-GO.** Two clean starts with the normal-init private diagnostic passed primary-user setup. Both USB logs ended around primary audio initialization. The second showed DeviceHalHidl NOT_ENOUGH_DATA on getMasterVolume and getMasterMute. The candidate still used the M4 preload despite the [later lab result](android-14-startup.md#primary-audio). The existing encryption policy conflict explains a subsequent failure and does not establish the original cause.
