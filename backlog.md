@@ -4,6 +4,11 @@
 
 ## Android 14 port
 
+**[M6 offline review](docs/android-14-handoff.md#m6-offline-review) · NO-GO.** Both modeled categorized RGB app identities fail LED writes. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+
+- [x] Review candidate.1 boot, categorized access, AVB, A-only placement and shared-data rollback offline.
+- [ ] Correct the LED policy for categorized apps, reconcile build identity and verify the rebuilt candidate. Resolve the AVB chain, A firmware dependencies, isolated data strategy and recovery before a trial.
+
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 
 **Next — resolve the [M6 physical audit NO-GO](docs/android-14-handoff.md#2026-12-27--physical-m6-audit).** The authorized read-only Mac audit is recorded. The approved ADB recovery/fastbootd check confirmed both slots successful and not unbootable and returned to Android 12 B. The pinned Android 12 restore set is verified locally and retained M4 artifacts are verified on the original cloud host. Independent physical recovery entry, live image identities and runtime hardware compatibility remain open. An integrated offline candidate now includes enforcing boot configuration, scoped RGB Lab and reviewed FiiO changes; see the candidate guide for verification and limits. M5 guest tasks are deferred. No Android 14 hardware trial is authorized.

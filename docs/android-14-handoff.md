@@ -2,6 +2,39 @@
 
 **Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery, live image identity and physical candidate compatibility remain unverified. The integrated offline candidate now combines enforcing boot configuration, RGB Lab and reviewed FiiO service changes; runtime enforcement is unverified. Stock Android 12 restore files are now verified locally; retained M4 artifacts are verified on the original cloud host. A separately approved ADB-to-recovery/fastbootd check confirmed both slots successful and not unbootable, followed by a completed Android 12 B boot. No device write is approved. M5 guest work is paused with open issues. M6 remains open after its read-only audit. Do not restart the emulator to begin this phase.
 
+## M6 offline review
+
+**NO-GO for candidate.1.** The [boot and policy review](android-14-boot-review.md) reproduced an LED write denial with both modeled Android app identities. The original 15 decisions used an uncategorized subject. The [AVB review](android-14-avb-review.md) found five incompatible stock descriptors and two missing replacement metadata images. The [shared-data review](android-14-data-review.md) found no demonstrated rollback for the shared ext4 data and hardware-bound keys. The current candidate remains unchanged. No device access occurred during this review.
+
+### A-only allocation model
+
+The [offline checker](../scripts/r9-m6-layout.py) pins both saved lpdump sections, the original integrated manifest and verification receipt, then hashes the four expanded logical images and bundled files. Run from the Mac checkout with the retained private evidence. Changed inputs require fresh review. A zero exit confirms only that the model fits this recording. The result always reports NO-GO.
+
+```bash
+python3 -B tests/test-r9-m6-layout.py inbox/m6-audit.log
+python3 -B scripts/r9-m6-layout.py inbox/m6-audit.log inbox/integrated-final
+```
+
+The model assumes 1 MiB start alignment and 512-byte sectors. Each end is exclusive. It excludes every existing extent in both observed maps from placement.
+
+| Replacement entry | Start | End |
+|---|---:|---:|
+| system_a | 4853760 | 7297712 |
+| product_a | 7299072 | 7959616 |
+| vendor_a | 7960576 | 9347696 |
+| system_ext_a | 9349120 | 12123328 |
+
+This leaves 235,831,296 bytes before B after alignment. The replacement group has 1,594,671,104 bytes of headroom. The old A sectors can remain untouched in this calculation, but the old A entries cannot coexist with the proposed entries inside the group. Removing the old mappings loses normal access to those images. No Android 10 restoration is implied.
+
+### Proposed write boundaries and return
+
+1. Before preparing any operation, reconcile all three metadata slots and backups, active B mappings, attributes, block alignment, snapshot state and A firmware identity. Resolve slot-selected modem, Bluetooth and DSP compatibility. Require actual target identities and capacities, including vbmeta_system. Reject a changed baseline.
+2. The proposed scope is the four A mappings above, their A payloads, boot_a and a verified pair of A vbmeta images. Publication requires a reviewed logical metadata update inside shared super. Prove the allocator's actual placement, intact active B map and recovery at interruption points offline first. Generic resize does not guarantee these offsets. Exclude B payloads, both recovery partitions, both DTBO partitions, firmware, physical metadata and userdata. No raw super replacement. If dependencies require wider changes, stop and revisit the plan.
+3. Before any slot selection, require matching readback of targets and protected mappings, a verified recovery route independent of Android, and a tested data and key preservation strategy. A mismatch or interrupted operation means stop, preserve evidence and keep B selected if still active. No automatic retries, wipe or reset.
+4. A future separately authorized return would use independently reachable recovery fastbootd, verify identity and B availability, and select B only if required and approved. Verify boot completion, successful flag, credential unlock, media, settings, audio and both RGB zones. If recovery, B or keys are unavailable, stop. The verified Android 12 files alone cannot recreate shared secrets or guarantee restoration.
+
+The next offline implementation should test a narrowly scoped LED object correction, reconcile the fingerprint with the actual build and repeat the relevant image and policy checks. Changing permissions or rebuilding the candidate is outside this review.
+
 ## Fresh session prompt
 
 > Continue the FiiO R9 Android 14 port locally using current main. Read AGENTS.md, README.md, backlog.md, this handoff and the integrated candidate guide. Review the retained candidate.json, verification.json and SHA256SUMS before reuse. Continue M6 from the recorded audit and integrated offline candidate; do not repeat unchanged baseline or M5 guest work without a specific decision it can change. Preserve Android 12 RGB on B, both VNDK 31 ABIs and enforcing SELinux. The candidate signing key is private and differs from the release key. Resolve independent recovery, the A-only layout/shared-data plan and AVB trust/rollback before recommending a first installation. No device action is authorized by this handoff; obtain separate explicit approval for hardware transitions, installs or persistent changes. Maintain documentation and the backlog, commit and push authorized work. Release goals remain a stable Android 14 R9 with full RGB Lab, functional FiiO audio and current verified security coverage, plus a reproducible safeguarded installation ZIP.

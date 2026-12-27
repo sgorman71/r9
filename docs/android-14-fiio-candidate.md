@@ -57,6 +57,8 @@ The private input is `inbox/m52-music/FiiOMusic.apk`, version 3.2.3, package com
 
 ## Integrated offline candidate
 
+**[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Both modeled categorized RGB app identities fail LED writes. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+
 The 2026-12-27 implementation adds candidate `r9-a14-candidate.1` through an explicit `--integration` option. The default M4 path and earlier `--fiio-libc` option retain their existing behavior. This is private offline development, not an installation release. No device command or Android guest was run during this work.
 
 ### Included changes and evidence

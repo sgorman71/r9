@@ -47,8 +47,8 @@ class Access:
             raise ValueError("build scripts/r9-genfs.c and set R9_GENFS_HELPER")
         return subprocess.check_output([helper, self.policy, filesystem, path, kind], text=True).strip()
 
-    def allows(self, domain, target, kind, permission):
-        source = self.sid(f"u:r:{domain}:s0")
+    def allows(self, domain, target, kind, permission, *, source_level="s0"):
+        source = self.sid(f"u:r:{domain}:{source_level}")
         role = "r" if kind == "process" else "object_r"
         dest = self.sid(f"u:{role}:{target}:s0")
         cls, bit = c.c_uint16(), c.c_uint32()
