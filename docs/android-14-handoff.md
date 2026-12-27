@@ -1,5 +1,11 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## DTBO repair and private diagnostics · 2026-12-27
+
+**A reached an Android animation and then Android 10 recovery. No completed A boot yet.** The first fallback had marked A unbootable. With B active, fastbootd accepted the pinned Android 12 dtbo_a. B booted with unchanged maps, AVB digest and RGB APK. After erasing shared userdata again, reactivating A and rebooting, USB briefly exposed unauthorized ADB. The owner saw Android startup, then the recovery data warning. The owner confirmed the recovery factory reset. The same animation and warning recurred. Avoid further reset retries. The photo identifies Android 10 recovery QKQ1.200920.002/FiiO06250250. A recovery version does not identify the running system. B firmware remains the fallback, but its user-installed release app was wiped again.
+
+The private diagnostic system image adds the local development host's public ADB key at the standard /adb_keys location for early authenticated shell logging. Keep it outside distribution and Git. The diagnostic adds no root access, SELinux policy changes or authentication disablement. All 3,573 original filesystem entries, file contents, modes, owners and security attributes matched candidate.2. The new file has mode 0644, root ownership and adb_keys_file context. The pinned e2fsck passed. The rebuilt child vbmeta reproduced twice and both chain levels verified against the provisional references. The original parent and enforcing boot remain unchanged. Recovery on A differs from the reference build. Target only system_a and vbmeta_system_a for this diagnostic and replace both with a non-diagnostic pair when finished. Recheck active slot, bootability and all capacities in userspace fastbootd first. Never reuse the old placement model as the live map. The ZIP is deferred.
+
 ## Physical Stage 5 checkpoint · 2026-12-27
 
 **Android 14 did not complete its first boot. Android 12 B returned to the home screen and RGB Lab 0.4 was reinstalled.** The owner approved the shared-data wipe, A activation, first attempt, one subsequent START and release app restoration. No further device action is authorized by this record. Do not repeat the wipe, switch or flash as a diagnostic.
