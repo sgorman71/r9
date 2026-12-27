@@ -25,8 +25,8 @@ class GoogleStage(unittest.TestCase):
                     self.assertTrue(data.startswith(b"PK"))
         self.assertEqual(len(policies), 3)
         decisions = [v for policy in policies.values() for v in policy.values()]
-        self.assertEqual(decisions.count("permission"), 21)
-        self.assertEqual(decisions.count("deny-permission"), 130)
+        self.assertEqual(decisions.count("permission"), 22)
+        self.assertEqual(decisions.count("deny-permission"), 129)
         store = policies["com.android.vending"]
         self.assertEqual(store["com.android.permission.USE_INSTALLER_V2"], "permission")
         self.assertEqual(store["android.permission.INSTALL_PACKAGES"], "permission")
@@ -35,9 +35,9 @@ class GoogleStage(unittest.TestCase):
         self.assertEqual(policies["com.google.android.gms"][observer], "permission")
         for name in ("MANAGE_USERS", "READ_PRIVILEGED_PHONE_STATE", "LOCATION_HARDWARE"):
             self.assertEqual(policies["com.google.android.gms"]["android.permission." + name], "permission")
+        framework = policies["com.google.android.gsf"]
+        self.assertEqual(framework["android.permission.MANAGE_USERS"], "permission")
         for policy in policies.values():
-            if policy is policies["com.google.android.gsf"]:
-                self.assertEqual(policy["android.permission.MANAGE_USERS"], "deny-permission")
             for name in ("MASTER_CLEAR", "RECOVERY", "REBOOT", "CAPTURE_AUDIO_OUTPUT"):
                 self.assertNotEqual(policy.get("android.permission." + name), "permission")
 

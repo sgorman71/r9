@@ -11,18 +11,22 @@ The verified APKs from the [removable experiment](#removable-google-package-expe
 | First | system, system_ext, vbmeta_system | All three privileged and READ_DEVICE_CONFIG granted. Store failed device-policy checks. A Play services permission listener failed. |
 | Second | system, system_ext, vbmeta_system | Store reached UnauthenticatedMainActivity. Eight Play services startup crashes involved user queries, subscriptions or location hardware. |
 | Third | system, vbmeta_system | Store reached UnauthenticatedMainActivity in 710 ms. Five Play services crashes through uptime 149 s, all involving user queries. Hold sign-in. |
+| Fourth | system_ext, vbmeta_system | Aligned MANAGE_USERS for Framework. All three packages now have it. Store reached UnauthenticatedMainActivity in 457 ms. Sign-in remains untested. |
 
-The first trial used 16 explicit grants. The second added MANAGE_USERS for Store and OBSERVE_GRANT_REVOKE_PERMISSIONS for Play services. The third added MANAGE_USERS, READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE for Play services. The reviewed XML contains 21 grants and 130 explicit denials for matched privileged requests. This count excludes automatic system permissions. Play services and Services Framework share a UID, so grants can apply to both even where one package has a denial. No signature substitution or SELinux exception. Reassess these privileges before release.
+The first trial used 16 explicit grants. The second added MANAGE_USERS for Store and OBSERVE_GRANT_REVOKE_PERMISSIONS for Play services. The third added MANAGE_USERS, READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE for Play services. Trial three contained 21 grants and 130 explicit denials for matched privileged requests. This count excludes automatic system permissions. Play services and Services Framework share a UID, so grants can apply to both even where one package has a denial. No signature substitution or SELinux exception. Reassess these privileges before release.
 
-On trial three, both the live XML and Package Manager allowed MANAGE_USERS for Play services and denied it for Services Framework. Their shared UID lacked it. READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE were granted. The regression test pins the conflicting Framework denial for this historical trial. Test a consistent policy separately before considering any further grants. No sign-in, download or certification test yet.
+On trial three, both the live XML and Package Manager allowed MANAGE_USERS for Play services and denied it for Services Framework. Their shared UID lacked it. READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE were granted. Trial four changed only this Framework denial to a grant (22 grants, 129 denials). The independent payload diff and tests confirmed that change. Reused trial three system.raw and signed system.img. Only the system_ext descriptor changed. No sign-in, download or certification test yet.
 
 All trials passed independent review, filesystem checks and AVB verification. The combined vbmeta digests in trial order were
 
 - bc34647d00b0493959ca8fb7ea7e46240826f7c9f80c388bfb0e05fb9b6410cd
 - 9804c9027411673a50ce9aaa06c9e047001047ef01f5097c07c9437380c7d448
 - 3b0be626525847c048d6ffa3a7271634b53e69c36e91ed2a5c982986049e15b7
+- 9d5913f1ad17ec2a13ed29df3f264b60cb50e8c4485e562060e1cf99b1428b90
 
 A booted with SELinux enforcing and Qualcomm ICE unchanged. B was bootable and marked successful at the write checks. No B firmware writes, slot switch or wipe. Shared app state and time settings can carry across slots. Update status was unavailable. No raw partition readback. These are development trials, not release images.
+
+On the fourth boot, the signed digest matched, inlinecrypt was present and MANAGE_USERS exceptions cleared. Four Play services crashes occurred during startup. At uptime 122.96 s the count remained four, with zero Store crashes or ANRs recorded. Two queried Safety Center, one queried domain verification and one attempted to write secure settings from ActiveUnlockInitHandler and lacked WRITE_SECURE_SETTINGS. The Google authenticator was registered. The only DOMAINS_NEED_VERIFICATION receiver reported was Play services. Both Play services and Framework request WRITE_SECURE_SETTINGS. Keep the permissions denied pending separate review. A native init abort was also seen. Do not assume successful Store launch establishes account or installation readiness.
 
 ### Offline reconstruction and checks
 
