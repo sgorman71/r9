@@ -1,8 +1,28 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Retained log retrieval and reboot timing
+
+**Green START, A active and bootable with six retries, success flag clear. B remains successful and bootable with seven retries.** Leave START untouched. Recheck live flags before future work. The owner approved one A reactivation and retrieval start. No flash, erase, B firmware write, encryption change or SELinux change occurred during retrieval.
+
+Authenticated USB confirmed the expected Android 14 A digest and Enforcing. The Mac retrieved all four recorder files from `/data/local/tmp/r9-startup`. The 925,696-byte startup log matched the device SHA-256. Directory inode and link counts matched the second start below. The USB reboot-to-bootloader command timed out on the host, but Fastboot returned without manual intervention. The owner confirmed green START.
+
+The retained log cuts off mid-line 852 ms **before** the host's Activity Manager ready event. Eleven heartbeats span 17.54–28.82 s with zygote and audioserver running and no boot completion. Neither recording identifies a fatal event. Private logs stay outside Git.
+
+| A capture | Activity Manager ready (s) | Last host line, estimated uptime (s) | Time since ttyHS2 denial (s) |
+|---|---:|---:|---:|
+| Direct audio 1 | 28.330 | 29.645 | 3.953 |
+| Direct audio 2 | 29.241 | 29.643 | 3.960 |
+| ICE checker | 29.634 | 29.661 | 3.973 |
+
+Estimate uptime by adding the log timestamp difference since `boot_progress_ams_ready` to its reported uptime, assuming a stable clock over that interval. Capture ends cluster within 18 ms while readiness varies by 1.304 s. Treat these as logging cutoffs. The reset time and cause remain unknown.
+
+Each capture shows an enforcing denial of kernel worker read/write access to the XMOS serial port (`ttyHS2`). Static inspection of the candidate kernel shows the Bluetooth serial path clears its handle on open failure. The XMOS path retains the error value and a conditional read path checks only for a nonzero handle. A 3.5 s delayed work item in the power sequence has a different callback from the UART read. Timing alone cannot establish that the read ran or caused a kernel fault.
+
+The verified system image contains a user build, logd's /proc/kmsg input and the ro.logd.kernel property name. No explicit ro.logd.kernel assignment was found in that image. The effective runtime property and kernel buffer access remain unverified. Before another trial, validate kernel logging offline under the existing policy and check whether the observed mode schedules a serial read or close. Keep the stock access controls and shared data intact. No further start or device change is authorized by this retrieval.
+
 ## Physical ICE checker trial
 
-**Parked at green START with B selected. A has zero retries and is marked unbootable.** B reports successful, bootable and seven retries. Leave START untouched. The bootloader selected B automatically. USB briefly reported an unauthorized ADB transport before Fastboot returned. Its OS was not confirmed. B firmware was not written, but userdata is shared and was erased once. Do not assume B can use the trial data. No further erase, activation or boot is approved by this trial.
+At the end of this earlier trial the bootloader selected B with A unbootable and zero retries. B reported successful, bootable and seven retries. USB briefly reported an unauthorized ADB transport before Fastboot returned. Its OS was not confirmed. B firmware was not written, but userdata is shared and was erased once. Do not assume B can use the trial data. No further erase, activation or boot is approved by this trial.
 
 The [signed pair](#signed-ice-checker-candidate) passed preflight. A was active with two attempts. Android 10 fastbootd did not expose snapshot status. The last B check reported none. Only system_a and vbmeta_system_a were flashed, with unchanged expected capacities and B flags after each. One userdata erase and one host reboot request followed. Both observed starts matched the new combined digest, Android 14, slot A, SELinux Enforcing and file encryption on ext4 with inlinecrypt. Primary audio handle 10 loaded both times.
 
@@ -13,7 +33,7 @@ The [signed pair](#signed-ice-checker-candidate) passed preflight. A was active 
 | /data/lost+found inode and links | 11, 2 | 11, 2 |
 | Host log | 995,955 bytes, Activity Manager ready at 29.634 s | 792,754 bytes, Package Manager ready at 18.173 s |
 
-The second start reported the original on-device startup.log at 925,696 bytes and a zero-byte recorder error file. The recorder was started only on the first boot. File size and identity evidence support directory persistence. The full file was not retrieved or compared. System and user 0 device-encrypted key references repeated. On the second boot vold created a credential-encrypted key, reported a policy mismatch on /data/data and then reported setting its policy successfully. The previous /data/system_de/0 failure did not recur in the capture. Persistence of credential-encrypted app data remains unverified.
+The second start reported the original on-device startup.log at 925,696 bytes and a zero-byte recorder error file. The recorder was started only on the first boot. File size and identity evidence support directory persistence. The subsequent retrieval above verified the file. System and user 0 device-encrypted key references repeated. On the second boot vold created a credential-encrypted key, reported a policy mismatch on /data/data and then reported setting its policy successfully. The previous /data/system_de/0 failure did not recur in the capture. Persistence of credential-encrypted app data remains unverified.
 
 The display went black and neither start confirmed boot completion. No fatal exception or definitive restart cause was captured. Preserve the trial data pending a separate recovery decision. The next diagnostic priority is the interval after the first host log stops. Earlier retry counts and reader instructions below are historical.
 
