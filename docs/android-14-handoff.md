@@ -34,7 +34,51 @@ To reproduce, use a disposable 16 MiB ext4 image with 4096-byte blocks, encrypt 
 | Clean bit cleared, `-y` | 5 | 2 |
 | Clean, `-f -y` | 5 | 2 |
 
-All twelve comparisons across the two fixture variants matched expectations. On the isolated mismatch Android 14 reconnected exactly three directories to lost+found (2 → 5 links), leaving the nested directory at six links. Matching controls remained intact. On the clean unforced copy a subsequent read-only full check still reported the mismatch. The [Android 14 mount code](https://android.googlesource.com/platform/system/core/+/android-14.0.0_r1/fs_mgr/fs_mgr.cpp) can request a forced check after an unclean shutdown or mount failure. The physical run's actual invocation, on-disk flags and repair transcript remain unobserved. Preserve normal checking and encryption. Before a hardware experiment, test a narrowly scoped compatibility fix against matching controls and genuine policy mismatches, including different key descriptors and other flag bits.
+All twelve comparisons across the two fixture variants matched expectations. On the isolated mismatch Android 14 reconnected exactly three directories to lost+found (2 → 5 links), leaving the nested directory at six links. Matching controls remained intact. On the clean unforced copy a subsequent read-only full check still reported the mismatch. The [Android 14 mount code](https://android.googlesource.com/platform/system/core/+/android-14.0.0_r1/fs_mgr/fs_mgr.cpp) can request a forced check after an unclean shutdown or mount failure. The physical run's actual invocation, on-disk flags and repair transcript remain unobserved. Preserve normal checking and encryption. The offline compatibility experiment below addresses this mechanism.
+
+### Offline ICE checker fix
+
+**Offline tests passed. The R9 still contains the observation reader.** The [builder](../scripts/r9-m6-fsck.py) takes the pinned private M6 audio image with normal startup and writes a new unsigned raw filesystem. It refuses other builds and existing output paths. Do not flash the raw file. The experiment leaves both boot attempts available and does not recover files already moved to lost+found.
+
+At checker offset `0x441f4`, eight ARM64 instructions build the 12-byte comparison record after the original version and length guards. Only the exact header `01 7f 04 10` maps to `01 7f 04 00` in memory. This makes the two forms equivalent in either order. The eight descriptor bytes are copied unchanged. No xattr writes, library substitutions, fstab changes or SELinux changes were added. Scope is every filesystem checked by this R9-specific executable with that exact header. Do not reuse it for other builds. The change does not establish the cause of the initial black screen.
+
+From the repository root use a fresh private output path.
+
+```sh
+umask 077
+mkdir -p inbox/m6-fsck
+python3 -B scripts/r9-m6-fsck.py inbox/m6-audio/system.img inbox/m6-fsck/candidate.raw
+e2fsck -fn inbox/m6-fsck/candidate.raw
+```
+
+Two builds matched SHA-256 `6304c81cbc4fd3c85c71d29f6359b932e5f7c9489b7a8661fce47eb132566051`. Every raw byte outside the 32-byte region at offset 363078132 matched the audio source. Linux e2fsck 1.47.2 passed all five phases. The guest executed the extracted checker (SHA-256 `1d27bede5af4fbd1cc9f5e300349feafbc762a469ffd6668c9fefc7bb7e88936`).
+
+#### Repeat the ARM64 checks
+
+Use the existing private lab in `inbox/fsck-lab`. Keep the ARM64 kernel at `kernel`, static BusyBox at `root/bin/busybox` (both pinned in [runtime.sha256](../scripts/framework-guest/runtime.sha256)), and empty root/{dev,proc,sys,tmp} directories. Under root/{a12,a14,fixed}/system stage each original bootstrap linker as bin/linker64, the corresponding bin/e2fsck, bootstrap libc, libdl and libm plus the checker dependencies in lib64. The fixed tree copies a14 with only bin/e2fsck replaced by the builder output's checker. Use a dedicated lab with no personal files. The guest uses LD_LIBRARY_PATH and emits expected missing Android linker configuration warnings. It exercises the binaries without a full Android boot or hardware encryption.
+
+Generate fresh synthetic controls with the [test helper](../tests/test-r9-m6-fsck.py) on Linux using e2fsprogs 1.47.2 and /usr/sbin on PATH. Transfer just the two compressed fixture files to the Mac lab's root directory if using a separate Linux VM.
+
+```sh
+python3 -B tests/test-r9-m6-fsck.py --fixture controls.gz isolated.gz
+```
+
+Run on the Mac from the repository root. [Guest init](../tests/r9-m6-fsck-guest.sh) operates on disposable copies in guest RAM.
+
+```sh
+umask 077
+lab=inbox/fsck-lab
+cp tests/r9-m6-fsck-guest.sh "$lab/root/init"
+chmod 700 "$lab/root/init"
+(cd "$lab/root" && find . -print | cpio -o -H newc > ../initrd)
+qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -smp 2 -m 1024 \
+  -nodefaults -nic none -display none -monitor none -serial stdio -no-reboot \
+  -kernel "$lab/kernel" -initrd "$lab/initrd" \
+  -append "console=ttyAMA0 loglevel=3 panic=-1 enforcing=1" </dev/null >"$lab/guest.log"
+python3 -B tests/test-r9-m6-fsck.py "$lab"
+```
+
+Passing the lab path enables all five tests. The nine tree runs compare clean, dirty and forced checks across all three binaries. Original Android 14 detached the three children on dirty and forced checks. Both Android 12 and corrected Android 14 preserved them in all cases. The two additional forced runs compared eleven policy pairs. The corrected checker preserved all four compatible pairs and still repaired all seven deliberate mismatches covering descriptor, flags, contents mode, filename mode, AES and v2. Read-only rechecks were clean after repair. Before any device trial, obtain independent review, rebuild and verify AVB for the specific candidate and get explicit hardware approval.
 
 ## Physical audio binding trial
 
