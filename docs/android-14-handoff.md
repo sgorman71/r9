@@ -1,15 +1,31 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
-## Stock audio restoration · source staging only
+## Stock audio restoration · r17 build preparation
 
 **The R9 is not ready for a listening test.** The active approach follows the [stock guide](../Android%2014%20port/README.md) §§7–10 and 15–17. The mute-only experiment and separate factory-open bridge below are historical lab work. Exclude both from the ZIP. The running fourth build has no stock controller. No hardware changes, signing or security changes in this step.
 
-The [builder](../scripts/r9-m6-stock-audio.py) verifies the fourth boot, system and vendor images, the XMOS correction, five DAC tables and both policy files. Supply unmodified Android android-14.0.0_r29 files in one source directory, using their original basenames. Use frameworks/base/services/core/java/com/android/server/audio/AudioService.java, frameworks/av/services/audioflinger/AudioFlinger.cpp and frameworks/av/media/libaudiohal/impl/DeviceHalHidl.cpp. Use JDK 17, Clang and a fresh output directory.
+The [builder](../scripts/r9-m6-stock-audio.py) verifies the fourth boot, system and vendor images, the XMOS correction, five DAC tables and both policy files. Supply unmodified android-14.0.0_r17 files in one source directory, using their original basenames. Use frameworks/base/services/core/java/com/android/server/audio/AudioService.java, frameworks/av/services/audioflinger/AudioFlinger.cpp and frameworks/av/media/libaudiohal/impl/DeviceHalHidl.cpp. Use JDK 17, Clang and a fresh output directory.
 
 ```sh
-python3 -B scripts/r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/source inbox/m6-stock/new
-python3 -B tests/test-r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/source
+python3 -B scripts/r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/r17 inbox/m6-stock/new
+python3 -B tests/test-r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/r17
 ```
+
+The [Google build table](https://source.android.com/docs/setup/reference/build-numbers) maps the original GSI build UQ1A.231205.015 to r17. All three r29 hashes differ. The old insertion anchors still match, but the r29 mutex and atomic pointer operations do not apply to r17. The current builder uses the r17 mutex pair and primary pointer. Discard earlier staged overlays for this build.
+
+### Linux compilation
+
+Use a dedicated x86-64 Linux checkout and transfer only the verified stage's frameworks directory and [build script](../scripts/build-r9-audio.sh). Keep the vendor XML separate. Run the following in an empty source directory with Repo and the AOSP host tools available. The wrapper edits only the six framework paths in that checkout, checks all destination preimages before writing and permits exact reruns. Do not run it on a shared development tree.
+
+```sh
+repo init -u https://android.googlesource.com/platform/manifest -b refs/tags/android-14.0.0_r17 --repo-rev=v2.54 --depth=1 --no-clone-bundle --no-use-superproject
+repo sync -c -j3 --no-clone-bundle --no-tags --retry-fetches=3 --no-use-superproject --fail-fast
+bash /path/to/scripts/build-r9-audio.sh "$PWD" /path/to/verified-stage
+```
+
+The wrapper selects aosp_arm64-user and requests services, libaudioflinger and libaudiohal@6.0. Default parallelism is two jobs. R9_STAGE_ONLY=1 tests insertion without compilation. Exit 3 after compilation means the scoped audio dependency still needs work. The probe checks the dependency name only. Recheck the actual translated client digest before any packaging.
+
+### Scope and limitations
 
 - Android handles the knob and slider. A queued, accepted music change carries a one-use token. The [controller](../scripts/framework-guest/volume/R9StockAudio.java) compares the requested tenths to the applied integer, uses 0–120 directly, reads the mode-specific gain and requests zero and Low at initialization. Fixed, full and absolute volume paths cannot request a raise. Mode 2, startup 4 and ambiguous routes are excluded. No stock display, gain picker or saved per-mode level restoration yet.
 - AudioFlinger selects its existing primary. HIDL v6 checks the vendor fingerprint, remote primary, system UID and caller process domain before the [control sequence](../scripts/audio-guest/stock-control.h). The [wire codec](../scripts/audio-guest/stock-hidl.h) uses the stock vendor transactions. UID and domain identify a process, not an individual service.
@@ -99,7 +115,7 @@ python3 -B tests/test-r9-volume-service.py inbox/m6-volume/staged
 | Guide | Evidence carried forward | Still required |
 |---|---|---|
 | §§1–4, 6 platform, GSI, DSU and trial | Direct A trial reached launcher with SELinux enforcing. B firmware spared. ICE in both vendor fstabs, checker compatibility fix and XMOS failed-open guard retained. DSU was an alternative. | Confirm repeat boots, wake, native abort cause, encrypted data persistence, update state and recovery. No tested return to stock with shared data. Earlier Android 10 recovery and Android 12 reference cannot be treated as interchangeable. |
-| §§5, 7, 15–17 audio baseline and Binder | 173 of 174 selected vendor audio paths matched stock. Exception was fiio_system_ctrl.sh. Scoped translated dependency and generated stream tests retained. Primary interface loaded on A. | Android 14 lacks the stock DAC setter in the running framework. Verify owner, encoder, actual mute and levels before enabling. XMOS serial access and relay clicks remain separate investigations. |
+| §§5, 7, 15–17 audio baseline and Binder | 173 of 174 selected vendor audio paths matched stock. Exception was fiio_system_ctrl.sh. Scoped translated dependency and generated stream tests retained. Primary interface loaded on A. | Android 14 lacks the stock DAC setter in the running framework. Verify owner, encoder, actual mute and levels before enabling. XMOS serial access remains open. The owner closed the playback-related relay clicks. |
 | §§8–9 volume and selector | Stock transactions and gain tables reused. PO 3, balanced jack state and type 8. Owner heard silence even with a moving playback counter. | Prove mute through startup, service death and changes including fixed LO 2. Verify low gain and all output combinations, then stock knob display and five gain choices. |
 | §§10–13 rate and routing | 48 kHz app type 69937 observed. Stock high-rate negotiation and clock requests documented. | Fallback policy confirmed above. Distinguish deep buffer 69936, measure final hardware format, channel count and clock including possible four-channel S16 override. Verify full-resolution files, rate and bit-depth indication, USB, Bluetooth and digital paths. |
 | §14 startup and services | [Candidate decisions](android-14-fiio-candidate.md) supersede the early service inventory. 19 rejected triggers intentionally omitted. CD uses r9-cd-events. | Trace startup recipients, ready marker, output logs, factory restrictions and disabled Wi-Fi/Bluetooth helpers. Keep obsolete actions excluded. |
@@ -207,7 +223,11 @@ In the isolated builder check the payload hash and unpack payload.tar in an empt
 | Ethernet | Restore the hardware enable command and Settings page. Verify wired link, DHCP, persistence and Wi-Fi fallback. |
 | Region and time | US English and America/New_York persisted after reboot, automatic time on and automatic zone off. Check region picker, daylight saving and location preferences separately. |
 | Wallpaper | Owner reports being unable to change wallpaper. Reproduce picker launch, image selection, apply, launcher refresh and persistence across reboot. No diagnosis yet. |
-| Other cleanup | Check the unsupported camera and flashlight tile, DAC clicks, native init abort and repeat boots. |
+| KDE Connect | Pair the R9 with the owner's Mac again. Verify discovery, a file transfer and automatic reconnection after reboot. |
+| MacroDroid | Restore the app and available macro backups. Review required permissions with the owner before enabling triggers. Verify expected actions after reboot. |
+| Daydream | Restore the owner-reported short power press that started the screensaver on Android 10 and 12. Stock 12 has FiiOCustomDream.apk and BasicDreams.apk. The fourth build has only BasicDreams.apk. Compare the configured dream, eligibility and config_shortPressOnPowerBehavior against stock. Android 14 r17 PhoneWindowManager defines DREAM_OR_SLEEP as 7. Verify wake and deliberate sleep separately. |
+| Amplifier clicks | Closed by owner. Clicks coincide with audio activity. No mitigation requested. |
+| Other cleanup | Check the unsupported camera and flashlight tile, native init abort and repeat boots. |
 
 Compared Settings, SystemUI and framework-res from R9 Android 10 1.0.6, the 2024-11-05 Android 12 beta and the Android 14 port. Among 267 selected flags, resources and classes, 198 named classes or resources were found in both stock images and absent by name on the port. Both stock builds include GainPreferenceController, ShowSampleRatePreferenceController, SampleRateStatusControler, KnobVolControl, FiioDeskVolumeView and EthernetSettings. Both advertise dual LEDs and the desktop volume display. Presence does not establish behavior. See [the existing framework call inventory](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths) before restoring vendor controls.
 
@@ -247,7 +267,7 @@ A separate integration review is needed. Product has about 31 MiB free, system 1
 [M8](../backlog.md) remains open. This boot is evidence for one A trial, not a release image. Distinguish these layers during rebuild and clean-device acceptance.
 
 - Keep the [XMOS fix](#physical-xmos-failed-open-trial), checker compatibility and audio binding together with the product overlay. Convert the private product insertion into a reproducible signed build step. Exclude development USB trust and logging from release. Verify the complete chain and slot boundaries from fresh inputs.
-- Track [stock Settings and SystemUI control paths](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths), Ethernet enablement and UI, camera and flashlight declarations, RGB Lab startup, hardware volume and routing, DAC clicks, actual playback and reboot persistence. Validate output safety before external playback. Recheck Wi-Fi, Ethernet and telephony after a clean setup.
+- Track [stock Settings and SystemUI control paths](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths), Ethernet enablement and UI, camera and flashlight declarations, RGB Lab startup, hardware volume and routing, actual playback and reboot persistence. Validate output safety before external playback. Recheck Wi-Fi, Ethernet and telephony after a clean setup.
 - Treat Google apps installed by ADB as shared userdata only. Decide installation and redistribution separately. Never bundle credentials or assume an app present after a dirty flash ships in the ZIP.
 - Require device and layout checks, verified update state, independent recovery, preservation of B, rollback rehearsal, enforcing policy, Qualcomm ICE and current security review before packaging. Trial authorization does not extend to a ZIP installation.
 

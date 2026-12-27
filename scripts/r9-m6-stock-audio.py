@@ -1,4 +1,4 @@
-"""Stage R9-only Android 14 r29 source changes and wired policy offline."""
+"""Stage R9-only Android 14 r17 source changes and wired policy offline."""
 import argparse
 import hashlib
 import json
@@ -10,9 +10,9 @@ HERE = Path(__file__).resolve().parent
 PROFILE = runpy.run_path(str(HERE / "r9-m6-audio-profiles.py"))
 VOLUME = runpy.run_path(str(HERE / "r9-m6-volume.py"))
 PINS = {
-    "AudioFlinger.cpp": "3037f97a613d6ce2906f4719e76c37482e8dc9b36c1943b1a3bddf0b5af231a3",
-    "DeviceHalHidl.cpp": "7bffac849c56172b104053953283650fb5cfb1452fca647556c0229beb096830",
-    "AudioService.java": "cc15613584efc9a623575997b573574dcbf9dd1112f0b42aa9c93c9e47971e5e",
+    "AudioFlinger.cpp": "b8b107554ca40e3ab9ebc81de8337b2db65598047dbe0a3f86001057e53576b1",
+    "DeviceHalHidl.cpp": "5bb010aa87d9ddecc9fe7ee01ab2d36c1f35cbc2f912723641e2f3f9fdd4704b",
+    "AudioService.java": "eb6fc1d44f8c0ba445c8e4c6731eac400947dcc853d5d5b0783e28bc6270afbf",
 }
 JAVA = "frameworks/base/services/core/java/com/android/server/audio/"
 HAL = "frameworks/av/media/libaudiohal/impl/"
@@ -98,10 +98,10 @@ def flinger(src):
             != std::string_view::npos) {
         if (ioHandle != AUDIO_IO_HANDLE_NONE || IPCThreadState::self()->getCallingUid() != 1000
                 || keyValuePairs != filteredKeyValuePairs) return PERMISSION_DENIED;
-        audio_utils::lock_guard _l(mutex());
-        audio_utils::lock_guard lock(hardwareMutex());
+        Mutex::Autolock _l(mLock);
+        AutoMutex lock(mHardwareLock);
         if (mPrimaryHardwareDev == nullptr) return NO_INIT;
-        return mPrimaryHardwareDev.load()->hwDevice()->setParameters(keyValuePairs);
+        return mPrimaryHardwareDev->hwDevice()->setParameters(keyValuePairs);
     }""")
 
 

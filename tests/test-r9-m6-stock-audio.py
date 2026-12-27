@@ -47,6 +47,31 @@ STUBS = {
 def verify(trial, source, work):
     stage = work / "stage"
     M["stage"](trial, source, stage)
+    # Exercise the Linux source preparation step without a platform checkout.
+    tree = work / "tree"
+    for name in ("build/envsetup.sh", "build/soong/soong_ui.bash", "build/make/core/build_id.mk"):
+        dest = tree / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text("BUILD_ID=UQ1A.231205.015\n")
+    for item in (stage / "frameworks").rglob("*"):
+        if item.is_file():
+            target = tree / item.relative_to(stage)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if item.name in M["PINS"]:
+                target.write_bytes((source / item.name).read_bytes())
+    command = ["bash", ROOT / "scripts/build-r9-audio.sh", tree, stage]
+    env = dict(os.environ, R9_STAGE_ONLY="1")
+    last = tree / M["HAL"] / "stock-hidl.h"
+    last.write_text("local change")
+    failed = subprocess.run(command, env=env, capture_output=True)
+    assert failed.returncode and b"local edits" in failed.stderr
+    assert (tree / M["AF"] / "AudioFlinger.cpp").read_bytes() == (source / "AudioFlinger.cpp").read_bytes()
+    last.unlink()
+    for _ in range(2):
+        subprocess.run(command, env=env, check=True)
+    for item in (stage / "frameworks").rglob("*"):
+        if item.is_file():
+            assert (tree / item.relative_to(stage)).read_bytes() == item.read_bytes()
     files = P["load"](trial / "vendor.img")
     before = ET.fromstring(files[P["FALLBACK"]])
     after = ET.parse(stage / P["FALLBACK"][1:]).getroot()
@@ -82,7 +107,9 @@ def verify(trial, source, work):
     assert "int maxMusicVolume = 120;" in svc and "int defaultMusicVolume = 0;" in svc
     assert "isFixedVolumeDevice(device) || isFullVolumeDevice(device)" in svc
     af = (stage / M["AF"] / "AudioFlinger.cpp").read_text()
-    assert "mPrimaryHardwareDev.load()->hwDevice()->setParameters(keyValuePairs)" in af
+    assert "Mutex::Autolock _l(mLock);" in af and "AutoMutex lock(mHardwareLock);" in af
+    assert "mPrimaryHardwareDev.load()" not in af
+    assert "mPrimaryHardwareDev->hwDevice()->setParameters(keyValuePairs)" in af
     hal = (stage / M["HAL"] / "DeviceHalHidl.cpp").read_text()
     assert "u:r:system_server:s0" in hal and "getCallingUid() != 1000" in hal
     assert "r9::apply(command" in hal and "openPrimaryDevice(" not in hal
