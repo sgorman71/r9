@@ -1,8 +1,40 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical kernel logging trial
+
+**Parked at green START. Fastboot reports A current, successful and bootable with five retries, B successful and bootable with seven.** Android 14 reached the launcher and reported boot completion, then restarted. Keep START untouched. A successful slot flag does not establish stability.
+
+The approved test wrote only system_a and vbmeta_system_a and issued one normal reboot after fastbootd. The owner observed automatic restarts and returned to the bootloader. No wipe, slot switch, policy, ICE, kernel or B firmware change. Bootloader preflight showed A six retries and B successful with seven. A fastbootd lacked snapshot status. Its available flags and the four A logical capacities and child size matched before and after each write. Both writes returned OKAY. No partition readback was available.
+
+### Private diagnostic image
+
+The starting filesystem was the [ICE checker build](#signed-ice-checker-candidate). Replaced the first 20 comment bytes of /system/build.prop at raw offset 400637952 with `ro.logd.kernel=true` and LF. The rest of the comment still begins with #. Every other raw byte matched. Linux e2fsck 1.47.2 passed all five read-only phases, debugfs confirmed the logging override and ro.debuggable=0, and the guest and Mac raw hashes matched.
+
+The fixed-size AVB command rejected the available headroom. The repository's existing footer recipe without an explicit partition size produced the exact required size. The signed filesystem prefix matched the raw input. Both AVB levels verified against the development identities and reference payloads. Repeat child signing matched, only the system descriptor changed, and verification rejected the old child with the new system and a damaged child signature. As before, the offline recovery reference was Android 12. Keep the private ADB-authorized artifacts and logs under ignored inbox/m6-klog, outside releases.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| system.raw | 1241513984 | `db484a75152bb37fc89a75adf1dca8d4c1383e448adf2ff7ea5b26b31741f831` |
+| system.img | 1251303424 | `49fb76c55ef4173c6e4b4c7eea80bf831386b20610d854710f940f020d2965ab` |
+| vbmeta_system.img | 4096 | `6e32f95dacb5e9a8e9595e7c5ffa3ea727fa88d82f8276e39090280513a1d7ad` |
+
+### Physical observations and limits
+
+The first USB stream ended at 24.340 s. ADB reconnected during automatic startup and a later buffer dump reached 28.700 s. The A sessions reported the expected combined digest `e532fc95462c582dd1924394fc03fab654f5648c1c78d19db41b48fdba26cb95`, Android 14, Enforcing, file encryption, logging enabled and debuggable zero. At 27.89 s the later session reported sys.boot_completed=1, boot animation stopped and audioserver running. The owner saw the launcher twice and reported further rebooting. No playback or sustained uptime validated.
+
+| Kernel time (s) | Later capture |
+|---|---|
+| 25.717 | Bluetooth version work finished and XMOS version work started |
+| 25.724 | XMOS open on ttyHS2 returned −13 |
+| 26.330 | Driver requested a 3500 ms connection notification |
+| 26.496 | XMOS power-on routine returned |
+| 27.500–28.700 | Seven version retries at roughly 200 ms intervals |
+
+Power sequencing accounted for 772 ms after the failed open. Adding the modeled 3.20 s to power-on return predicts the shutdown decision near 29.696 s, 35–53 ms after the earlier captures ended on other starts. This is consistent with the timeout hypothesis. The last three retries, actual player mode, close, panic and reset trigger remain unobserved. Prioritize offline review of failed-open handling before any further hardware trial. Preserve enforcing policy and the original signed pair. Remove diagnostic logging for release.
+
 ## Retained log retrieval and reboot timing
 
-**Green START, A active and bootable with six retries, success flag clear. B remains successful and bootable with seven retries.** Leave START untouched. Recheck live flags before future work. The owner approved one A reactivation and retrieval start. No flash, erase, B firmware write, encryption change or SELinux change occurred during retrieval.
+Before the kernel logging trial A had six retries and its success flag was clear. The owner approved one A reactivation and retrieval start. No flash, erase, B firmware write, encryption change or SELinux change occurred during retrieval.
 
 Authenticated USB confirmed the expected Android 14 A digest and Enforcing. The Mac retrieved all four recorder files from `/data/local/tmp/r9-startup`. The 925,696-byte startup log matched the device SHA-256. Directory inode and link counts matched the second start below. The USB reboot-to-bootloader command timed out on the host, but Fastboot returned without manual intervention. The owner confirmed green START.
 
@@ -20,7 +52,7 @@ Each capture shows an enforcing denial of kernel worker read/write access to the
 
 ## Offline kernel logging and XMOS checks
 
-No additional R9 start or USB operation. Slot state above remains the last observation. The physical reset cause is still open.
+No additional R9 start or USB operation. The following checks preceded the physical logging trial. The physical reset cause is still open.
 
 ### Kernel logging
 
