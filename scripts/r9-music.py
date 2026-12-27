@@ -138,6 +138,12 @@ def audit(inventory, m4):
     data = package(inventory)
     platform = providers(m4)
     with zipfile.ZipFile(io.BytesIO(data)) as archive, tempfile.TemporaryDirectory() as tmp:
+        # Structural preflight for the pinned stock APK, not a signer check.
+        # A declared v2 signature needs a signing block before the ZIP directory.
+        sf = archive.read('META-INF/CERT.SF').splitlines()
+        directory = archive.start_dir
+        declares_v2 = b'X-Android-APK-Signed: 2' in sf
+        footer = directory >= 24 and data[directory-16:directory] == b'APK Sig Block 42'
         tags = list(elements(archive.read('AndroidManifest.xml')))
         manifest = next(a for tag, a in tags if tag == 'manifest')
         sdk = next(a for tag, a in tags if tag == 'uses-sdk')
@@ -145,6 +151,8 @@ def audit(inventory, m4):
                      and a.get('required', True)]
         scratch = Path(tmp) / 'library'
         return dict(sha256=hashlib.sha256(data).hexdigest(), manifest=manifest, sdk=sdk,
+                    signing=dict(declares_v2=declares_v2, block_footer=footer,
+                                 missing_declared_block=declares_v2 and not footer),
                     required_libraries=libraries,
                     media_audio=any(t == 'uses-permission' and a['name'] == 'android.permission.READ_MEDIA_AUDIO'
                                     for t, a in tags),

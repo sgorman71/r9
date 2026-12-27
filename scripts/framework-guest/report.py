@@ -42,6 +42,78 @@ def canvas_observations(text, servers):
                 display_boot_finished=bool(re.search(r"I/R9Display\s*\(\s*\d+\): bootFinished\b", text)))
 
 
+def match_pcm(message, *, music=False):
+    """Decode a complete 32-frame tap excerpt, including packed signed PCM24."""
+    # Kernel console lines can follow a complete logcat record without a newline.
+    message = re.split(r"\[\s*\d+\.\d+\] ", message, maxsplit=1)[0]
+    sample = re.fullmatch(r"accepted=(\d+) bits=(16|24) pcm=([0-9a-f]{256,384})", message)
+    if not sample:
+        return None
+    width = int(sample[2]) // 8
+    if (int(sample[1]) < 64*width or int(sample[1]) % (2*width)
+            or len(sample[3]) != 128*width):
+        return None
+    raw = bytes.fromhex(sample[3])
+    values = [int.from_bytes(raw[i:i+width], "big", signed=True) for i in range(0, len(raw), width)]
+    # One positive gain and phase for both channels. The reference client and
+    # the WAV have different sequences, even after arbitrary frame rotation.
+    left, right, offset = (9, 5, 3) if music else (13, 7, 5)
+    for phase in range(32):
+        pattern = [v * (1024 if width == 2 else 262144) for i in range(phase, phase + 32)
+                   for v in ((left*i) % 32 - 16, (right*i + offset) % 32 - 16)]
+        gain = sum(a*b for a, b in zip(values, pattern)) / sum(b*b for b in pattern)
+        if gain >= 0.001 and all(abs(a - b*gain) <= 2 for a, b in zip(values, pattern)):
+            return dict(phase=phase, gain=round(gain, 6), bits=8*width,
+                        exact=values == pattern, accepted_bytes=int(sample[1]))
+    return None
+
+
+def music_evidence(text):
+    """Keep WAV, volume and control observations separate from package launch."""
+    excerpts = []
+    tap = source = requested = level = readback = None
+    for tag, pid, message in re.findall(r"[IDWE]/(R9Music|R9Tap)\s*\(\s*(\d+)\): ([^\n]+)", text):
+        if tag == "R9Music":
+            if message.startswith("volume-request="):
+                requested = re.match(r"volume-request=(5|10)\b", message)
+                level = readback = None
+            elif message.startswith("volume-key-"):
+                level = readback = None
+            elif message.startswith("readback="):
+                value = re.match(r"readback=(\d+)\b", message)
+                readback = int(value[1]) if value else None
+            elif message.startswith("volume-rc="):
+                if requested and re.match(r"volume-rc=0\b", message):
+                    level = int(requested[1])
+                requested = None
+            elif message.startswith("view="):
+                source = "wav"
+            elif message.startswith("reference"):
+                source = "reference"
+            elif message.startswith(("launch", "done=stop")):
+                source = None
+            continue
+        if message.startswith("software primary opened"):
+            tap = pid
+        if pid != tap or source is None:
+            continue
+        match = match_pcm(message, music=source == "wav")
+        if match:
+            excerpts.append(dict(source=source, volume_request=level, readback=readback, **match))
+    return dict(samples=excerpts,
+                install_results=re.findall(r"R9MUSIC install-rc=(\d+)", text),
+                install_failures=re.findall(r"Failure \[(INSTALL_[A-Z_]+):", text),
+                missing_v2="signed using APK Signature Scheme v2, but no such signature was found" in text,
+                gatekeeper_setup_crash=bool(re.search(
+                    r"NullPointerException:.*IGateKeeperService.reportDeviceSetupComplete.*null object", text)),
+                create_track_timeout="TimeCheck timeout for IAudioFlinger::createTrack" in text,
+                readbacks=[int(i) for i in re.findall(r"R9MUSIC readback=(\d+)", text)],
+                app_domains=sorted(set(re.findall(
+                    r"(u:r:\w+:s0(?::[c\d,]+)?)\s+u0_a\d+\s+\d+[^\n]*\scom\.fiio\.music\b", text))),
+                process_starts=re.findall(r"Start proc (\d+):com\.fiio\.music/", text),
+                crashes=re.findall(r"Process: com\.fiio\.music, PID: (\d+)", text))
+
+
 def pcm_evidence(text):
     """Compare one complete period in both channels. Never infer PCM from open/write alone."""
     # The console and logcat are buffered independently. Bracket HAL records
@@ -68,27 +140,9 @@ def pcm_evidence(text):
             tap = pid
         if tap != pid or client is None:
             continue
-        # Kernel console lines can follow a complete logcat record without a newline.
-        message = re.split(r"\[\s*\d+\.\d+\] ", message, maxsplit=1)[0]
-        sample = re.fullmatch(r"accepted=(\d+) bits=(16|24) pcm=([0-9a-f]{256,384})", message)
-        if not sample:
-            continue
-        width = int(sample[2]) // 8
-        if (int(sample[1]) < 64*width or int(sample[1]) % (2*width)
-                or len(sample[3]) != 128*width):
-            continue
-        raw = bytes.fromhex(sample[3])
-        values = [int.from_bytes(raw[i:i+width], "big", signed=True) for i in range(0, len(raw), width)]
-        # Allow any whole-frame phase and a single positive gain for both channels.
-        # Bound quantization noise to two output units per channel sample.
-        for phase in range(32):
-            pattern = [v * (1024 if width == 2 else 262144) for i in range(phase, phase + 32)
-                       for v in ((13*i) % 32 - 16, (7*i + 5) % 32 - 16)]
-            gain = sum(a*b for a, b in zip(values, pattern)) / sum(b*b for b in pattern)
-            if gain >= 0.001 and all(abs(a - b*gain) <= 2 for a, b in zip(values, pattern)):
-                pending.append(dict(pid=pid, client=client, phase=phase, gain=round(gain, 6),
-                                     bits=8*width, exact=values == pattern, accepted_bytes=int(sample[1])))
-                break
+        match = match_pcm(message)
+        if match:
+            pending.append(dict(pid=pid, client=client, **match))
     return evidence
 
 
@@ -185,7 +239,7 @@ def permission_workers(text, attached):
 
 def summarize(raw):
     text = raw.decode(errors="replace")
-    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|pcm|virtual)$", text, re.M)
+    profile = re.findall(r"^R9LAB profile=(ab|single|headless|memfd|netfilter|audio|virt|framework|direct|nodisplay|composition|music|pcm|virtual)$", text, re.M)
     if len(profile) != 1 or "R9 LAB enforcing=1" not in text:
         raise ValueError("Missing unique guest profile or SELinux enforcement marker")
     if "permissive=1" in text or "Kernel panic" in text:
@@ -345,17 +399,18 @@ def summarize(raw):
         "boot_completed": ("sys.boot_completed", "1") in properties,
     }
     samples = []
-    if profile[0] == "pcm":
+    if profile[0] in ("pcm", "music"):
         samples = pcm_evidence(text)
         checks["software_primary_open"] = (
             ("ro.hardware.audio.primary", "sdm660") in properties and primary_open(text)
             and bool(re.search(r"I/R9Tap\s*\(\s*\d+\): software primary opened", text)))
-        checks["pcm_delivery"] = checks["software_primary_open"] and bool(samples)
+        checks["pcm_delivery"] = checks["software_primary_open"] and bool(samples)  # Reference client only
         checks["pcm_queue_error"] = ("call prepareForWriting twice" in text or
                                      "prepareForWriting: Status(EX_TRANSACTION_FAILED)" in text or
                                      bool(re.search(r"avc:.*denied.*audioserver:s0.*r9_lab_audio_tmpfs", text)))
         checks["pcm_client_closed"] = bool(re.search(r"R9PCM closed written=48000 read=[1-9]\d*", text))
     return dict(profile=profile[0], pcm_samples=samples, log_sha256=hashlib.sha256(raw).hexdigest(),
+                music=music_evidence(text) if profile[0] == "music" else None,
                 observed=checks, last_properties=dict(properties), starts=starts, failures=failures,
                 system_server_forks=forked, system_server_entries=entered,
                 system_server_terminations=terminated,

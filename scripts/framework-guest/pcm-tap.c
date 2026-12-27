@@ -22,17 +22,27 @@ _Static_assert(sizeof(void *)==4,"ARM32 only");
 static Start *original_start;
 static Write *original_write;
 static unsigned reports[2],seen[2];
+#ifdef R9_MUSIC
+// Sample one write per half-second of audio across the volume transitions.
+static unsigned blocks[2];
+#define LIMIT 640
+#else
+#define LIMIT 8
+#endif
 static int capture(Output *out,const short *pcm,unsigned bytes,unsigned packed) {
     int n=original_write(out,pcm,bytes);
     unsigned width=packed ? 3 : 2;
     if(!__atomic_exchange_n(&seen[packed],1,__ATOMIC_RELAXED))
         LOG("first bits=%u requested=%u returned=%d",8*width,bytes,n);
     if(n<(int)(64*width) || (unsigned)n>bytes ||
-       __atomic_load_n(&reports[packed],__ATOMIC_RELAXED)>=8) return n;
+       __atomic_load_n(&reports[packed],__ATOMIC_RELAXED)>=LIMIT) return n;
     const unsigned char *raw=(const unsigned char *)pcm;
     for(int i=0;i<n;i++) {
         if(!raw[i]) continue;
-        if(__atomic_fetch_add(&reports[packed],1,__ATOMIC_RELAXED)>=8) break;
+#ifdef R9_MUSIC
+        if(__atomic_fetch_add(&blocks[packed],1,__ATOMIC_RELAXED)%50) break;
+#endif
+        if(__atomic_fetch_add(&reports[packed],1,__ATOMIC_RELAXED)>=LIMIT) break;
         const char hex[]="0123456789abcdef";
         char sample[385];
         // Emit each signed sample most significant byte first.

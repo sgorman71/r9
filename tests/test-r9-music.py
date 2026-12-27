@@ -55,6 +55,8 @@ class Music(unittest.TestCase):
         report = music['audit'](inventory, m4)
         self.assertEqual(report['sha256'], '2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4')
         self.assertEqual(report['manifest']['package'], 'com.fiio.music')
+        self.assertEqual(report['signing'], dict(declares_v2=True, block_footer=False,
+                                                 missing_declared_block=True))
         self.assertNotIn('sharedUserId', report['manifest'])
         self.assertEqual(report['sdk'], {'minSdkVersion': 21, 'targetSdkVersion': 33})
         self.assertTrue(report['media_audio'])

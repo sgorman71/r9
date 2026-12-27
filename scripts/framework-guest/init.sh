@@ -73,7 +73,14 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                             echo 'R9LAB disposable persistent block ready'
                             if [ -f /new/debug_ramdisk/pcm-tap.so ]; then
                                 mount -o bind /new/debug_ramdisk/pcm-tap.so /new/vendor/lib/hw/audio.primary.sdm660.so
-                                echo 'R9LAB profile=pcm'
+                                if [ -f /new/debug_ramdisk/hw/music.sh ]; then
+                                    # No physical wake source exists on this virtual machine.
+                                    mount -o bind /sys/power/state /sys/power/state
+                                    mount -o remount,bind,ro /sys/power/state
+                                    echo 'R9LAB profile=music'
+                                else
+                                    echo 'R9LAB profile=pcm'
+                                fi
                             else
                                 echo 'R9LAB profile=virtual'
                             fi

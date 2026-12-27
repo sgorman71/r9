@@ -1,6 +1,6 @@
 # FiiO R9 Android 14 development plan
 
-**M5.2 is in progress.** [AudioFlinger playback](android-14-audio.md) reached the guest software sink. M5.1 service verification remains open. The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Physical testing is on hold.
+**M5.2 is in progress.** [AudioFlinger playback](android-14-audio.md) reached the guest software sink. [FiiO Music installation](android-14-music.md#m52-app-trial) is blocked by the stock package signature. Speaker volume stayed at index 5. M5.1 service verification remains open. The [software Canvas guest](android-14-display.md#graphics-results) reached phase 1000 and unlocked user 0 with VNDK 31. Settings and System UI posted frames. The guest suspended before a focused home screen was verified. M4 remains an offline image. Physical testing is on hold.
 
 [Research and test results](../Android%2014%20port/README.md) · [Guest code](../scripts/audio-guest/) · [Project backlog](../backlog.md) · [Recovery limits](recovery.md)
 

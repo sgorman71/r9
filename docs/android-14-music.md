@@ -1,8 +1,8 @@
 # M5.1 · FiiO Music and ROM property decisions
 
-**Keep M5.1 open.** Stock FiiO Music is a candidate for a private, unprivileged package trial. The native dependency check found no missing direct imports. The integrated M4 image lacks both the package and the stock USB event path identified below. Copying the guest property overlay would also make an app-facing property unreadable to the ordinary target-33 app domain.
+**The [M5.2 app trial](#m52-app-trial) found a package signing blocker.** The native dependency check found no missing direct imports. The integrated M4 image lacks both the package and the stock USB event path identified below. Copying the guest property overlay would also make an app-facing property unreadable to the ordinary target-33 app domain.
 
-This was an offline investigation using the [pinned inputs](../scripts/r9-inputs.json), the [resolved stage](android-14-resolution.md), M4 and archived M5 evidence. No APK was executed, installed, re-signed or published. The ROM, VNDK 31 and guest policy are unchanged.
+The initial M5.1 audit was an offline investigation using the [pinned inputs](../scripts/r9-inputs.json), the [resolved stage](android-14-resolution.md), M4 and archived M5 evidence. The initial audit did not install or execute the APK. The ROM, VNDK 31 and guest policy are unchanged.
 
 ## Package findings
 
@@ -60,4 +60,46 @@ python3 -B tests/test-r9-music.py inbox/run1 inbox/m4 inbox/final-a inbox/lab/to
 python3 -B scripts/r9-service-consumers.py inbox/run1 inbox/m4 --properties inbox/final-a >inbox/music-properties.json
 ```
 
-Stop before another cold boot of unchanged M4. It contains no Music package. The [candidate handoff](android-14-fiio-candidate.md#m52-handoff) has staged the unmodified APK privately. For the next justified integrated run, record package acceptance, assigned domain, startup, media permission and read failures, and request playback of a known local test signal through the M5.2 software path. Capture a specific denial or successful stream before considering a policy change. Neither hardware output nor USB device operation is authorized.
+## M5.2 app trial
+
+**Installation blocked before launch.** Android 14 Package Manager rejected the unmodified FiiO Music 3.2.3 APK with `INSTALL_PARSE_FAILED_NO_CERTIFICATES`. Its `META-INF/CERT.SF` declares `X-Android-APK-Signed: 2`, but the APK signing block footer is absent before the ZIP central directory. The stock system image, private staging file and guest copy contained identical bytes. All ZIP entries passed their CRC checks. The [offline audit](../scripts/r9-music.py) now flags the missing block. This structural check cannot verify a signer.
+
+The guest never assigned a FiiO Music app domain or started the player. Media permission, media access, app playback, app volume and CD event delivery remain unverified. The next app trial requires an intact vendor-signed standalone APK compatible with the R9. Keep signature verification enabled. Record its origin, version, signer and hash before updating the guest input pin and size. There is no value in another cold boot with the current package.
+
+### Independent volume result
+
+The [native reference client](android-14-audio.md) used the speaker route and the guest software sink. Android accepted the volume commands. The readback and measured amplitude did not change.
+
+| STREAM_MUSIC request | Readback | Measured linear gain |
+|---|---|---|
+| 5 | 5 of 15 | 0.023646 |
+| 10 | 5 of 15 | 0.023646 |
+
+The paired reference test observed the same gain before and after unlock. A later run also reported 5 after a volume-up key and a relative increase. AudioService reported an unmuted speaker at index 5. Investigate the framework volume request and policy handling before attributing the failure to the adapter. No physical volume or DAC was exercised.
+
+### Guest limitations
+
+- The first installer command supplied an extra dash that Android rejected. The corrected guest waits for unlock and uses a private local installer file. The alternative stdin command supplies the size alone.
+- During installation the first system server crashed in LockSettingsService when `IGateKeeperService.reportDeviceSetupComplete()` was called on a null interface. A running gatekeeperd process did not establish service availability. The guest started a second system server, reached phase 1000 again and returned the certificate error on retry.
+- One reference attempt hit an AudioFlinger createTrack timeout and audioserver restarted. Later attempts delivered the reference pattern. Treat both service failures as stability issues.
+- The final capture used SELinux enforcement and VNDK 31. The virtual machine exposed its power state file read-only to prevent kernel suspend without a wake source. This caused expected init ownership and mode errors for that file. All four M4 hashes and the zero backing file were unchanged after stopping QEMU. The private serial log SHA-256 is `b6c2bdd235c435f0d4f4c649efb4194911eed9b89d0e6917da8e2e4f8f4cd8db`.
+
+### Replay and evidence
+
+The following command reproduces the negative trial with the [M4 controls](android-14-m1-mac.md). The profile uses the virtual display, software rendering, software KeyMint, scoped audio adapter and a private 264 MiB guest disk. It allows up to 8,100 seconds. Keep the disk, APK, logs and reports private.
+
+```bash
+out=inbox/music/replay
+bash scripts/framework-guest/run.sh inbox/m4 inbox/lab/tools "$out" music \
+    inbox/m4-controls/android inbox/m52-music/FiiOMusic.apk
+python3 -B tests/test-r9-startup.py "$out/log"
+```
+
+The [guest script](../scripts/framework-guest/music.sh) checks the package path before automatic launch, requests only READ_MEDIA_AUDIO and attempts a MediaStore WAV with distinct stereo counters. A direct file URI is a diagnostic fallback. The fixed serial menu is available at `R9MUSIC menu` while QEMU is running. For example, from another terminal in the same workspace use
+
+```bash
+printf 'package\n' >inbox/music/replay/controls
+printf 'reference\n' >inbox/music/replay/controls
+```
+
+Wait for each completion marker. Inspect `music.install_failures`, `music.process_starts`, `music.app_domains`, `music.readbacks` and `music.samples` in report.json. A reference sample or a successful startup test does not establish app playback. Require an active FiiO process and its playback session, the WAV pattern at the sink and distinct verified volumes with corresponding gain changes.

@@ -53,4 +53,4 @@ When a full candidate is justified and sufficient space is available, use the or
 
 ## M5.2 handoff
 
-The private input is `inbox/m52-music/FiiOMusic.apk`, version 3.2.3, package com.fiio.music, SHA-256 `2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4`. The APK was verified and staged only. Do not publish or re-sign it. During the next justified isolated framework run, verify ordinary package installation, assigned domain, startup, media access and playback of a known local signal through the software path. Record a consumer-side result before claiming CD delivery. Keep physical testing on hold.
+The private input is `inbox/m52-music/FiiOMusic.apk`, version 3.2.3, package com.fiio.music, SHA-256 `2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4`. The staging check verified the file hash. The [M5.2 trial](android-14-music.md#m52-app-trial) found that ordinary installation fails because the declared v2 signing block is missing. Do not publish or re-sign it. Keep physical testing on hold.

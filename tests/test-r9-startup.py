@@ -395,7 +395,7 @@ F/DEBUG   ( 9711): Abort message: 'Cannot start stack'
                 continue
             with self.subTest(path=path):
                 result = summarize(path.read_bytes())
-                self.assertEqual(result["profile"], "virtual")
+                self.assertIn(result["profile"], ("virtual", "music"))
                 self.assertIn(b"service r9keymint /system/lib64/hw/r9keymint", disk["/keymint.rc"])
                 self.assertIn(b"libkeymint.so", disk["/hw/r9keymint"])
                 self.assertNotIn(b"android.hardware.keymaster", disk["/device.xml"])
@@ -527,6 +527,32 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                     sample.replace("818): stop", "819): stop"), header + stop):
             self.assertFalse(evidence(bad))
 
+    def test_music_separates_reference_and_volume(self):
+        observe = runpy.run_path(str(guest / "report.py"))["music_evidence"]
+        def packet(scale):
+            raw = "".join(f"{(v*scale)&65535:04x}" for i in range(32)
+                          for v in ((9*i)%32-16, (5*i+3)%32-16))
+            return "I/R9Tap ( 422): accepted=1920 bits=16 pcm=" + raw + "\n"
+        start = ("I/R9Tap ( 422): software primary opened\n"
+                 "I/R9Music ( 10): volume-request=5\nI/R9Music ( 10): volume-rc=0\n"
+                 "I/R9Music ( 10): view=content://media/external_primary/audio/media/1\n")
+        high = "I/R9Music ( 10): volume-request=10\nI/R9Music ( 10): volume-rc=0\n"
+        result = observe(start + packet(64) + high + packet(128))
+        self.assertEqual([(x["volume_request"], x["gain"]) for x in result["samples"]],
+                         [(5, 0.0625), (10, 0.125)])
+        unchanged = observe(start + high + "I/R9Music ( 10): readback=5\n" + packet(64))
+        self.assertEqual(unchanged["samples"][0]["readback"], 5)
+        self.assertEqual(unchanged["samples"][0]["volume_request"], 10)
+        rejected = observe("Failure [INSTALL_PARSE_FAILED_NO_CERTIFICATES: signed using APK Signature Scheme v2, "
+                           "but no such signature was found.]\nR9MUSIC install-rc=1\n")
+        self.assertTrue(rejected["missing_v2"])
+        self.assertFalse(rejected["process_starts"])
+        self.assertFalse(rejected["samples"])
+        self.assertFalse(observe(start + "I/R9Music ( 10): reference\n" + packet(64))["samples"])
+        self.assertFalse(observe(start + packet(128).replace("422", "999"))["samples"])
+        failed = observe(start + high.replace("rc=0", "rc=1") + packet(64))
+        self.assertIsNone(failed["samples"][0]["volume_request"])
+
     def test_guest_inventory(self):
         # Host-only fixtures. No device paths or property service are accessed.
         with tempfile.TemporaryDirectory() as folder:
@@ -560,7 +586,14 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             profile = summarize(path.read_bytes())["profile"]
             disk = files(path)
             self.assertIn(b"setprop dalvik.vm.usejit false", disk["/init.rc"])
-            if profile == "pcm":
+            if profile == "music":
+                self.assertEqual(hashlib.sha256(disk["/hw/FiiOMusic.apk"]).hexdigest(),
+                                 "2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4")
+                self.assertEqual(disk["/hw/music.sh"], (guest / "music.sh").read_bytes())
+                self.assertEqual(disk["/hw/r9.wav"][:4], b"RIFF")
+                self.assertIn(b"start r9music", disk["/init.environ.rc"])
+                self.assertNotIn(b"start r9pcm", disk["/init.environ.rc"])
+            if profile in ("pcm", "music"):
                 self.assertIn(b"ro.hardware.audio.primary=sdm660", disk["/build.prop"])
                 self.assertIn(b"audio.primary.default.so", disk["/pcm-tap.so"])
                 self.assertIn(b"AudioStreamTrack R9Tap", disk["/init.environ.rc"])
@@ -578,7 +611,7 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             self.assertNotIn(b"usb.config", disk["/numservice.sh"])
             self.assertEqual("/display" in disk, profile == "nodisplay")
             self.assertEqual("/composition" in disk, profile == "composition")
-            self.assertEqual("/virtual" in disk, profile in ("virtual", "pcm"))
+            self.assertEqual("/virtual" in disk, profile in ("virtual", "pcm", "music"))
             if profile == "virtual":
                 self.assertIn(b"R9_DISPLAY_PROBE", disk["/surfaceflinger.rc"])
                 self.assertIn(b"android.gui.IDisplayEventConnection", disk["/virtual"])

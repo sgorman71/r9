@@ -63,4 +63,4 @@ The [report](../scripts/framework-guest/report.py) checks the negotiated format,
 
 ## Next decision
 
-Use the staged FiiO Music package for the next isolated trial. Check app startup, media access and playback through the observed speaker route. Compare two controlled volume settings and check asynchronous callbacks only on streams that support them. Keep physical testing on hold.
+The [FiiO Music trial](android-14-music.md#m52-app-trial) found an installation blocker and a separate volume issue. Obtain an intact signed package before another app trial. Trace why Android reports speaker index 5 after a request for 10. Keep physical testing on hold.

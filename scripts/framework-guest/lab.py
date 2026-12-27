@@ -11,9 +11,11 @@ import subprocess
 
 P = runpy.run_path(str(Path(__file__).resolve().parents[1] / "r9-partitions.py"))
 parts, tools = map(Path, sys.argv[1:3])
-pcm = sys.argv[3] == "pcm"
+music = sys.argv[3] == "music"
+libc_path = Path(sys.argv[4]) / "apex/com.android.runtime/lib64/bionic/libc.so" if music else Path(sys.argv[4])
+pcm = music or sys.argv[3] == "pcm"
 virtual = pcm or sys.argv[3] == "virtual"
-canvas_probe = virtual and sys.argv[5:] == ["--canvas-probe"]
+canvas_probe = music or virtual and sys.argv[5:] == ["--canvas-probe"]
 keymint_probe = canvas_probe or (virtual and sys.argv[5:] == ["--keymint-probe"])
 permission_probe = keymint_probe or (virtual and sys.argv[5:] == ["--permission-probe"])
 composition = virtual or sys.argv[3] == "composition"
@@ -133,7 +135,22 @@ if pcm:
         raise ValueError("Cannot attach playback log filters")
     actions = actions.replace(" R9Display WindowManager",
                               " AAudio AudioTrack AudioStreamTrack R9Tap R9Display WindowManager")
-    actions += """
+    if music:
+        actions = actions.replace(" AAudio AudioTrack", " R9Music MediaProvider MediaPlayerService AudioService AAudio AudioTrack")
+        actions += """
+on property:sys.boot_completed=1
+    start r9music
+
+service r9music /system/bin/sh /system/lib64/hw/music.sh
+    user shell
+    group shell log readproc audio sdcard_rw
+    seclabel u:r:shell:s0
+    console console
+    disabled
+    oneshot
+"""
+    else:
+        actions += """
 on property:init.svc.audioserver=running
     start r9pcm
 
@@ -247,6 +264,7 @@ def pcm_control(add):
         cc = [tools / "usr/bin/clang-19", "-Wall", "-Wextra", "-Werror", "-O2",
               "-ffreestanding", "-nostdlib", "-fuse-ld=lld-19"]
         subprocess.run([*cc, "--target=armv7a-linux-android31", "-shared", "-fPIC", "-Wl,-z,defs",
+                        *(["-DR9_MUSIC"] if music else []),
                         Path(__file__).with_name("pcm-tap.c"), pinned("system/lib/liblog.so"),
                         pinned("apex/com.android.runtime/lib/bionic/libdl.so"), "-o", root / "tap"], check=True)
         add("/pcm-tap.so", meta, (root / "tap").read_bytes())
@@ -255,6 +273,25 @@ def pcm_control(add):
                         Path(__file__).with_name("pcm-client.c"), lib,
                         pinned("apex/com.android.runtime/lib64/bionic/libc.so"), "-o", root / "client"], check=True)
         add("/hw/r9pcm", source("system", "/system/bin/toybox")[0], (root / "client").read_bytes())
+
+
+def music_files(add):
+    import io
+    import wave
+    apk = Path(sys.argv[5]).read_bytes()
+    if hashlib.sha256(apk).hexdigest() != "2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4":
+        raise ValueError("Unexpected FiiO Music package")
+    meta = (0o100644, 0, 0, {"selinux": b"u:object_r:system_file:s0\0"})
+    add("/hw/FiiOMusic.apk", meta, apk)
+    add("/hw/music.sh", meta, Path(__file__).with_name("music.sh").read_bytes())
+    # Independent left/right counters, distinct from the native control.
+    period = b"".join(struct.pack("<hh", (i*9 % 32 - 16)*1024, ((i*5+3) % 32 - 16)*1024)
+                      for i in range(32))
+    data = io.BytesIO()
+    with wave.open(data, "wb") as wav:
+        wav.setparams((2, 2, 48000, 0, "NONE", ""))
+        wav.writeframes(period * (48000*120//32))
+    add("/hw/r9.wav", meta, data.getvalue())
 
 
 def fiio(add):
@@ -294,7 +331,7 @@ def software_keymint(add):
                         "-std=c++17", "-fno-exceptions", "-fno-rtti", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-ffreestanding", "-nostdlib", "-fuse-ld=lld-19", "-fPIE", "-pie",
                         "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
-                        Path(__file__).with_name("keymint.cpp"), *libs, Path(sys.argv[4]), "-o", binary], check=True)
+                        Path(__file__).with_name("keymint.cpp"), *libs, libc_path, "-o", binary], check=True)
         add("/hw/r9keymint", (0o100755, 0, 0, {"selinux": b"u:object_r:hal_keymint_default_exec:s0\0"}),
             binary.read_bytes())
     meta, _ = source("vendor", "/etc/init/android.hardware.keymaster@4.0-service-qti.rc")
@@ -344,7 +381,7 @@ def software_canvas(add):
             lib = root / name
             lib.write_bytes(source("system", "/system/lib64/" + name)[1])
             libs.append(lib)
-        libc = Path(sys.argv[4])
+        libc = libc_path
         libm = libc.with_name("libm.so")
         if hashlib.sha256(libm.read_bytes()).hexdigest() != "a01413bf699c7deaa50cf8b8ca7ff1dc5640286851efc63e4ae8a0b70e748eec":
             raise ValueError("Unexpected Android 14 libm")
@@ -444,6 +481,8 @@ def populate(add, _):
                 audio_adapter(add)
                 if pcm:
                     pcm_control(add)
+                    if music:
+                        music_files(add)
                     extra += Path(__file__).with_name("pcm.cil").read_bytes()
             if display:
                 display_control(add)
@@ -458,4 +497,4 @@ def populate(add, _):
 
 
 with tempfile.TemporaryDirectory(dir=".") as temp:
-    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 56 if canvas_probe else 8, populate)
+    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 264 if music else 56 if canvas_probe else 8, populate)
