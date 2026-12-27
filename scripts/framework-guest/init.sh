@@ -74,6 +74,7 @@ if [ -f /new/debug_ramdisk/init.rc ]; then
                             if [ -f /new/debug_ramdisk/pcm-tap.so ]; then
                                 mount -o bind /new/debug_ramdisk/pcm-tap.so /new/vendor/lib/hw/audio.primary.sdm660.so
                                 if [ -f /new/debug_ramdisk/hw/music.sh ]; then
+                                    mount -o bind /new/debug_ramdisk/gate.rc /new/vendor/etc/init/android.hardware.gatekeeper@1.0-service-qti.rc
                                     # No physical wake source exists on this virtual machine.
                                     mount -o bind /sys/power/state /sys/power/state
                                     mount -o remount,bind,ro /sys/power/state

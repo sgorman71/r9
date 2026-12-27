@@ -11,13 +11,14 @@ mark() {
     log -t R9Music "$*"
 }
 install_music() {
+    [ -f "$base/FiiOMusic.apk" ] || return 1
     mark install
     # PackageManager accepts stdin by size alone. A trailing dash is rejected.
     if [ "$1" = local ]; then
         cp "$base/FiiOMusic.apk" /data/local/tmp/FiiOMusic.apk || return 1
         timeout 900 pm install --user 0 /data/local/tmp/FiiOMusic.apk
     else
-        cat "$base/FiiOMusic.apk" | timeout 900 pm install --user 0 -S 165675258
+        cat "$base/FiiOMusic.apk" | timeout 900 pm install --user 0 -S 126969016
     fi
     rc=$?
     mark "install-rc=$rc"
@@ -55,7 +56,9 @@ readback() {
 }
 volume() {
     mark "volume-request=$1"
-    timeout 45 cmd media_session volume --stream 3 --set "$1" --get
+    # IAudioService.setStreamVolume on the pinned Android 14 framework.
+    # Attribute the call to this shell uid's actual package.
+    timeout 45 service call audio 12 i32 3 i32 "$1" i32 0 s16 com.android.shell
     mark "volume-rc=$?"
     sleep 3
     readback
@@ -87,6 +90,29 @@ trial() {
     sleep 15
     state
 }
+ready() {
+    # PackageManagerNative services the playback-capture query in createTrack.
+    # Avoid starting a track while unlock-time package reconciliation is busy.
+    for i in $(seq 1 30); do
+        if timeout 5 pm path com.android.shell | grep -q '^package:' &&
+           timeout 5 service check media.audio_flinger | grep -q ': found' &&
+           timeout 5 service check audio | grep -q ': found'; then
+            mark package-ready
+            return 0
+        fi
+        sleep 10
+    done
+    mark readiness-timeout
+    return 1
+}
+pair() {
+    for index in 5 10; do
+        volume "$index"
+        ready || return 1
+        mark reference
+        "$base/r9pcm" || return 1
+    done
+}
 mark ready
 getprop ro.vndk.version
 getenforce
@@ -95,7 +121,13 @@ for i in $(seq 1 60); do
     if timeout 30 cmd user is-user-unlocked 0 | grep -q '^true' ||
        timeout 45 dumpsys activity users | grep -q 'User #0: state=RUNNING_UNLOCKED'; then
         mark unlocked
-        install_music local
+        service check android.service.gatekeeper.IGateKeeperService
+        # Let setup and package reconciliation finish before creating tracks.
+        sleep 60
+        if ready; then
+            pair
+            if [ -f "$base/FiiOMusic.apk" ]; then install_music local; fi
+        fi
         break
     fi
     sleep 20
@@ -132,13 +164,21 @@ while read -r action; do
         appops) cmd appops get "$pkg" READ_MEDIA_AUDIO ;;
         focus) timeout 45 dumpsys window windows | grep -Ei 'fiio|CurrentFocus|FocusedApp' | head -20 ;;
         ref) am force-stop "$pkg"; readback; mark reference; "$base/r9pcm" ;;
+        direct) am start -W --user 0 -a android.intent.action.VIEW -d "file://$track" -t audio/wav -n "$component" ;;
+        media) timeout 60 content query --uri "$media" --projection _id:_display_name:_size | head -20 ;;
+        window) timeout 45 dumpsys window windows | grep -E 'mCurrentFocus=|mFocusedApp=|mFrame=|fiio' | head -40 ;;
+        get) readback ;;
         play) input keyevent KEYCODE_MEDIA_PLAY ;;
         wake) input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard ;;
         storage) ls -ld /sdcard/Music /storage/emulated/0; df -h /data; sm list-volumes ;;
-        ui) timeout 60 uiautomator dump /data/local/tmp/r9.xml && cat /data/local/tmp/r9.xml ;;
+        ui) timeout 120 uiautomator dump /data/local/tmp/r9.xml && sed 's/<node/\n<node/g' /data/local/tmp/r9.xml ;;
+        enter) input keyevent KEYCODE_ENTER ;;
+        next) input keyevent KEYCODE_TAB ;;
         tap\ *) set -- $action; case "$2:$3" in *[!0-9:]*) continue ;; esac; input tap "$2" "$3" ;;
         stop) am force-stop "$pkg" ;;
-        reference) am force-stop "$pkg"; for index in 5 10; do volume "$index"; mark reference; "$base/r9pcm"; done ;;
+        reference) am force-stop "$pkg"; pair ;;
+        gate) service check android.service.gatekeeper.IGateKeeperService; service check android.hardware.gatekeeper.IGatekeeper/default ;;
+        compare) cmd media_session volume --stream 3 --set 5 --get; readback ;;
         *) continue ;;
     esac
     mark "done=$action"

@@ -136,7 +136,7 @@ if pcm:
     actions = actions.replace(" R9Display WindowManager",
                               " AAudio AudioTrack AudioStreamTrack R9Tap R9Display WindowManager")
     if music:
-        actions = actions.replace(" AAudio AudioTrack", " R9Music MediaProvider MediaPlayerService AudioService AAudio AudioTrack")
+        actions = actions.replace(" AAudio AudioTrack", " R9Gate R9Music MediaProvider MediaPlayerService AudioService AAudio AudioTrack")
         actions += """
 on property:sys.boot_completed=1
     start r9music
@@ -278,11 +278,13 @@ def pcm_control(add):
 def music_files(add):
     import io
     import wave
-    apk = Path(sys.argv[5]).read_bytes()
-    if hashlib.sha256(apk).hexdigest() != "2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4":
+    apk = Path(sys.argv[5]).read_bytes() if len(sys.argv) > 5 else None
+    # Official M/R/S 3.3.6. Leave signature verification to Android at install.
+    if apk is not None and hashlib.sha256(apk).hexdigest() != "3145981e40181a32e4a5377bb4dd8465d329c474514f7286a95dc47ecbb031e3":
         raise ValueError("Unexpected FiiO Music package")
     meta = (0o100644, 0, 0, {"selinux": b"u:object_r:system_file:s0\0"})
-    add("/hw/FiiOMusic.apk", meta, apk)
+    if apk is not None:
+        add("/hw/FiiOMusic.apk", meta, apk)
     add("/hw/music.sh", meta, Path(__file__).with_name("music.sh").read_bytes())
     # Independent left/right counters, distinct from the native control.
     period = b"".join(struct.pack("<hh", (i*9 % 32 - 16)*1024, ((i*5+3) % 32 - 16)*1024)
@@ -336,6 +338,34 @@ def software_keymint(add):
             binary.read_bytes())
     meta, _ = source("vendor", "/etc/init/android.hardware.keymaster@4.0-service-qti.rc")
     add("/keymint.rc", meta, b"""service r9keymint /system/lib64/hw/r9keymint
+    class early_hal
+    user system
+    group system
+    oneshot
+""")
+
+
+def gatekeeper_endpoint(add):
+    # The QTI service waits for absent hardware. Keep the GSI framework daemon.
+    with tempfile.TemporaryDirectory(dir=".") as temp:
+        root = Path(temp)
+        libs = []
+        for name in ("libbinder_ndk.so", "liblog.so"):
+            library = root / name
+            library.write_bytes(source("system", "/system/lib64/" + name)[1])
+            libs.append(library)
+        binary = root / "gate"
+        subprocess.run([tools / "usr/bin/clang-19", "--target=aarch64-linux-android34",
+                        "-O2", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-nostdlib",
+                        "-fuse-ld=lld-19", "-fPIE", "-pie",
+                        "-Wl,--dynamic-linker=/apex/com.android.runtime/bin/linker64",
+                        Path(__file__).with_name("gatekeeper.c"), *libs, libc_path, "-o", binary], check=True)
+        add("/hw/r9gate", (0o100755, 0, 0, {"selinux": b"u:object_r:hal_gatekeeper_default_exec:s0\0"}),
+            binary.read_bytes())
+    meta, rc = source("vendor", "/etc/init/android.hardware.gatekeeper@1.0-service-qti.rc")
+    if rc.count(b"service gatekeeper-1-0 ") != 1:
+        raise ValueError("Unexpected GateKeeper service")
+    add("/gate.rc", meta, b"""service r9gate /system/lib64/hw/r9gate
     class early_hal
     user system
     group system
@@ -415,6 +445,16 @@ def single_slot_manifest(add):
         <version>3</version>
         <fqname>IKeyMintDevice/default</fqname>
     </hal>""")
+        if music and target == "/device.xml":
+            gates = [m for m in re.findall(rb'<hal format="hidl">.*?</hal>', xml, re.S)
+                     if b"<name>android.hardware.gatekeeper</name>" in m]
+            if len(gates) != 1 or b"@1.0::IGatekeeper/default" not in gates[0]:
+                raise ValueError("Unexpected GateKeeper manifest")
+            xml = xml.replace(gates[0], b"""<hal format="aidl">
+        <name>android.hardware.gatekeeper</name>
+        <version>1</version>
+        <fqname>IGatekeeper/default</fqname>
+    </hal>""")
         add(target, meta, xml)
     meta, rc = source("vendor", "/etc/init/android.hardware.boot@1.1-service.rc")
     if rc.count(b"service vendor.boot-hal-1-1 ") != 1 or rc.count(b"    class early_hal") != 1:
@@ -482,6 +522,7 @@ def populate(add, _):
                 if pcm:
                     pcm_control(add)
                     if music:
+                        gatekeeper_endpoint(add)
                         music_files(add)
                     extra += Path(__file__).with_name("pcm.cil").read_bytes()
             if display:
@@ -497,4 +538,4 @@ def populate(add, _):
 
 
 with tempfile.TemporaryDirectory(dir=".") as temp:
-    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 264 if music else 56 if canvas_probe else 8, populate)
+    P["write_ext4"]("lab", Path.cwd(), Path(temp).resolve(), tools, 264 if music and len(sys.argv) > 5 else 96 if music else 56 if canvas_probe else 8, populate)

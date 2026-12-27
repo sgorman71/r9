@@ -527,6 +527,14 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                     sample.replace("818): stop", "819): stop"), header + stop):
             self.assertFalse(evidence(bad))
 
+    def test_extractor_failure_requires_matching_process(self):
+        observe = runpy.run_path(str(guest / "report.py"))["music_evidence"]
+        trace = ("F/DEBUG  ( 501): pid: 501, tid: 502 >>> media.extractor <<<\n"
+                 "F/DEBUG  ( 501): #02 log_sigsys_handler+84\n"
+                 "F/DEBUG  ( 501): #05 __has_memfd_support()+604\n")
+        self.assertEqual(observe(trace)["extractor_memfd_sigsys_pids"], ["501"])
+        self.assertFalse(observe(trace.replace("501): #05", "502): #05"))["extractor_memfd_sigsys_pids"])
+
     def test_music_separates_reference_and_volume(self):
         observe = runpy.run_path(str(guest / "report.py"))["music_evidence"]
         def packet(scale):
@@ -543,6 +551,14 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
         unchanged = observe(start + high + "I/R9Music ( 10): readback=5\n" + packet(64))
         self.assertEqual(unchanged["samples"][0]["readback"], 5)
         self.assertEqual(unchanged["samples"][0]["volume_request"], 10)
+        low_sample = start + "I/R9Music ( 10): readback=5\n" + packet(64)
+        higher = high + "I/R9Music ( 10): readback=10\n"
+        self.assertTrue(observe(low_sample + higher + packet(128))["wav_gain_step"])
+        self.assertFalse(observe(low_sample + higher + packet(64))["wav_gain_step"])
+        self.assertFalse(observe(low_sample + higher.replace("readback=10", "readback=5") +
+                                 packet(128))["wav_gain_step"])
+        self.assertFalse(observe(low_sample + higher + "I/R9Tap ( 501): software primary opened\n" +
+                                 packet(128).replace("422", "501"))["wav_gain_step"])
         rejected = observe("Failure [INSTALL_PARSE_FAILED_NO_CERTIFICATES: signed using APK Signature Scheme v2, "
                            "but no such signature was found.]\nR9MUSIC install-rc=1\n")
         self.assertTrue(rejected["missing_v2"])
@@ -587,8 +603,13 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
             disk = files(path)
             self.assertIn(b"setprop dalvik.vm.usejit false", disk["/init.rc"])
             if profile == "music":
-                self.assertEqual(hashlib.sha256(disk["/hw/FiiOMusic.apk"]).hexdigest(),
-                                 "2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4")
+                if "/hw/FiiOMusic.apk" in disk:
+                    self.assertEqual(hashlib.sha256(disk["/hw/FiiOMusic.apk"]).hexdigest(),
+                                     "3145981e40181a32e4a5377bb4dd8465d329c474514f7286a95dc47ecbb031e3")
+                self.assertIn(b"service r9gate /system/lib64/hw/r9gate", disk["/gate.rc"])
+                self.assertIn(b"android.hardware.gatekeeper.IGatekeeper/default", disk["/hw/r9gate"])
+                self.assertIn(b"IGatekeeper/default", disk["/device.xml"])
+                self.assertNotIn(b"@1.0::IGatekeeper/default", disk["/device.xml"])
                 self.assertEqual(disk["/hw/music.sh"], (guest / "music.sh").read_bytes())
                 self.assertEqual(disk["/hw/r9.wav"][:4], b"RIFF")
                 self.assertIn(b"start r9music", disk["/init.environ.rc"])
@@ -643,6 +664,21 @@ V/APM_AudioPolicyManager( 526): setOutputDevices() AF::createAudioPatch returned
                     self.assertTrue(result["observed"][key], key)
                 self.assertFalse(result["rejected_fiio_triggers"])
                 self.assertEqual(result["last_properties"]["dalvik.vm.usejit"], "false")
+                if result["profile"] == "music":
+                    music = result["music"]
+                    self.assertIn(1000, result["boot_phases"])
+                    self.assertTrue(music["gate_registered"])
+                    self.assertFalse(result["gatekeeper_unavailable_pids"])
+                    self.assertFalse(result["gatekeeper_misses"])
+                    self.assertFalse(music["gatekeeper_setup_crash"])
+                    self.assertFalse(music["create_track_timeout"])
+                    self.assertTrue(music["reference_gain_step"])
+                    if "/hw/FiiOMusic.apk" in files(path):
+                        self.assertIn("0", music["install_results"])
+                        self.assertTrue(music["process_starts"])
+                        self.assertTrue(music["splash_displayed"])
+                        self.assertTrue(any(domain.startswith("u:r:untrusted_app:s0")
+                                            for domain in music["app_domains"]))
                 if result["profile"] == "composition":
                     self.assertIn(100, result["boot_phases"])
                     self.assertGreater(result["display_metadata"]["34"], 0)

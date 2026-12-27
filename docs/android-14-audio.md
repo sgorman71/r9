@@ -63,4 +63,4 @@ The [report](../scripts/framework-guest/report.py) checks the negotiated format,
 
 ## Next decision
 
-The [FiiO Music trial](android-14-music.md#m52-app-trial) found an installation blocker and a separate volume issue. Obtain an intact signed package before another app trial. Trace why Android reports speaker index 5 after a request for 10. Keep physical testing on hold.
+The [FiiO Music trial](android-14-music.md#m52-app-trial) confirmed speaker readback and an 8.01× reference gain change between indices 5 and 10. FiiO Music 3.3.6 launched. Resolve the guest media extractor failures and verify a short MediaPlayer WAV before repeating the full app trial. Keep physical testing on hold.

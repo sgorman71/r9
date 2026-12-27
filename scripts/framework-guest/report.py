@@ -99,8 +99,36 @@ def music_evidence(text):
             continue
         match = match_pcm(message, music=source == "wav")
         if match:
-            excerpts.append(dict(source=source, volume_request=level, readback=readback, **match))
+            excerpts.append(dict(source=source, tap_pid=tap, volume_request=level, readback=readback, **match))
+    # Compare amplitudes only within one format and one HAL lifetime.
+    def gain_step(source):
+        low = {}
+        for sample in excerpts:
+            if sample["source"] != source or sample["volume_request"] != sample["readback"]:
+                continue
+            key = sample["tap_pid"], sample["bits"]
+            if sample["readback"] == 5:
+                low[key] = sample["gain"]
+            if sample["readback"] == 10 and key in low and sample["gain"] > low[key] * 1.01:
+                return True
+        return False
+
+    # Other vendor processes also abort in minijail. Require the same tombstone PID.
+    def debug_pids(fragment):
+        return set(re.findall(r"F/DEBUG\s*\(\s*(\d+)\): [^\n]*" + re.escape(fragment), text))
+
+    extractor = (debug_pids(">>> media.extractor <<<") & debug_pids("log_sigsys_handler")
+                 & debug_pids("__has_memfd_support"))
     return dict(samples=excerpts,
+                extractor_memfd_sigsys_pids=sorted(extractor, key=int),
+                splash_displayed=bool(re.search(r"Displayed com\.fiio\.music/\.activity\.SplashActivity\b", text)),
+                media_audio_modes=re.findall(r"Uid mode: READ_MEDIA_AUDIO: (\w+)", text),
+                reference_gain_step=gain_step("reference"),
+                wav_gain_step=gain_step("wav"),
+                gate_registered=bool(re.search(r"I/R9Gate\s*\(\s*\d+\): registration=0\b", text)),
+                gate_visible_to_shell="Service android.service.gatekeeper.IGateKeeperService: found" in text,
+                setup_reported="Reporting device setup complete to IGateKeeperService" in text,
+                package_ready=text.count("R9MUSIC package-ready"),
                 install_results=re.findall(r"R9MUSIC install-rc=(\d+)", text),
                 install_failures=re.findall(r"Failure \[(INSTALL_[A-Z_]+):", text),
                 missing_v2="signed using APK Signature Scheme v2, but no such signature was found" in text,

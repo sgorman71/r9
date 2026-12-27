@@ -33,10 +33,10 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [x] Compare the six M4 service bindings, 299 policy decisions and archived guest activity. Locate stock CD action references in FiiO Music.
 - [x] Audit [FiiO Music, stock USB and property dependencies](docs/android-14-music.md) on both principal ABIs and classify the guest corrections.
 - [x] Stage [selective ROM changes and FiiO Music](docs/android-14-fiio-candidate.md), verify ordered inventory and exercise the filtered USB optical producer in a recorder guest.
-- [ ] Verify init dispatch under enforcing Android, Music installation and app identity, media access and CD receipt during a justified integrated run.
+- [ ] Verify init dispatch under enforcing Android, media access and CD receipt during a justified integrated run. Music 3.3.6 installation and app identity are confirmed in the guest.
 - [ ] [M5.1 · FiiO integration](docs/android-14-fiio-services.md) — Trace all six actions, dependencies and framework delivery. Resolve essential software blockers.
-- [ ] [M5.2 · Audio](docs/android-14-audio.md) — AudioFlinger sample delivery reached the software sink. Resolve [Music installation and volume](docs/android-14-music.md#m52-app-trial) with an intact vendor-signed APK and investigate the unchanged speaker index. Verify app playback and supported callbacks.
-- [ ] Investigate the missing GateKeeper interface at device setup and the guest AudioFlinger createTrack timeout.
+- [ ] [M5.2 · Audio](docs/android-14-audio.md) — AudioFlinger sample delivery reached the software sink. [Music 3.3.6 launched and reference gain changed](docs/android-14-music.md#m52-app-trial). Verify MediaPlayer delivery, app playback, volume and supported callbacks.
+- [ ] Resolve guest media extractor failures during the memfd probe and investigate the PackageManager watchdog restart. Check effective READ_MEDIA_AUDIO access and MediaStore publication before the next app trial.
 - [ ] M5.3 · Stability — Verify both Zygotes, system_server and essential apps. Classify persistent failures and hardware gaps.
 - [ ] M5.4 · Readiness — Build the candidate and perform one targeted integrated cold boot against the [exit criteria](docs/android-14-roadmap.md#m5-priorities-and-exit-criteria).
 - [ ] M6 — Complete the recovery review and record a go/no-go decision.

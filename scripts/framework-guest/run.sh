@@ -13,8 +13,8 @@ verify_images
 (cd "$tools" && sha256sum -c "$src/runtime.sha256" --strict)
 if [[ $4 == music || $4 == pcm || $4 == nodisplay || $4 == composition || $4 == virtual ]]; then (cd "$tools" && sha256sum -c "$src/compiler.sha256" --strict); fi
 if [[ $4 == music ]]; then
-    [[ $# == 6 ]] || exit 2
-    set -- "$1" "$2" "$3" "$4" "$5" "$(realpath "$6")"
+    [[ $# == 5 || $# == 6 ]] || exit 2
+    if [[ $# == 6 ]]; then set -- "$1" "$2" "$3" "$4" "$5" "$(realpath "$6")"; fi
 elif (( $# > 5 )) && [[ $4 != virtual || $# != 6 || ($6 != --permission-probe && $6 != --keymint-probe && $6 != --canvas-probe) ]]; then
     echo "Only virtual accepts an optional sixth argument (--permission-probe, --keymint-probe or --canvas-probe)" >&2
     exit 2
