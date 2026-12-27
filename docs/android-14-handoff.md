@@ -1,5 +1,23 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Stock audio restoration · source staging only
+
+**The R9 is not ready for a listening test.** The active approach follows the [stock guide](../Android%2014%20port/README.md) §§7–10 and 15–17. The mute-only experiment and separate factory-open bridge below are historical lab work. Exclude both from the ZIP. The running fourth build has no stock controller. No hardware changes, signing or security changes in this step.
+
+The [builder](../scripts/r9-m6-stock-audio.py) verifies the fourth boot, system and vendor images, the XMOS correction, five DAC tables and both policy files. Supply unmodified Android android-14.0.0_r29 files in one source directory, using their original basenames. Use frameworks/base/services/core/java/com/android/server/audio/AudioService.java, frameworks/av/services/audioflinger/AudioFlinger.cpp and frameworks/av/media/libaudiohal/impl/DeviceHalHidl.cpp. Use JDK 17, Clang and a fresh output directory.
+
+```sh
+python3 -B scripts/r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/source inbox/m6-stock/new
+python3 -B tests/test-r9-m6-stock-audio.py inbox/m6-google/fourth inbox/m6-stock/source
+```
+
+- Android handles the knob and slider. A queued, accepted music change carries a one-use token. The [controller](../scripts/framework-guest/volume/R9StockAudio.java) compares the requested tenths to the applied integer, uses 0–120 directly, reads the mode-specific gain and requests zero and Low at initialization. Fixed, full and absolute volume paths cannot request a raise. Mode 2, startup 4 and ambiguous routes are excluded. No stock display, gain picker or saved per-mode level restoration yet.
+- AudioFlinger selects its existing primary. HIDL v6 checks the vendor fingerprint, remote primary, system UID and caller process domain before the [control sequence](../scripts/audio-guest/stock-control.h). The [wire codec](../scripts/audio-guest/stock-hidl.h) uses the stock vendor transactions. UID and domain identify a process, not an individual service.
+- The policy retains the active fallback configuration and adds stock stereo PCM profiles and two wired sinks. Other routes retain their source lists. Shared mix port changes can affect speaker negotiation too. No direct DSD or compressed route was added.
+- Independent review found fixed-volume promotion, stale authorizations, gain query failure and caller identity risks. Corrections include generation invalidation, message-specific tokens, invalidation on a newer request and a best-effort zero after a failed gain query. Java host doubles, policy comparison, 605 native combinations, failure injection and lost acknowledgement tests passed. The ARM64 primary guest passed the new codec against a simulated receiver on the translated binding. These checks do not execute full AudioService, AudioFlinger or DeviceHalHidl.
+
+**Before a hardware proposal** build all matching services in an Android 14 platform tree. This workspace contains a prebuilt GSI and selected sources without Soong. Reapply the scoped dependency to the rebuilt libaudiohal@6.0.so and verify its DT_NEEDED uses /system/lib64/hw/r9.so with the pinned translated client. The previous fixed-offset patch applies only to the old binary. Reject mixed artifacts. Check primary construction, caller-domain and selector readability under enforcing policy, Android policy parsing, actual jack events, gain keys, software attenuation and simultaneous stream handling. A denied read must block raises. An in-flight HAL write can outlast a route change. No physical mute, startup loudness, sample rate or playback result follows from the offline checks. Keep B, ICE and enforcing mode unchanged.
+
 ## Mute-only driver experiment · offline
 
 **Do not flash or listen.** This is a permanent inhibit in a private unsigned test image. It has no mechanism to enable playback. The running R9 was untouched. Keep the Android bridge disabled. The physical isolation and fault behavior required to authorize a bench trial remain unproven.

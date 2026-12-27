@@ -12,6 +12,31 @@ extern unsigned long remaining(Parcel *) asm("_ZNK7android8hardware6Parcel9dataA
 extern int transact(void *,unsigned,const Parcel &,Parcel *,unsigned,std::function<void(Parcel &)>)
     asm(HW "10BpHwBinder8transactEjRKNS0_6ParcelEPS2_jNSt3__18functionIFvRS2_EEE");
 
+#include "stock-control.h"
+
+// Exercise the source overlay's parcel codec on the pinned guest Binder ABI.
+namespace wire {
+using int32_t = int;
+constexpr int OK = 0;
+template<class T> using sp = T*;
+namespace hardware {
+struct Parcel : ::Parcel {
+    int writeInterfaceToken(const char *s) { return token(this,s); }
+    int writeUint32(unsigned n) { return put(this,n); }
+    int readInt32(int *n) { return get(this,n); }
+    unsigned long dataAvail() { return remaining(this); }
+};
+struct IBinder {
+    void *remote;
+    int transact(unsigned op,const Parcel &req,Parcel *reply,unsigned flags,
+                 std::function<void(::Parcel &)> cb) {
+        return ::transact(remote,op,req,reply,flags,cb);
+    }
+};
+}
+#include "stock-hidl.h"
+}
+
 static void primary_probe(const Ref &dev) {
     Ref remote=binder(static_cast<char *>(dev.ptr)+8);
     CHECK(remote.ptr);
@@ -34,5 +59,10 @@ static void primary_probe(const Ref &dev) {
         }
         CHECK(!remaining(&reply));
     }
+    wire::hardware::IBinder handle{remote.ptr};
+    auto call=[&](unsigned op,unsigned arg){return wire::r9Call(&handle,op,arg);};
+    CHECK(r9::apply({1,0},call));
+    CHECK(r9::apply({0,0},call));
+    CHECK(call(4,4)==0);
     dprintf(1,"R9 primary device DAC and gain PASS\n");
 }
