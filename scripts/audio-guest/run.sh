@@ -25,7 +25,8 @@ build() {
         "$src/probe.c" "$root/system/lib$2/libhidlbase.so" "$root/apex/com.android.runtime/lib$2/bionic/libc.so" -o "$root/$3"
 }
 case ${1:-baseline} in
-baseline)
+baseline|volume)
+    if [[ ${1:-baseline} == volume ]]; then cc+=(-DR9_VOLUME); fi
     build aarch64 64 client
     build armv7a '' server ;;
 vintf)
@@ -84,6 +85,8 @@ fi
 grep -qx 'R9 GUEST PASS' <(tr -d '\r' < "$work/log")
 
 case ${1:-baseline} in
+volume)
+    test "$(grep -c 'R9 DAC zero, Low, detent, mute and rejection PASS' "$work/log")" = 2 ;;
 playback)
     for pass in 1 2; do
         grep -q "Sink $pass verified 620 PCM frames and released queues" "$work/log"

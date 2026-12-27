@@ -2,6 +2,9 @@
 #include "transport.h"
 static const char *base = "android.hardware.audio@6.0::IDevice";
 static const char *primary = "android.hardware.audio@6.0::IPrimaryDevice";
+#ifdef R9_VOLUME
+#include "volume-probe.h"
+#endif
 // The typed fixture uses real Parcel fields with a test-specific reply contract.
 static const unsigned ids[]={2,3,6,7,2,3,6,7,9,10,9,10};
 #define CASES (sizeof(ids)/sizeof(ids[0]))
@@ -98,11 +101,15 @@ void _start(void) {
         int pid=launch_service(), status=-1;
         exercise();
         typed_client();
+#ifdef R9_VOLUME
+        volume_client(run);
+#else
         Parcel req;
         construct(&req);
         CHECK(!token(&req,base));
         send_parcel(BC_TRANSACTION,translate(1),&req);
         CHECK(receive(BR_DEAD_REPLY,0)==BR_DEAD_REPLY);
+#endif
         CHECK(waitpid(pid,&status,0)==pid && !status);
         dprintf(1,"Service %d: pending call returned BR_DEAD_REPLY\n",pid);
     }
@@ -175,6 +182,9 @@ void _start(void) {
         }
     }
     typed_server();
+#ifdef R9_VOLUME
+    volume_server();
+#endif
     // Intentional exit while a synchronous initCheck request is pending.
     Parcel last;
     CHECK(receive(BR_TRANSACTION,&last)==1);

@@ -1,5 +1,34 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Headphone volume and gain, offline only
+
+**No listening trial yet.** The fourth Google image on A still lacks the FiiO DAC volume path. The owner reported silence on 4.4 mm in PO even when raising the knob. Android had an active 48 kHz track and advancing frame counts. The driver logged mode 3, gain 2 and zero DAC indices. The software sample was taken after turning back down. Logs are consistent with the missing stock setter but do not prove the cause of silence. PCM setup is not evidence of analog output. The XMOS serial denial remains separate.
+
+### What the offline control implements
+
+The [controller](../scripts/audio-guest/volume.h) accepts serialized physical detents in a verified local PO session. Its caller must hold an independent mute gate closed before any command. Start a fresh epoch on boot, mute, reconnect, route change or service replacement. Discard queued events. New sessions set DAC index zero before selecting Low, read back both and ignore saved volume. No automatic unmute or gain increases. Every step checks gain and level before writing. A failure invalidates the session. A failed raise or other nonzero change attempts zero only while the same route remains valid. A blocked result requires continued external isolation, even if the last request was zero.
+
+- Stock vendor IDevice transaction 2 takes one unsigned index. Use ten units per detent, 0 through 1200. Standard Android floating master volume remains on translated transaction 8.
+- Transaction 3 takes four unsigned words. Low is (2, 0, 0, 0). Transaction 4 reads selector 2 for DAC PO Gain or 4 for DAC Playback Volume. Readback reflects driver state, not independent confirmation of either DAC's analog level.
+- The [selector map](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#91-physical-selector-map) distinguishes PO 3 from startup 4 and fixed LO 2. LO can bypass index zero. Never rely on this code to mute LO. No commands to change routing or write a non-PO level.
+
+### Repeat the offline checks
+
+Run from the repository with the private fourth-trial inputs and Clang available.
+
+```sh
+python3 -B scripts/r9-m6-volume.py inbox/m6-google/fourth
+python3 -B tests/test-r9-m6-audio.py
+```
+
+The [verifier](../scripts/r9-m6-volume.py) pins the manifest, three images, five kernel tables and the production library and selector identities. The [native tests](../tests/test-r9-m6-volume.c) exercised 240 steps, endpoints, ten route guards, 27 interrupted operations or invalid reads, and six reset cases. Four previous binding tests passed.
+
+With the [section 16.2 guest runtime](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#162-offline-replay) prepared, run `bash "$guest/run.sh" baseline` and `bash "$guest/run.sh" volume` in the guest workspace. This trial split compilation in the disposable Linux builder and execution on the Mac with the same pinned kernel, module, 36 runtime files and QEMU arguments. The minimal guest warns about missing linker configuration, then resolves the pinned libraries through explicit paths. Both runs passed. Two ARM64 client and ARM32 fixture rounds verified zero, Low, one detent up and down, rejection and zero fallback, bad status, short and trailing replies and service death on startup zero and on the first nonzero write. The test client invalidates the generation on death. Test-only transaction 100 selects the fault scenario. [Probe](../scripts/audio-guest/volume-probe.h) handle zero belongs exclusively to this mock service.
+
+### Hardware integration still required
+
+This controller has no live event source, production Binder handle or physical mute actuator. Do not install the probe. Before packaging, connect a trusted serialized event source, confirm physical selector and jack state independently of the Android speaker label, and prove a mute barrier across service failure and route transitions. Check software attenuation separately. Prevent simultaneous volume owners. Require independent review and separate approval before any device change. First measure startup, mute, one-step response and failure behavior on a suitable isolated balanced load with headphones disconnected. No analog level, safe maximum, higher gain, repeated boot or hotplug behavior has been established. No firmware, SELinux or encryption change in this offline step.
+
 ## Google services on A
 
 ### Trial history

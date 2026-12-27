@@ -86,7 +86,7 @@ static void release_buffer(Parcel *p,const void *ptr,Size n,const binder_size_t 
     send_cmd(&release,sizeof(release));
 }
 
-static unsigned receive(unsigned expected, Parcel *p) {
+static unsigned receive_checked(unsigned expected, Parcel *p, _Bool allow_death) {
     for (;;) {
         unsigned buf[128];
         struct binder_write_read wr = {.read_buffer=(Address)buf,.read_size=sizeof(buf)};
@@ -107,7 +107,7 @@ static unsigned receive(unsigned expected, Parcel *p) {
                 }
                 continue;
             }
-            if (expected==BR_DEAD_REPLY) {
+            if (expected==BR_DEAD_REPLY || (allow_death && cmd==BR_DEAD_REPLY)) {
                 CHECK(cmd==BR_DEAD_REPLY && off==wr.read_consumed);
                 return cmd;
             }
@@ -123,4 +123,8 @@ static unsigned receive(unsigned expected, Parcel *p) {
             return tx.code;
         }
     }
+}
+
+static unsigned receive(unsigned expected, Parcel *p) {
+    return receive_checked(expected,p,0);
 }
