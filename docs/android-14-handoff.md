@@ -2,6 +2,23 @@
 
 **Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery, live image identity and physical candidate compatibility remain unverified. The integrated offline candidate now combines enforcing boot configuration, RGB Lab and reviewed FiiO service changes; runtime enforcement is unverified. Stock Android 12 restore files are now verified locally; retained M4 artifacts are verified on the original cloud host. A separately approved ADB-to-recovery/fastbootd check confirmed both slots successful and not unbootable, followed by a completed Android 12 B boot. No device write is approved. M5 guest work is paused with open issues. M6 remains open after its read-only audit. Do not restart the emulator to begin this phase.
 
+## Physical Stage 3 checkpoint · 2026-12-27
+
+**A resized, Android 12 RGB running on B. Do not repeat the resize or boot A.** The owner approved stages 1–3 only. From verified B, userspace fastbootd reported unlocked, two successful slots and no snapshot. Its USB serial differed from Android's. The single newly enumerated endpoint matched the product, shared super and seven original logical sizes. With B active, fastbootd resized system_a, product_a and vendor_a in order, then created system_ext_a. All four operations returned OKAY. B sizes and eligibility passed after each. No image flash, slot change or wipe occurred. Treat Android 10 on A as lost regardless of boot flags.
+
+Both post-reboot lpdump tables match except for slot number. All four B entries and their group match original slot 1 exactly. All eight logical sizes match the rehearsal, with no overlapping extents. Actual A sectors in logical order (end exclusive, 512 bytes each) supersede the hypothetical placements below.
+
+| Name | Bytes | Physical intervals | Group / attributes |
+|---|---:|---|---|
+| system_a | 1251303424 | [2048,2446000) | qti_dynamic_partitions_a / readonly |
+| product_a | 338198528 | [3280208,3871936), [2446000,2514816) | qti_dynamic_partitions_a / readonly |
+| vendor_a | 710205440 | [3871936,4852288), [2514816,2921584) | qti_dynamic_partitions_a / readonly |
+| system_ext_a | 1420394496 | [2921584,3280208), [4852288,7267872) | default / none |
+
+New lpdump section SHA-256 values using the layout checker's boundaries are `13938dcd994dfe6776d984a535471bd781e7fcccf9f210a4fbde8866f67859f6` (0) and `e8476f157db6dfe4f4db9548d5a8abaca7fc9ecbe1ae487db93dcd0bac94176c` (1). Keep historical checker pins for replay only. Before any separate flash decision, review the default group and attributes, split extents and AVB dependencies against this new baseline.
+
+Normal reboot returned to the original Android USB identity on B, completed build eng.FiiO.20241105.121144, updater idle. Reported vbmeta digest, release RGB Lab APK hash, permissive B SELinux and running audioserver matched the preflight. Both LED color nodes were present. No raw payload readback, physical lighting or playback test. No further device action authorized.
+
 ## M6 offline review
 
 ### Offline installation rehearsal
