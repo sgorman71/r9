@@ -1,8 +1,25 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical ICE checker trial
+
+**Parked at green START with B selected. A has zero retries and is marked unbootable.** B reports successful, bootable and seven retries. Leave START untouched. The bootloader selected B automatically. USB briefly reported an unauthorized ADB transport before Fastboot returned. Its OS was not confirmed. B firmware was not written, but userdata is shared and was erased once. Do not assume B can use the trial data. No further erase, activation or boot is approved by this trial.
+
+The [signed pair](#signed-ice-checker-candidate) passed preflight. A was active with two attempts. Android 10 fastbootd did not expose snapshot status. The last B check reported none. Only system_a and vbmeta_system_a were flashed, with unchanged expected capacities and B flags after each. One userdata erase and one host reboot request followed. Both observed starts matched the new combined digest, Android 14, slot A, SELinux Enforcing and file encryption on ext4 with inlinecrypt. Primary audio handle 10 loaded both times.
+
+| Observation | First A start | Automatic second A start |
+|---|---|---|
+| /data/local inode and links | 1391281, 5 | 1391281, 5 |
+| /data/local/tmp inode and links | 1391282, 2 before recorder creation | 1391282, 3 with recorder directory |
+| /data/lost+found inode and links | 11, 2 | 11, 2 |
+| Host log | 995,955 bytes, Activity Manager ready at 29.634 s | 792,754 bytes, Package Manager ready at 18.173 s |
+
+The second start reported the original on-device startup.log at 925,696 bytes and a zero-byte recorder error file. The recorder was started only on the first boot. File size and identity evidence support directory persistence. The full file was not retrieved or compared. System and user 0 device-encrypted key references repeated. On the second boot vold created a credential-encrypted key, reported a policy mismatch on /data/data and then reported setting its policy successfully. The previous /data/system_de/0 failure did not recur in the capture. Persistence of credential-encrypted app data remains unverified.
+
+The display went black and neither start confirmed boot completion. No fatal exception or definitive restart cause was captured. Preserve the trial data pending a separate recovery decision. The next diagnostic priority is the interval after the first host log stops. Earlier retry counts and reader instructions below are historical.
+
 ## Physical storage investigation
 
-**A contains a diagnostic reader.** It stops before `init_user0` and cannot boot the Android UI. Keep the unit at the bootloader pending a reviewed next step. The reader attempts a timed return to the bootloader, but USB reboot requests timed out. Automatic restarts consume A retries and risk fallback to B with incompatible shared data. Keep the amplifier muted. No image in this experiment is for distribution.
+**Earlier reader trial.** The reader stops before `init_user0` and cannot boot the Android UI. Keep the unit at the bootloader pending a reviewed next step. The reader attempts a timed return to the bootloader, but USB reboot requests timed out. Automatic restarts consume A retries and risk fallback to B with incompatible shared data. Keep the amplifier muted. No image in this experiment is for distribution.
 
 The audio trial's local recorder grew from 495,616 to 954,368 bytes before USB disconnected. The concurrent host copy reached Activity Manager readiness at 28.33 seconds. The next A reader could find neither the startup directory nor, across subsequent starts, synced markers under tmp, tests and tests/unrestricted. No reset occurred between marker creation and lookup. Enforcing remained active. The first recorded storage key reference matched across the audio start and three reader captures. The per-boot reference changed as expected. Matching references alone do not prove that filenames or file contents can be read.
 
@@ -16,7 +33,7 @@ The exact diff, Mac and Linux raw hash comparison, read-only e2fsck and both AVB
 
 At uptime 18.59 s, the same /data/local inode now had two links. The three direct subdirectories were absent before recreation. /data/lost+found had **614 links**. This suggests detached directory trees. There is no baseline count or mapping to the missing files. Shell could not read /dev/fscklogs/log. Keep that access boundary intact. The Android 14 e2fsck binary reports 1.46.6 and contains a different-policy diagnostic absent from the stock 1.45.4 binary. Android 14 [pass 2](https://android.googlesource.com/platform/external/e2fsprogs/+/android-14.0.0_r1/e2fsck/pass2.c) checks encrypted names and parent/child policy consistency. This identifies a possible mechanism, not proof of repair on this volume.
 
-The R9 returned to bootloader with two A attempts remaining and B successful, bootable with seven. Do not spend these retries on repeated starts. Next establish which filesystem check ran and what it reported before changing encryption. Preserve checking and SELinux enforcement. The original restart after Activity Manager readiness is still unexplained.
+The R9 returned to bootloader with two A attempts remaining and B successful, bootable with seven. Both attempts were subsequently used in the ICE checker trial. Preserve checking and SELinux enforcement. The original restart after Activity Manager readiness is still unexplained.
 
 ### Offline reproduction of directory loss
 
@@ -38,7 +55,7 @@ All twelve comparisons across the two fixture variants matched expectations. On 
 
 ### Offline ICE checker fix
 
-**Offline tests passed. The R9 still contains the observation reader.** The [builder](../scripts/r9-m6-fsck.py) takes the pinned private M6 audio image with normal startup and writes a new unsigned raw filesystem. It refuses other builds and existing output paths. Do not flash the raw file. The experiment leaves both boot attempts available and does not recover files already moved to lost+found.
+**Offline tests passed. A held the observation reader at this stage.** The [builder](../scripts/r9-m6-fsck.py) takes the pinned private M6 audio image with normal startup and writes a new unsigned raw filesystem. It refuses other builds and existing output paths. Do not flash the raw file. The offline experiment used no boot attempts and does not recover files already moved to lost+found.
 
 At checker offset `0x441f4`, eight ARM64 instructions build the 12-byte comparison record after the original version and length guards. Only the exact header `01 7f 04 10` maps to `01 7f 04 00` in memory. This makes the two forms equivalent in either order. The eight descriptor bytes are copied unchanged. No xattr writes, library substitutions, fstab changes or SELinux changes were added. Scope is every filesystem checked by this R9-specific executable with that exact header. Do not reuse it for other builds. The change does not establish the cause of the initial black screen.
 
@@ -82,7 +99,7 @@ Passing the lab path enables all five tests. The nine tree runs compare clean, d
 
 ### Signed ICE checker candidate
 
-**Offline review and signing complete. No device action taken.** Independent review of commit `31194e5` confirmed the context bounds, ARM64 registers and branches, eight descriptor bytes, exact comparison and 32-byte change boundary. The reviewer also checked the guest fixtures and results. Keep both A retries available and leave the reader parked at the bootloader. The last observed state was A active and bootable, B successful and bootable with seven retries. Recheck live state before any authorized trial.
+**Offline review and signing complete. No device action taken.** Independent review of commit `31194e5` confirmed the context bounds, ARM64 registers and branches, eight descriptor bytes, exact comparison and 32-byte change boundary. The reviewer also checked the guest fixtures and results. At signing, the observed state was A active and bootable, B successful and bootable with seven retries. Recheck live state before any authorized trial.
 
 Private files in `inbox/m6-fsck/signed` include development ADB trust. Keep them out of Git and release bundles.
 
