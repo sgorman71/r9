@@ -1,5 +1,39 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Offline XMOS failed-open fix
+
+**Offline review passed. The R9 remains at the last reported [green START state](#physical-kernel-logging-trial).** No signing, USB operation or hardware trial. The new boot image requires a matching signed parent before any device trial. The current parent still describes the old boot image. Keep both private.
+
+The [builder](../scripts/r9-m6-xmos.py) starts from the exact Android 12 beta stock boot used for the Android 14 port. It rebuilds the reviewed RGB and enforcing baseline with SHA-256 `0b43bf572058e66a8efec1b3aedfa52979864316c73965e16bbcfcdeb0087968`. It rejects other inputs and refuses to overwrite output. No system or vendor edits, policy changes, encryption changes or Android 10 offsets.
+
+In the decompressed kernel, `xmos_uart_open` first checks whether the slot is already populated. Previously it published the result of filp_open before testing for an error. Now a failed open leaves an empty slot, preserving the errno for logging. The existing close path skips an empty slot. The existing read worker may retry the denied open, so additional denial messages are possible. This change grants no serial access, adds no synchronization and does not establish XMOS audio functionality or the physical reboot cause.
+
+| Kernel offset | Change |
+|---|---|
+| `0xd8ce64` | Replace the unconditional store with NOP, preserving CMN flags and the return value. |
+| `0xd8cea8` | Store the handle only on the existing success branch, replacing a redundant page address calculation. |
+| `0xd8ceb4` | Use the same page already in X1 for the success format pointer before X1 is adjusted. |
+
+On Apple Silicon with the [Android 12 build prerequisites](../kernel/android-12/README.md), run from the repository root with a fresh private output path.
+
+```sh
+umask 077
+mkdir -p inbox/m6-xmos
+python3 -B scripts/r9-m6-xmos.py inbox/restore/stock/boot.img inbox/m6-xmos/boot.img
+python3 -B tests/test-r9-m6-xmos.py inbox/restore/stock/boot.img
+python3 -B tests/test-r9-boot.py inbox/restore/stock/boot.img inbox/restore/a12-rgb.img
+python3 -B inbox/restore/avbtool.py verify_image --image inbox/m6-xmos/boot.img
+```
+
+The [native test](../tests/test-r9-m6-xmos.py) executes the selected ARM64 words with a local handle slot, simulated open results and captured log arguments. The first fixture used zero padding on a live path and hit SIGILL. Replacing it with five NOPs fixed the fixture. Four XMOS tests and three existing boot tests passed. Cases covered all 4,095 error returns, the boundary immediately below that range, NULL, valid and cached handles, and retry after denial. The tests do not execute kernel I/O or the physical shutdown sequence.
+
+Two builds matched byte for byte. GPT‑6.3 Astra at ultra independently checked the corrected fixture, modeled the errno range, and verified the rebuilt image, nine changed kernel bytes across three instructions, header ID, enforcing arguments and embedded boot digest. The gzip member grew from 15,086,015 to 15,086,016 bytes within the same pages. All following sections retained their layout. The boot footer and SHA-256 descriptor verified with algorithm NONE. No top-level signature or hardware stability claim.
+
+| Output | SHA-256 |
+|---|---|
+| Decompressed kernel | `cc45e1d430e8f43e70b8e79297a26dfc4584a0c810799689fb5b83477e9b69f5` |
+| 67,108,864-byte boot.img | `5774687ce7ed5cb702b67c47aacd854b697c593d9213f3f5e9ac4e528b947538` |
+
 ## Physical kernel logging trial
 
 **Parked at green START. Fastboot reports A current, successful and bootable with five retries, B successful and bootable with seven.** Android 14 reached the launcher and reported boot completion, then restarted. Keep START untouched. A successful slot flag does not establish stability.
