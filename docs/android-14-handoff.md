@@ -9,7 +9,22 @@
 - One approved `fastboot continue` lost the USB response (e00002ed). Android ADB subsequently appeared unauthorized. After owner authorization Android reported **_b**, Android 12 eng.FiiO.20241105.121144, completed boot, reboot,factory_reset, previous reason reboot,fastboot. No host command selected B. Neither the stage reached on A nor the mechanism of automatic return is established. No accessible pstore or last_kmsg and no specific failure in filtered B logs. Current A retry count and eligibility are unknown.
 - Both lpdump section hashes match Stage 3. B's reported vbmeta digest matched Stage 4. File-encrypted ext4 userdata mounted, updater idle, audio server running, both LED nodes present. The wipe removed installed apps and preferences. Installed the pinned Android 12 release APK only and verified version 0.4 and the original SHA-256. No notification access or lighting automation was enabled. Physical RGB, audio and application data restoration remain unverified.
 
-Next investigate the early boot path and retained A firmware against the candidate chain. Distinguish bootloader rejection from later kernel or userspace failure. The return to B does not prove A reached data initialization, nor that future fallback is safe. Keep VNDK 31 and enforcing SELinux as Android 14 requirements.
+### First boot diagnosis · DTBO mismatch
+
+**Leading hypothesis, no retry performed.** The live B audit reported DTB 1, DTBO 7, MSM ID 0x13d and the SDM 660MW external audio MTP board. This identifies the [working overlay selection](https://source.android.com/docs/core/architecture/dto/implement). A's raw bytes and actual selection remain unobserved. The [FiiO 1.0.6 OTA](https://r9pack.fiio.net/beta/R9-update-1.0.6.zip) matches the historical build, pinned Android 10 boot and all three pre-resize A logical sizes. Selected OTA blocks passed operation and partition hashes. Android 10 and 12 stock AVB signatures verified under their matching embedded public keys.
+
+DTC 1.8.1 fdtoverlay test on the SDM 660 base (Android 10 index 8, candidate index 1) with overlay 7 gave the following results. Candidate.2 boot rebuilt byte-identically from the reviewed RGB boot. Its ramdisk and base trees match Android 12.
+
+| Base | Android 10 overlay | Android 12 overlay |
+|---|---|---|
+| Android 10 boot and recovery | Pass | Pass |
+| Candidate.2 boot and Android 12 recovery | FDT_ERR_NOTFOUND | Pass |
+
+Android 10 overlay 7 targets `rmnet_ipa` in fragment 69. This is its only missing symbol against candidate.2. The stock Android 10 ABL contains a UFDT overlay failure path and [Android 10 libufdt](https://android.googlesource.com/platform/system/libufdt/+/android-10.0.0_r1/ufdt_overlay.c#261) rejects unresolved symbols before kernel startup. Both stock recovery images contain their respective embedded overlays. The offline result establishes an incompatible pairing, not the cause of the observed fallback.
+
+Candidate.2's parent authenticates Android 12 DTBO and recovery prefixes. Both fail against 1.0.6. The development keys differ from both stock builds. The child index at location 2 matches Android 12 (1644019200 versus Android 10's 1596585600). No direct evidence of rollback rejection. The reference kernel lacks CONFIG_PSTORE.
+
+Proposed first change under separate approval only: replace dtbo_a with the existing 8 MiB Android 12 stock dtbo.img (SHA-256 `0ee31c686f8912733cd78bc4c8899eb03c6fde967318689a2f85506e731cb56e`) while B stays active. Preserve recovery, B and both bootloaders. Recheck B and A flags before considering another boot. A's recovery descriptor, firmware and key acceptance remain unresolved. B has initialized shared userdata again. No automatic retry or reset.
 
 ## Physical Stage 4 checkpoint · 2026-12-27
 
