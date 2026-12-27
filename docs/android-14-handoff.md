@@ -4,6 +4,15 @@
 
 ## M6 offline review
 
+### Direct fastbootd readiness check
+
+At `0994861` on 2026-12-27 the owner chose direct ADB entry and deferred the rear-button test. The checked-in collector confirmed completed Android 12 beta B, unlocked/orange and idle updater. `adb -d reboot fastboot` reached one userspace fastbootd reporting sdm660_64, Android 12, two slots, current B, both successful=yes and unbootable=no, snapshot-update-status=none, secure=yes and unlocked=yes. No slot selection, flash, reset, root or configuration change was requested.
+
+- Android and fastbootd both confirmed physical vbmeta_system_a/b at 65,536 bytes each. The 4,096-byte child fits. All seven logical sizes matched metadata slot 1. system_ext_a could not be opened, consistent with its absence. Super starts at sector 2359296 with zero alignment offset and 512-byte device sectors. This updates the older capacity and snapshot unknowns below. The offline checker still describes its original capture. Slot 2 lpdump returned 129 with no data, and Android snapshotctl lacked permission.
+- The live B vbmeta SHA-256 matched the stock Android 12 combined digest `161b6fb8282509637542cfa9d5159f95e6cfd1de3a88418601ea11f8de1bace3`. This identifies the reported metadata, not the patched boot bytes. The installed RGB Lab APK matched the pinned return kit. Shared data is file-encrypted ext4 with inlinecrypt.
+- Fastbootd reported fetch unsupported on user builds. Partition hash, retry and stored rollback queries yielded no values. A payload identity, candidate key acceptance, safe metadata publication, clean B reprovisioning and independent recovery remain unresolved. **NO-GO.**
+- With B still successful and current, normal fastboot reboot returned OKAY. Android completed startup on B with build eng.FiiO.20241105.121144, kernel 4.19.157-perf, Permissive SELinux and idle updater. Both recorded logical maps, vbmeta digest and RGB APK digest matched before and after. Both LED nodes were present. No physical lighting or audio test was performed.
+
 ### Signed chain and A-only plan
 
 **NO-GO for a physical trial.** The [development AVB chain](android-14-avb-review.md#candidate2-signed-development-chain) verified against candidate.2 and provisional stock Android 12 recovery and DTBO. The [clean-data plan](android-14-data-review.md#clean-data-decision) accepts loss of installed data while preserving the B firmware and providing the [Android 12 RGB return kit](recovery.md#candidate2-return-plan). There is no device authorization in this handoff.
