@@ -2,7 +2,7 @@
 
 ## Physical XMOS failed-open trial
 
-**A booted Android 14 and stayed up through 156.84 seconds of monitoring.** The display slept normally after a 60-second inactivity timeout. Leave the current session intact. This was one boot. Sustained playback, wake, subsequent boots and long-term stability remain untested.
+**A reached 950.33 seconds on one Android 14 boot.** Across 20 samples from 365.8 seconds onward, the boot ID and process IDs for system server, Launcher3, System UI and audioserver stayed constant. SELinux stayed enforcing and encrypted file storage remained active. The display slept normally. The phone process repeatedly timed out. Leave this boot intact. Wake, sustained playback, repeat boots and overnight stability remain untested.
 
 The owner approved only boot_a and vbmeta_a and one normal A start. Green START reported A active, successful and bootable with five retries, B successful and bootable with seven. Bootloader Fastboot accepted the transfer but rejected the boot_a write with unknown command. After a fresh check in fastbootd, both explicit A writes returned OKAY. Capacities, active A and both successful flags matched before and after each. A fastbootd lacks snapshot status and retry counts. No raw device readback, B write, slot switch, reset, policy change or storage change. No remaining device authorization from this trial.
 
@@ -17,6 +17,20 @@ Android reported the expected combined digest `7e5a851d70024c27908eb72148b238202
 The kernel still reported errno −13 on ttyHS2. All ten retries ran. At 4.061 s after denial, the existing empty-handle branch logged that it could not close ttyHS2. The power-off routine returned and version work finished 5 ms later. The earlier restart did not recur during observation. This supports the failed-open diagnosis without establishing a previous panic or successful serial communication.
 
 System server, Launcher3, System UI and audioserver had stable process IDs across spot checks. AudioFlinger and audio policy were available and mixer outputs were idle. One separate process named init (PID 2272) aborted during startup. PID 1 remained alive. The crash helper could not attach under enforcing policy, so the specific cause remains unknown. The crash buffer still showed one fatal entry at 127.8 s. No playback, UI interaction or display wake was requested.
+
+### Physical framework checks and startup failures
+
+Repeated the passive probes from [the framework lab](../scripts/framework-guest/lab.py) and [permission checks](../scripts/framework-guest/permission-check.sh) over authenticated USB. All 11 named services were listed, including AudioFlinger and audio policy. Both zygotes, SurfaceFlinger and System UI were present. Activity Manager reported ready and booted, user 0 was running unlocked and PermissionController had no pending or held startup record. The screen stayed asleep. These probes do not exercise the lab's Binder instrumentation, app launches, simulated device writes or PCM playback. The stock-only audit was not run. The updater client was absent, so updater idle was unverified.
+
+**The event check failed.** 44 application timeouts were visible at 945 seconds, all in `com.android.phone`. Activity Manager killed and restarted the persistent process roughly every 20.5 seconds. The main thread in a retained ANR trace went from PhoneApp through PhoneFactory and RIL hardware configuration to IRadio.getService. The same process logged repeated waits for `android.hardware.radio@1.4::IRadio/slot1`. This is separate from the native abort.
+
+Stock and trial vendor manifests both advertise that radio, and both include the same GSM, CDMA and IMS feature files. The live property is `ro.radio.noril=yes`. This value suppresses cellular support in the stock Android 12 RIL constructor. Offline DEX inspection showed the Android 14 constructor omits that guard. It treats any of voice, SMS or mobile data as sufficient. Resource IDs in TelephonyManager matched `config_voice_capable`, `config_sms_capable` and `config_mobile_data_capable`, all true on A. Test all three false offline before considering a new image. Check for radio waits and recurring ANRs, then regress boot, connectivity and audio. No package was disabled.
+
+**The single native abort remains unattributed.** At roughly 24.5 seconds, a process named init (PID 2272) aborted near the launch of r9_cd_events (2274). The crash helper could not attach. The strongest lead is the boot-complete start of qti-testscripts in vendor init.qcom.rc. Its product script is absent on A. In an offline scan of explicit service labels in system, system_ext, product and vendor, only qti-testscripts lacked a matching process type declaration in the scanned CIL on both stock and trial. The exec file type is distinct. [Android 14 init](https://android.googlesource.com/platform/system/core/%2B/refs/tags/android-14.0.0_r74/init/service.cpp) treats a failed setexeccon as fatal before exec. No captured line binds that PID to the service. Keep enforcement intact and isolate this separately from telephony.
+
+### Stock and port package comparison
+
+Manifest package IDs from standalone APKs in system, system_ext, vendor and product yielded 188 stock and 143 trial IDs. There were 103 shared, 85 stock-only and 40 trial-only IDs. Two port NetworkStack APKs share one ID. This excludes nested APEX contents. At 945 seconds 141 trial IDs appeared in the enabled system package list. Exact process names included port-only NFC, secure element, messaging and emulator multidisplay. Check hardware declarations and dependencies before pruning. Process presence alone does not establish a fault.
 
 ## Offline XMOS failed-open fix
 
