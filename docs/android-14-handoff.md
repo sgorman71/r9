@@ -1,5 +1,58 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Google services on A
+
+### Trial history
+
+The verified APKs from the [removable experiment](#removable-google-package-experiment) are now backed by system partitions. Existing copies on shared userdata were selected as updated system apps with identical hashes. Clean-user setup and fallback with that data remain untested. Avoid publishing proprietary inputs, credentials, device logs or development trust.
+
+| Trial | Actual A writes | Outcome |
+| --- | --- | --- |
+| First | system, system_ext, vbmeta_system | All three privileged and READ_DEVICE_CONFIG granted. Store failed device-policy checks. A Play services permission listener failed. |
+| Second | system, system_ext, vbmeta_system | Store reached UnauthenticatedMainActivity. Eight Play services startup crashes involved user queries, subscriptions or location hardware. |
+| Third | system, vbmeta_system | Store reached UnauthenticatedMainActivity in 710 ms. Five Play services crashes through uptime 149 s, all involving user queries. Hold sign-in. |
+
+The first trial used 16 explicit grants. The second added MANAGE_USERS for Store and OBSERVE_GRANT_REVOKE_PERMISSIONS for Play services. The third added MANAGE_USERS, READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE for Play services. The reviewed XML contains 21 grants and 130 explicit denials for matched privileged requests. This count excludes automatic system permissions. Play services and Services Framework share a UID, so grants can apply to both even where one package has a denial. No signature substitution or SELinux exception. Reassess these privileges before release.
+
+On trial three, both the live XML and Package Manager allowed MANAGE_USERS for Play services and denied it for Services Framework. Their shared UID lacked it. READ_PRIVILEGED_PHONE_STATE and LOCATION_HARDWARE were granted. The regression test pins the conflicting Framework denial for this historical trial. Test a consistent policy separately before considering any further grants. No sign-in, download or certification test yet.
+
+All trials passed independent review, filesystem checks and AVB verification. The combined vbmeta digests in trial order were
+
+- bc34647d00b0493959ca8fb7ea7e46240826f7c9f80c388bfb0e05fb9b6410cd
+- 9804c9027411673a50ce9aaa06c9e047001047ef01f5097c07c9437380c7d448
+- 3b0be626525847c048d6ffa3a7271634b53e69c36e91ed2a5c982986049e15b7
+
+A booted with SELinux enforcing and Qualcomm ICE unchanged. B was bootable and marked successful at the write checks. No B firmware writes, slot switch or wipe. Shared app state and time settings can carry across slots. Update status was unavailable. No raw partition readback. These are development trials, not release images.
+
+### Offline reconstruction and checks
+
+The [staging helper](../scripts/r9-m6-google.py) expects the pinned private cellular trial directory with verified-inputs.json, play/release.zip and three verified APKs. The second input is a private JSON object mapping Android framework permission names to protection strings from the running API 34 build, filtered to privileged definitions, serialized with sorted keys. Match the pinned hash. Use the pinned Mac build tools and a fresh private directory.
+
+```sh
+umask 077
+python3 -B tests/test-r9-m6-google.py inbox/m6-telephony inbox/m6-google/perm.json ../java/sdk/android-15/aapt2
+python3 -B scripts/r9-m6-google.py stage inbox/m6-telephony inbox/m6-google/perm.json ../java/sdk/android-15/aapt2 inbox/m6-google/rebuild
+```
+
+In the isolated builder check the payload hash and unpack payload.tar in an empty temporary directory. Run read-only e2fsck before and after applying each part's debugfs command file to its corresponding staged raw file. Reuse the exact verified system_ext raw and signed image when unchanged. Run the same staging command with verify in place of stage before building hash trees or signing. This helper does not sign, flash or install anything. Use the existing [AVB logic](../scripts/r9-m6-avb.py) to sign and replay the child, check both levels against their respective keys, compare descriptors and confirm combined digest. Packaging that orchestration into the final build remains open.
+
+
+### Owner acceptance checklist for the flashable ZIP
+
+| Feature | Evidence and release check |
+| --- | --- |
+| Full-resolution audio | Pending. Verify known files and physical output rate, depth, routing and level on a suitable load. Keep external amplification muted until output safety is established. |
+| Playback status | Restore a status-bar indicator during playback. Check sample rate, bit depth and bitrate against the stream and measured output. |
+| Gain and routing | Confirm Low, Medium, High, Super High and Ultra High where supported. Check PO, PRE OUT, LO and PO + PRE OUT independently. |
+| Volume indication | Restore the stock desktop-style level display for knob changes, including fixed line out behavior. |
+| RGB Lab | Fix startup under enforcing policy, then verify independent strip and knob lighting, artwork and wake. |
+| Google Play | Verify service stability and user-controlled sign-in, install and update on clean userdata. |
+| Ethernet | Restore the hardware enable command and Settings page. Verify wired link, DHCP, persistence and Wi-Fi fallback. |
+| Region and time | US English and America/New_York persisted after reboot, automatic time on and automatic zone off. Check region picker, daylight saving and location preferences separately. |
+| Other cleanup | Check the unsupported camera and flashlight tile, DAC clicks, native init abort and repeat boots. |
+
+Compared Settings, SystemUI and framework-res from R9 Android 10 1.0.6, the 2024-11-05 Android 12 beta and the Android 14 port. Among 267 selected flags, resources and classes, 198 named classes or resources were found in both stock images and absent by name on the port. Both stock builds include GainPreferenceController, ShowSampleRatePreferenceController, SampleRateStatusControler, KnobVolControl, FiioDeskVolumeView and EthernetSettings. Both advertise dual LEDs and the desktop volume display. Presence does not establish behavior. See [the existing framework call inventory](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths) before restoring vendor controls.
+
 ## Physical cellular overlay trial
 
 **Android 14 booted on A with all three cellular capabilities false.** A signed copy of the [offline overlay](#offline-cellular-capability-trial) is enabled and immutable at `/product/overlay/R9Cellular.apk`. The package targets android. The phone service registered, and the boot animation finished at 23.754 seconds. Over 32 checks from uptime 43.60 through 1010.62 seconds on one boot the same phone, system server, launcher, System UI and audio server processes remained. No radio slot1 waits, phone deaths or ANRs were observed, versus 44 ANRs by 945 seconds previously. This included owner interaction.
@@ -27,7 +80,7 @@ After the baseline, the owner chose Play Store and declined Music. The [Android 
 | com.google.android.gms | 232518044 | dfca71b10a2d5c99a36fb7b15436f2e6b529a439caf500aa7ff855bfa1aaa0a8 |
 | com.android.vending | 83662520 | a11f673c924a5900672793ec631408d0a8b0f50191cc22208da6bd5202e8bdf1 |
 
-**Store startup failed.** Google services repeatedly threw SecurityException for READ_DEVICE_CONFIG. The live platform defines it as signature or preinstalled and denied all three ordinary apps. Force-stopped the three packages and verified the crash loop ceased. Keep them closed. The APKs remain on shared userdata. Review cleanup before a stock fallback.
+**Store startup failed.** Google services repeatedly threw SecurityException for READ_DEVICE_CONFIG. The live platform defines it as signature or preinstalled and denied all three ordinary apps. Force-stopped the three packages and verified the crash loop ceased. This stop was superseded by the [firmware trials](#google-services-on-a). The APKs remain on shared userdata. Review cleanup before a stock fallback.
 
 A separate integration review is needed. Product has about 31 MiB free, system 197 and system_ext 129. The three APKs total about 218 MiB. Do not assume the archive layout fits. Its three privileged permission entries list 153 requests in total. Review those individually, dependencies, setup impact, signing, data compatibility and distribution before any firmware change. No evidence of certification or working sign-in.
 
