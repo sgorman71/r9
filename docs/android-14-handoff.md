@@ -1,8 +1,48 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical cellular overlay trial
+
+**Android 14 booted on A with all three cellular capabilities false.** A signed copy of the [offline overlay](#offline-cellular-capability-trial) is enabled and immutable at `/product/overlay/R9Cellular.apk`. The package targets android. The phone service registered, and the boot animation finished at 23.754 seconds. Over 32 checks from uptime 43.60 through 1010.62 seconds on one boot the same phone, system server, launcher, System UI and audio server processes remained. No radio slot1 waits, phone deaths or ANRs were observed, versus 44 ANRs by 945 seconds previously. This included owner interaction.
+
+### Image and device checks
+
+The existing lab signer produced a v3 APK which passed signature and alignment checks. The private build under inbox/m6-telephony added just that APK as root, mode 0644, system_file. The 402 existing entries matched by path, contents, mode, owner, group and security attributes. Read-only e2fsck passed. Product remained 338,198,528 bytes including its hashtree. Both AVB levels verified under the existing keys. The child rebuilt identically and only its product descriptor changed. The live combined digest matched `cc46a364fba7e77c0b34a8513d65c5886fc94acf3499dce99ab53beef1524dc4`. Keep the previous product and child together in inbox/m6-xmos for any separately approved reversal.
+
+The owner approved only product_a, vbmeta_system_a and one normal start. Both writes returned OKAY. Fastboot issued an automatic resize at the unchanged product size. Both slots reported successful and bootable before and after each write. Android updater state was unavailable and fastbootd rejected snapshot-update-status as unknown. No raw readback, B write, slot switch, wipe, ICE change or SELinux change. User 0 unlocked, all 11 named framework services were present and Android reported validated Wi-Fi. No audible playback test.
+
+### Other findings on this boot
+
+- A separate init process aborted once again. RGB Lab also failed during boot. SELinux denied r9_rgb_app lookup of activity_service and a tmpfs write. ActivityThread could not attach and Activity Manager recorded a process start timeout. Preserve enforcement and reproduce app startup separately from the LED access tests.
+- With the cable connected, EthernetService ran but tracked no eth0. Stock Settings includes EthernetSettings and restores the Ethernet switch through CommonUtils.fiioConfigEthernet when config_fiio_show_ethernet is true. Its ethernet_on value of 2 enables the hardware via fiio_control/misc_config. The port lacks this page and the setting was unset. No hardware control writes attempted.
+- Camera service enumerated zero devices. The port advertises camera flash and includes the flashlight tile. The owner disabled touch and lock sounds. DAC cycling had occurred alongside system audio activity. No specific source for the physical clicks was proven.
+- The port lacks the Google package set. Extracted stock Play Store and Music failed standalone APK signature verification. The two Google dependencies passed individually. No signatures were bypassed.
+
+### Removable Google package experiment
+
+After the baseline, the owner chose Play Store and declined Music. The [Android 14 ARM64 release](https://github.com/MindTheGapps/14.0.0-arm64/releases/tag/MindTheGapps-14.0.0-arm64-20250203_200051) matched its published SHA-256 `6e1c3616862ce5b33e2b96074f86ae846eb1351a26a980e1ed140f8a7e7a4fd6`. No archive installer ran. API 34 APK verification and comparison against the corresponding stock certificate fingerprints passed. ADB installed the three APKs atomically without automatic permission grants. No account or playback test.
+
+| Package | Version code | APK SHA-256 |
+|---|---:|---|
+| com.google.android.gsf | 34 | e12c09b9af8e97397b68a464ea5613033c0404471d5c8259906f24c4aaed8783 |
+| com.google.android.gms | 232518044 | dfca71b10a2d5c99a36fb7b15436f2e6b529a439caf500aa7ff855bfa1aaa0a8 |
+| com.android.vending | 83662520 | a11f673c924a5900672793ec631408d0a8b0f50191cc22208da6bd5202e8bdf1 |
+
+**Store startup failed.** Google services repeatedly threw SecurityException for READ_DEVICE_CONFIG. The live platform defines it as signature or preinstalled and denied all three ordinary apps. Force-stopped the three packages and verified the crash loop ceased. Keep them closed. The APKs remain on shared userdata. Review cleanup before a stock fallback.
+
+A separate integration review is needed. Product has about 31 MiB free, system 197 and system_ext 129. The three APKs total about 218 MiB. Do not assume the archive layout fits. Its three privileged permission entries list 153 requests in total. Review those individually, dependencies, setup impact, signing, data compatibility and distribution before any firmware change. No evidence of certification or working sign-in.
+
+### Reproducible ZIP checklist
+
+[M8](../backlog.md) remains open. This boot is evidence for one A trial, not a release image. Distinguish these layers during rebuild and clean-device acceptance.
+
+- Keep the [XMOS fix](#physical-xmos-failed-open-trial), checker compatibility and audio binding together with the product overlay. Convert the private product insertion into a reproducible signed build step. Exclude development USB trust and logging from release. Verify the complete chain and slot boundaries from fresh inputs.
+- Track [stock Settings and SystemUI control paths](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths), Ethernet enablement and UI, camera and flashlight declarations, RGB Lab startup, hardware volume and routing, DAC clicks, actual playback and reboot persistence. Validate output safety before external playback. Recheck Wi-Fi, Ethernet and telephony after a clean setup.
+- Treat Google apps installed by ADB as shared userdata only. Decide installation and redistribution separately. Never bundle credentials or assume an app present after a dirty flash ships in the ZIP.
+- Require device and layout checks, verified update state, independent recovery, preservation of B, rollback rehearsal, enforcing policy, Qualcomm ICE and current security review before packaging. Trial authorization does not extend to a ZIP installation.
+
 ## Offline cellular capability trial
 
-**Built and verified offline only.** The running R9 still has the original capabilities. The [builder](../scripts/r9-m6-telephony.py) creates an unsigned, code-free static resource overlay for preinstallation under product/overlay. It maps only config_voice_capable, config_sms_capable and config_mobile_data_capable to false. The trial framework declares no overlayable groups and product has no overlay config file. See [Android overlay rules](https://source.android.com/docs/core/runtime/rros). No feature XML, radio manifest, APK from the base image, SELinux policy or encryption setting changed.
+**Built and verified offline only.** The original baseline had all three capabilities enabled. The [builder](../scripts/r9-m6-telephony.py) creates an unsigned, code-free static resource overlay for preinstallation under product/overlay. It maps only config_voice_capable, config_sms_capable and config_mobile_data_capable to false. The trial framework declares no overlayable groups and product has no overlay config file. See [Android overlay rules](https://source.android.com/docs/core/runtime/rros). No feature XML, radio manifest, APK from the base image, SELinux policy or encryption setting changed.
 
 On the Mac use the exact system/framework/framework-res.apk extracted from the running build's offline system image. Use a fresh output path. From the repository root run
 
