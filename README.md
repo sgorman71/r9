@@ -6,6 +6,8 @@ Match the volume knob and light strip to the album playing on your R9. Give each
 
 > **Use at your own risk.** This unofficial build targets only FiiO’s **November 2024 Android 12 beta** for the R9. Custom colors require flashing a modified boot image on an unlocked device. You could lose data or brick the R9. Read the [recovery limits](docs/recovery.md) before you start. Returning to Android 10 after migration remains untested.
 
+**Android 14 hardware trial** — The [offline audio edit and physical results](docs/android-14-handoff.md#physical-audio-binding-trial) cover primary audio initialization and the remaining reboot.
+
 **Android 14 development** — Start with the [M6 Mac audit and release handoff](docs/android-14-handoff.md). See the [ROM roadmap](docs/android-14-roadmap.md), [test results](Android%2014%20port/README.md) and [M1 Mac lab guide](docs/android-14-m1-mac.md). The [integrated offline candidate](docs/android-14-fiio-candidate.md#integrated-offline-candidate) is development-only. The [offline M6 review](docs/android-14-handoff.md#m6-offline-review) documents the candidate.2 RGB fix, layout checker and outstanding recovery risks. The [development AVB chain](docs/android-14-avb-review.md#offline-replay) is verified only against offline inputs. No Android 14 build is available for installation. The [offline installation rehearsal](docs/android-14-handoff.md#offline-installation-rehearsal) verified simulated A and B payloads. Safe publication of the shared partition map remains open.
 
 ## What the build changes

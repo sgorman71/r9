@@ -1,5 +1,27 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Physical audio binding trial
+
+**A started System UI but rebooted to recovery. Daily use remains NO-GO.** Two clean starts with the normal-init private diagnostic passed primary-user setup. Both USB logs ended around primary audio initialization. The second showed DeviceHalHidl NOT_ENOUGH_DATA on getMasterVolume and getMasterMute. The candidate still used the M4 preload despite the [later lab result](android-14-startup.md#primary-audio). The existing encryption policy conflict explains a subsequent failure and does not establish the original cause.
+
+The A-only trial replaced the preload with the lab's direct dependency in the 64-bit 6.0 adapter. The authenticated diagnostic still includes development host trust. Both AVB levels verified offline, the raw filesystem digest matched across Mac and Linux, e2fsck passed and all 3,575 entries matched the expected inventory. B fastbootd reported no snapshot. B remained successful and bootable through the writes, shared userdata erase and A activation. No B firmware was written. Recheck flags before further action.
+
+On the R9, A reported Android 14 and Enforcing. AudioFlinger loaded primary handle 10 and opened 48 kHz streams. No DeviceHalHidl transaction failure appeared in this capture. A2DP returned -22. Activity Manager reached readiness at 29.241 seconds and launched System UI. USB logs end during codec probing without a captured fatal exception. The owner observed a black screen, reboot and recovery warning. Playback, boot completion and the cause of the restart remain unverified. Avoid further resets without a new evidence collection plan.
+
+### Reproduce the offline audio edit
+
+Use a fresh, disposable 1,241,513,984-byte raw filesystem copy from the verified candidate.2 system before adding the AVB footer. Never distribute a developer-authorized image. From the repository root with the lab e2fsprogs tools on PATH, run the following against that copy only. The debugfs steps assume the original translated client has one link and the destination is absent. Stop on any unexpected output. The script pins all four files and replaces the preload with blank lines to preserve file size.
+
+```sh
+python3 -B tests/test-r9-m6-audio.py
+debugfs -w -R 'ln /system/lib64/r9/android.hardware.audio@6.0.so /system/lib64/hw/r9.so' inbox/audio-work.img
+debugfs -w -R 'set_inode_field /system/lib64/hw/r9.so links_count 2' inbox/audio-work.img
+python3 -B scripts/r9-m6-audio.py inbox/audio-work.img
+e2fsck -fn inbox/audio-work.img
+```
+
+The output is an unsigned filesystem. Verify the full inventory, rebuild the system hash tree and sign the matching child metadata with the existing development identity before any hardware consideration. Keep the generic client, VNDK 31, vendor and enforcing policy unchanged. This experimental edit is separate from the pinned candidate.2 builder.
+
 ## Primary user storage diagnostic
 
 **Android 14 executed on A with SELinux Enforcing and VNDK 31. Boot completion remains unverified.** A private diagnostic changed the init recovery prompt to show the full menu while preserving the failure reason. The owner photographed both the reason and command line confirming `init_user0_failed`. A separate early USB diagnostic ran the same `vdc --wait cryptfs init_user0` before framework startup. Authenticated ADB reported A, release 14 and the expected diagnostic vbmeta digest. The diagnostic intentionally stops before framework startup. Do not use it as a normal boot image.

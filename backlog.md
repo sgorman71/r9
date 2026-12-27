@@ -4,10 +4,11 @@
 
 ## Android 14 port
 
-**[M6 hardware diagnostics](docs/android-14-handoff.md#primary-user-storage-diagnostic) · NO-GO for daily use.** Android 14 A reached authenticated early USB with SELinux Enforcing and VNDK 31. A repeat boot failed while preparing encrypted user storage. B remains the firmware fallback.
+**[M6 hardware diagnostics](docs/android-14-handoff.md#physical-audio-binding-trial) · NO-GO for daily use.** Android 14 A reached authenticated early USB with SELinux Enforcing and VNDK 31. A repeat boot failed while preparing encrypted user storage. B remains the firmware fallback.
 
 - [x] Identify the recovery request and capture the failing storage directory on A.
-- [ ] Capture the first failure on clean userdata with normal init, resolve it and verify a second boot with the same encrypted data. Remove diagnostic host trust before release.
+- [x] Carry the direct 6.0 audio dependency from the guest to A and verify primary initialization on hardware.
+- [ ] Capture the restart after Activity Manager readiness, resolve it and verify a second boot with the same encrypted data. Verify physical audio, A2DP and RGB. Remove development host trust before release.
 
 - [x] Review candidate.1 boot, categorized access, AVB, A-only placement and shared-data rollback offline.
 - [x] Correct the LED policy for categorized apps, reconcile build identity and verify [candidate.2](docs/android-14-handoff.md#candidate2-offline-verification) offline.
