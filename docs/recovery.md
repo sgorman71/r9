@@ -16,6 +16,12 @@ The owner authorized ADB-assisted recovery entry and return. `adb -d reboot reco
 
 This supersedes the initial audit's unknown slot flags and untested software recovery return. Physical-button entry remains untested because the performed entry used ADB. Flags do not identify A's firmware or prove an actual post-migration boot. [Detailed sequence and limits](android-14-handoff.md#2026-12-27--approved-recovery-and-return-check). Installation remains **NO-GO** pending independent recovery, verified restore artifacts and a reviewed hardware candidate.
 
+## Restore artifacts verified, 2026-12-27
+
+The [artifact audit](android-14-handoff.md#2026-12-27--restore-and-candidate-artifact-verification) recovered the exact pinned Android 12 OTA and release kit into the Mac checkout's ignored inbox/restore. All 25 extracted stock partitions matched their size/hash pins; the stock and RGB boot images matched the reviewed references, and a fresh RGB rebuild passed all five test groups. Stock recovery includes recovery and fastbootd. Stock AVB signatures, chained key/location and all seven partition descriptors verified offline. Device trust and stored rollback values remain unknown. These results supersede the initial missing-restore-file finding; they do not prove installed contents or a tested restoration.
+
+Stock boot explicitly requests permissive SELinux. Do not reuse it unchanged as an enforcing Android 14 boot image. Recovery and DTBO artifact sizes are smaller than the live physical partitions; account for padding in any live comparison. No separate Android 10 restore set was located. Physical-button entry, complete recovery dependencies, shared-data/encryption behavior and the exact restore procedure remain open. No device changes occurred during this artifact audit.
+
 ## Observed on the test R9
 
 - Bootloader Fastboot accepted a stock image transfer but rejected RAM boot and slot selection with an unknown-command error.
