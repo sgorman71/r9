@@ -8,8 +8,13 @@ import re
 # Pin only the two lpdump sections, never USB identifiers or an entire private log.
 MAPS = ("84d7718fc0bc9f3a48f80196588a27e87935825acbb37aa2f21a669c926c3047",
         "7f3898f1bdcf66821d59f6ccdcbc7837dab805571c0aba077310ba649a9f2447")
-MANIFEST = "18e3b03cf8e2d90effbb8cf9f80aac829f80c60e37a98fdf558caf23b8be5def"
-RECEIPT = "08c8ff0af0a730b822f593b38b9c368660bfe5602a7240599ef0f6fb5400d49f"
+ORIGINAL_MANIFEST = "18e3b03cf8e2d90effbb8cf9f80aac829f80c60e37a98fdf558caf23b8be5def"
+ORIGINAL_RECEIPT = "08c8ff0af0a730b822f593b38b9c368660bfe5602a7240599ef0f6fb5400d49f"
+REVIEWED = {
+    ORIGINAL_MANIFEST: ORIGINAL_RECEIPT,
+    "cb424327ff7eb768a389a9d829584791fbe6e9eaaffb764e8c4e9abe637a708f":
+        "65f9230e9ccae971b78173a435e902e0603a924504cf47d62d03b5f9eb8d947f",
+}
 PARTS = ("system", "product", "vendor", "system_ext")
 SECTOR = 512
 ALIGN = 2048  # hypothetical 1 MiB start alignment, not measured device geometry
@@ -74,13 +79,23 @@ def project(occupied, limit, sizes):
                           "AVB chain, recovery and shared userdata unresolved"])
 
 
+def reviewed_pair(root):
+    # Keep candidate.1 available as the MLS failure control. Never mix receipts.
+    manifest = root / "candidate.json"
+    require(manifest.is_file() and not manifest.is_symlink() and manifest.stat().st_size < 65536,
+            "missing or invalid manifest")
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    require(digest in REVIEWED, "unreviewed candidate")
+    verify(root / "verification.json", REVIEWED[digest])
+    return digest
+
+
 def check(log, root):
     occupied, limit = audit(log.read_text())
-    verify(root / "candidate.json", MANIFEST)
-    verify(root / "verification.json", RECEIPT)
+    manifest = reviewed_pair(root)
     info = json.loads((root / "candidate.json").read_text())
     proof = json.loads((root / "verification.json").read_text())
-    require(proof["candidate_manifest_sha256"] == MANIFEST and info["group"]["bytes"] == limit,
+    require(proof["candidate_manifest_sha256"] == manifest and info["group"]["bytes"] == limit,
             "receipt or group mismatch")
     sizes = {}
     for part, row in info["partitions"].items():
@@ -89,7 +104,7 @@ def check(log, root):
         verify(root / (part + ".img"), row["sha256"], sizes[part])
     for name, row in info["files"].items():
         verify(root / name, row["sha256"], row["bytes"])
-    return dict(project(occupied, limit, sizes), candidate_sha256=MANIFEST)
+    return dict(project(occupied, limit, sizes), candidate_sha256=manifest)
 
 
 if __name__ == "__main__":

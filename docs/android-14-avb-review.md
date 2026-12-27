@@ -2,6 +2,8 @@
 
 **NO-GO for installation.** The stock chain cannot authenticate the five changed images in `r9-a14-candidate.1`. The candidate lacks both replacement vbmeta images. The review used the saved [M6 evidence](android-14-handoff.md), the Android 12 restore set and the integrated images from `650ce4d`. It involved no device access.
 
+[Candidate.2](android-14-handoff.md#candidate2-offline-verification) changes system and vendor again. Its boot, product and system_ext images still match candidate.1. Recompute descriptors from the selected images before any future signing work. Neither build includes a replacement top-level chain.
+
 ## Descriptor comparison
 
 The pinned avbtool's `info_image` output from the two stock vbmeta images and four candidate logical images matched the retained reports byte for byte. The earlier stock verification covered the chain key and all seven descriptors. Both stock headers have flags zero.

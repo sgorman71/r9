@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-IDENTITY = "r9-a14-candidate.1"
+IDENTITY = "r9-a14-candidate.2"
 PACKAGE = "io.github.sgorman71.rgblab"
 MARKER = "/system/etc/r9-candidate-id"
 APK = "/system/app/RGBLab/RGBLab.apk"
@@ -22,6 +22,8 @@ POLICY = """
 (roletype object_r r9_rgb_led)
 (typeattributeset fs_type (r9_rgb_led))
 (typeattributeset sysfs_type (r9_rgb_led))
+; Match the original sysfs MLS object behavior only for the guarded color type.
+(typeattributeset mlstrustedobject (r9_rgb_led))
 (allow r9_rgb_app sysfs (dir (search)))
 (allow r9_rgb_app r9_rgb_led (file (getattr open write setattr)))
 ; Preserve the FiiO light HAL on the two newly labelled color nodes.
@@ -42,9 +44,21 @@ POLICY = """
 STOP_CONTEXT = "fiio.stop.uac.user u:object_r:r9_uac_stop_prop:s0 exact enum 0 1\n"
 SEAPP = (f"user=_app seinfo=r9_rgb name={PACKAGE} domain=r9_rgb_app "
          "type=app_data_file levelFrom=all\n")
-PROPERTIES = {"ro.product.model": "FiiO R9", "ro.build.id": "R9A14.1",
-              "ro.build.version.incremental": IDENTITY,
-              "ro.build.fingerprint": "fiio/r9/r9:14/R9A14.1/" + IDENTITY + ":userdebug/dev-keys"}
+BUILD_ID = "R9A14.2"
+FINGERPRINT = f"fiio/r9/r9:14/{BUILD_ID}/{IDENTITY}:user/dev-keys"
+PROPERTIES = {
+    "ro.product.brand": "fiio", "ro.product.name": "r9", "ro.product.device": "r9",
+    "ro.product.manufacturer": "FiiO", "ro.product.model": "FiiO R9",
+    "ro.build.display.id": BUILD_ID, "ro.build.product": "r9", "ro.build.flavor": "r9-user",
+    "ro.build.description": f"r9-user 14 {BUILD_ID} {IDENTITY} dev-keys",
+}
+# Preserve the original product, system_ext and vendor partition provenance.
+for prefix in ("ro.build.", "ro.system.build."):
+    PROPERTIES.update({prefix + "id": BUILD_ID, prefix + "version.incremental": IDENTITY,
+                       prefix + "type": "user", prefix + "tags": "dev-keys",
+                       prefix + "fingerprint": FINGERPRINT})
+for field in ("brand", "name", "device", "manufacturer", "model"):
+    PROPERTIES["ro.product.system." + field] = PROPERTIES["ro.product." + field]
 BLOCKERS = ["Hardware boot and enforcing policy load not validated",
             "No trusted top-level AVB chain or device rollback validation",
             "USB DAC mode producer and ssusb controls not integrated",
@@ -69,10 +83,10 @@ def access_checks(access):
     """Positive LED/stop observations and denials in the compiled candidate policy."""
     checks = []
 
-    def expect(domain, target, kind, permission, allowed):
-        if access.allows(domain, target, kind, permission) != allowed:
+    def expect(domain, target, kind, permission, allowed, level="s0"):
+        if access.allows(domain, target, kind, permission, source_level=level) != allowed:
             raise ValueError(f"unexpected candidate permission: {domain} {target} {kind} {permission}")
-        checks.append([domain, target, kind, permission, allowed])
+        checks.append([domain, target, kind, permission, allowed, level])
 
     for permission in ("open", "write", "getattr", "setattr"):
         expect("r9_rgb_app", "r9_rgb_led", "file", permission, True)
@@ -85,6 +99,17 @@ def access_checks(access):
         expect("r9_rgb_app", target, kind, permission, False)
     expect("hal_light_default", "r9_rgb_led", "file", "write", True)
     expect("vendor_init", "r9_uac_stop_prop", "file", "read", True)
+    expect("vendor_init", "r9_rgb_led", "file", "setattr", True)
+    for level in ("s0:c0,c256,c512,c768", "s0:c42,c256,c522,c768"):
+        expect("r9_rgb_app", "sysfs", "dir", "search", True, level)
+        for permission in ("open", "write", "getattr", "setattr"):
+            expect("r9_rgb_app", "r9_rgb_led", "file", permission, True, level)
+        for target, kind, permission in (("sysfs", "file", "write"),
+                                         ("block_device", "blk_file", "write"),
+                                         ("default_prop", "property_service", "set"),
+                                         ("r9_uac_stop_prop", "property_service", "set")):
+            expect("r9_rgb_app", target, kind, permission, False, level)
+        expect("untrusted_app", "r9_rgb_led", "file", "write", False, level)
     return checks
 
 

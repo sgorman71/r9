@@ -11,7 +11,8 @@ public final class RecoveryTest {
         assert !Recovery.verified(key,Recovery.identity("FiiO R9","eng.FiiO.20241105.121144","_b",44));
         assert !Recovery.verified("", "");
         assert Recovery.identity("other",v,"_b",44).isEmpty();
-        assert Recovery.supported("FiiO R9",Recovery.CANDIDATE,true);
+        assert Recovery.supported("FiiO R9","r9-a14-candidate.2",true);
+        assert !Recovery.supported("FiiO R9","r9-a14-candidate.1",true);
         assert !Recovery.supported("FiiO R9",Recovery.CANDIDATE,false);
         assert !Recovery.supported("other",Recovery.CANDIDATE,true);
         assert !Recovery.supported("FiiO R9","generic-android-14",true);

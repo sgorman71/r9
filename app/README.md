@@ -71,7 +71,7 @@ The production manifest remains unchanged. `bash scripts/build-lab.sh --candidat
 
 Use a separately approved private candidate LAB_KEYS directory outside Git. The current candidate key differs from the Android 12 release key; its APK cannot update that installation in place. Never solve this by clearing app data, uninstalling or wiping without separate device approval. No key is included in the ROM bundle. See [candidate integration and signing limits](../docs/android-14-fiio-candidate.md) for the policy and packaging evidence.
 
-The additional compatibility path requires FiiO R9, exact build `r9-a14-candidate.1` and its exact read-only system marker. It does not allow generic GSIs and does not prove an RGB kernel is installed. The ROM binds LED permissions to this package and its candidate signer. Hardware verification and background recovery on Android 14 remain untested; ordinary Android 10/12 paths retain their existing checks.
+The additional compatibility path requires FiiO R9, exact build `r9-a14-candidate.2` and its exact read-only system marker. It does not allow generic GSIs and does not prove an RGB kernel is installed. The ROM binds LED permissions to this package and its candidate signer. Hardware verification and background recovery on Android 14 remain untested; ordinary Android 10/12 paths retain their existing checks.
 
 ## Acceptance check
 

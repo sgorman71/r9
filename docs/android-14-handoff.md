@@ -4,15 +4,37 @@
 
 ## M6 offline review
 
-**NO-GO for candidate.1.** The [boot and policy review](android-14-boot-review.md) reproduced an LED write denial with both modeled Android app identities. The original 15 decisions used an uncategorized subject. The [AVB review](android-14-avb-review.md) found five incompatible stock descriptors and two missing replacement metadata images. The [shared-data review](android-14-data-review.md) found no demonstrated rollback for the shared ext4 data and hardware-bound keys. The current candidate remains unchanged. No device access occurred during this review.
+### Candidate.2 offline verification
+
+**First installation remains NO-GO.** Candidate.2 addresses the categorized RGB denial and build identity mismatch from candidate.1. See [identity, policy and replay](android-14-fiio-candidate.md#candidate2-identity-and-led-access). Android runtime enforcement, selected app context and physical RGB writes remain untested.
+
+The local build used the approved candidate signer. The two signed APKs matched. The reviewed boot and public certificate are byte-identical to candidate.1. System and vendor each matched across two independent builds. The manifest records reuse of the previous verified product and system_ext images. Comparing path, file digest and metadata across 3,573 system and 4,115 vendor entries isolated the changes to build.prop, RGBLab.apk, the candidate marker and vendor_sepolicy.cil. The scoped audio libraries and FiiO service payloads were unchanged.
+
+| Candidate.2 file | SHA-256 |
+|---|---|
+| `product.img` | `844067638a718bbd4968f9dbd0f42f19c88e6023e54a4174f7ca27f697f16a25` |
+| `system.img` | `f50aaebe2a95f0a86b870a51586158f782533cb40e5185358f39ce19ff867f36` |
+| `system_ext.img` | `07de5b06e9fcf0c4587dc335e884c3f02c0123f88262268aa3c44a0e3ed6d930` |
+| `vendor.img` | `e32072feb92b4a9f4f65bec7f2f9af287da08b162dfaf003fe0a6edf4427b8c8` |
+| `boot.img` | `0b43bf572058e66a8efec1b3aedfa52979864316c73965e16bbcfcdeb0087968` |
+| `rgb-lab.apk` | `e716787cfef7e7f045a1909f503d949d097cbf47e34261cf0026c29dbc8dcb75` |
+
+
+All five serialized-image tests passed. Compiling the packaged policy reproduced the intended SHA-256 `be8e27c22e7ab028dba5cb4c36baba37213ef1541aced45f992b6190428b7cd1` with neverallow checks enabled. It passed 299 existing service decisions, 36 candidate decisions including both app category sets, and nine compiled label checks. Both VNDK 31 architectures and all four AVB hash trees passed verification. The receipt SHA-256 is `65f9230e9ccae971b78173a435e902e0603a924504cf47d62d03b5f9eb8d947f` for manifest `cb424327ff7eb768a389a9d829584791fbe6e9eaaffb764e8c4e9abe637a708f`. The expanded sizes are unchanged, so the A-only model below still applies.
+
+Use the ignored Mac directory `inbox/candidate2` for this build. Original candidate.1 hashes, limitations and test results below remain historical. The new images require their own AVB descriptors and reviewed signing chain. Physical recovery, A firmware dependencies, shared data and key preservation remain unresolved. No R9 commands or M5 Android guest runs occurred.
+
+### Candidate.1 failure control
+
+**NO-GO for candidate.1.** The [boot and policy review](android-14-boot-review.md) reproduced an LED write denial with both modeled Android app identities. The original 15 decisions used an uncategorized subject. The [AVB review](android-14-avb-review.md) found five incompatible stock descriptors and two missing replacement metadata images. The [shared-data review](android-14-data-review.md) found no demonstrated rollback for the shared ext4 data and hardware-bound keys. That review left candidate.1 intact. No device access occurred during the review or candidate.2 work.
 
 ### A-only allocation model
 
-The [offline checker](../scripts/r9-m6-layout.py) pins both saved lpdump sections, the original integrated manifest and verification receipt, then hashes the four expanded logical images and bundled files. Run from the Mac checkout with the retained private evidence. Changed inputs require fresh review. A zero exit confirms only that the model fits this recording. The result always reports NO-GO.
+The [offline checker](../scripts/r9-m6-layout.py) pins both saved lpdump sections, each reviewed manifest and its corresponding verification receipt, then hashes the four expanded logical images and bundled files. Run from the Mac checkout with the retained private evidence. Changed inputs require fresh review. A zero exit confirms only that the model fits this recording. The result always reports NO-GO.
 
 ```bash
 python3 -B tests/test-r9-m6-layout.py inbox/m6-audit.log
-python3 -B scripts/r9-m6-layout.py inbox/m6-audit.log inbox/integrated-final
+python3 -B scripts/r9-m6-layout.py inbox/m6-audit.log inbox/candidate2
 ```
 
 The model assumes 1 MiB start alignment and 512-byte sectors. Each end is exclusive. It excludes every existing extent in both observed maps from placement.
@@ -33,7 +55,7 @@ This leaves 235,831,296 bytes before B after alignment. The replacement group ha
 3. Before any slot selection, require matching readback of targets and protected mappings, a verified recovery route independent of Android, and a tested data and key preservation strategy. A mismatch or interrupted operation means stop, preserve evidence and keep B selected if still active. No automatic retries, wipe or reset.
 4. A future separately authorized return would use independently reachable recovery fastbootd, verify identity and B availability, and select B only if required and approved. Verify boot completion, successful flag, credential unlock, media, settings, audio and both RGB zones. If recovery, B or keys are unavailable, stop. The verified Android 12 files alone cannot recreate shared secrets or guarantee restoration.
 
-The next offline implementation should test a narrowly scoped LED object correction, reconcile the fingerprint with the actual build and repeat the relevant image and policy checks. Changing permissions or rebuilding the candidate is outside this review.
+Retain `inbox/integrated-final` as the original candidate.1 control. The layout checker also accepts that exact pair of historical manifest and receipt. A clean full rebuild can have different provenance metadata even with identical images. Review those differences before adding any new pair.
 
 ## Fresh session prompt
 

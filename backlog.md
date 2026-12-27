@@ -4,10 +4,11 @@
 
 ## Android 14 port
 
-**[M6 offline review](docs/android-14-handoff.md#m6-offline-review) · NO-GO.** Both modeled categorized RGB app identities fail LED writes. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+**[M6 offline review](docs/android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
 
 - [x] Review candidate.1 boot, categorized access, AVB, A-only placement and shared-data rollback offline.
-- [ ] Correct the LED policy for categorized apps, reconcile build identity and verify the rebuilt candidate. Resolve the AVB chain, A firmware dependencies, isolated data strategy and recovery before a trial.
+- [x] Correct the LED policy for categorized apps, reconcile build identity and verify [candidate.2](docs/android-14-handoff.md#candidate2-offline-verification) offline.
+- [ ] Resolve the AVB chain for candidate.2, A firmware dependencies, isolated data strategy and independent recovery before a trial. Confirm live enforcing mode, app security context and physical lighting only under separate authorization.
 
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 
@@ -40,7 +41,7 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [x] Compare the six M4 service bindings, 299 policy decisions and archived guest activity. Locate stock CD action references in FiiO Music.
 - [x] Audit [FiiO Music, stock USB and property dependencies](docs/android-14-music.md) on both principal ABIs and classify the guest corrections.
 - [x] Stage [selective ROM changes and FiiO Music](docs/android-14-fiio-candidate.md), verify ordered inventory and exercise the filtered USB optical producer in a recorder guest.
-- [x] Implement the [integrated offline candidate](docs/android-14-fiio-candidate.md#integrated-offline-candidate): reviewed RGB boot with enforcing argument, candidate-signed RGB Lab, scoped policy and FiiO service changes. Four serialized-image tests, all AVB integrity checks, 299 existing plus 15 candidate access decisions and nine compiled label checks pass. Keep hardware/runtime and release acceptance separate.
+- [x] Implement the [integrated offline candidate](docs/android-14-fiio-candidate.md#integrated-offline-candidate): reviewed RGB boot with enforcing argument, candidate-signed RGB Lab, scoped policy and FiiO service changes. See the handoff for per-candidate verification and limitations. Keep hardware/runtime and release acceptance separate.
 - [ ] Verify init dispatch under enforcing Android, media access and CD receipt during a justified integrated run. Music 3.3.6 installation and app identity are confirmed in the guest.
 - [ ] [M5.1 · FiiO integration](docs/android-14-fiio-services.md) — Trace all six actions, dependencies and framework delivery. Resolve essential software blockers.
 - [ ] [M5.2 · Audio](docs/android-14-audio.md) — AudioFlinger sample delivery reached the software sink. [Music 3.3.6 launched and reference gain changed](docs/android-14-music.md#m52-app-trial). Verify MediaPlayer delivery, app playback, volume and supported callbacks.

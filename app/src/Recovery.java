@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 final class Recovery {
-    static final String CANDIDATE = "r9-a14-candidate.1";
+    static final String CANDIDATE = "r9-a14-candidate.2";
 
     static boolean supported(String model, String build) {
         return supported(model,build,CANDIDATE.equals(build) && candidateMarker());

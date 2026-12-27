@@ -2,6 +2,8 @@
 
 **NO-GO for candidate `r9-a14-candidate.1` at `650ce4d`.** The boot edit is bounded. The serialized SELinux policy denies LED writes for both modeled Android app identities. The previous access tests used a different security context. No physical boot, Android guest or new policy compilation was performed in this review.
 
+The findings below describe candidate.1. [Candidate.2](android-14-fiio-candidate.md#candidate2-identity-and-led-access) corrects the object classification and build identity. Keep this review and the original compiled policy as the failure control.
+
 ## Enforcing RGB access
 
 I read the four serialized filesystems with the [ext4 reader](../scripts/r9-partitions.py) and checked the CIL, app mapping, build properties and init scripts against the [candidate transforms](../scripts/fiio/integrated.py).

@@ -6,7 +6,7 @@
 
 ## Read-only M6 audit, 2026-12-27
 
-**[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Both modeled categorized RGB app identities fail LED writes. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
+**[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. Stock AVB descriptors conflict with five images. Slot A fits a hypothetical replacement layout, but preservation of shared data, keys and B remains unproven.
 
 **First Android 14 installation: NO-GO.** The [physical audit](android-14-handoff.md#2026-12-27--physical-m6-audit) confirmed Android 12 on B and dedicated recovery_a/b partitions, but could not read their contents or boot flags. Independent hardware recovery entry and return were not exercised. A remains a historical Android 10 fallback, not a currently verified one. Matching restore artifacts were not located in the bounded Mac search. Live SELinux is Permissive; this is distinct from the reported enforcing verity mode and must not become the Android 14 policy target.
 

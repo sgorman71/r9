@@ -66,6 +66,17 @@ class Images(unittest.TestCase):
             sha, name = line.split()
             self.assertEqual(M["digest"](out / name), sha)
 
+    def test_build_identity(self):
+        lines = self.content["/system/build.prop"].decode().splitlines()
+        expected = dict(I["PROPERTIES"], **{"ro.debuggable": "0", "ro.build.version.sdk": "34",
+                                            "ro.build.version.security_patch": "2023-12-05"})
+        for key, value in expected.items():
+            self.assertEqual([line for line in lines if line.startswith(key + "=")], [key + "=" + value])
+        self.assertEqual(report["id"], "r9-a14-candidate.2")
+        self.assertEqual(I["FINGERPRINT"], "fiio/r9/r9:14/R9A14.2/r9-a14-candidate.2:user/dev-keys")
+        self.assertEqual(report["files"]["boot.img"]["sha256"],
+                         "0b43bf572058e66a8efec1b3aedfa52979864316c73965e16bbcfcdeb0087968")
+
     def test_app_and_fiio_files(self):
         self.assertEqual(self.hashes[I["APK"]], report["files"]["rgb-lab.apk"]["sha256"])
         self.assertEqual(self.content[I["MARKER"]], (I["IDENTITY"] + "\n").encode())
@@ -129,7 +140,12 @@ class Images(unittest.TestCase):
             access = runpy.run_path(str(ROOT / "scripts/r9-access.py"))["Access"](root / "candidate.policy")
             self.assertEqual(R["SVC"]["verify"](access, R["SVC"]["scripts"]()),
                              json.loads((stage / "access.json").read_text()))
-            self.assertEqual(len(I["access_checks"](access)), 15)
+            decisions = I["access_checks"](access)
+            self.assertEqual(len(decisions), 36)
+            for level in ("s0:c0,c256,c512,c768", "s0:c42,c256,c522,c768"):
+                self.assertIn(["r9_rgb_app", "r9_rgb_led", "file", "write", True, level], decisions)
+                self.assertIn(["r9_rgb_app", "sysfs", "file", "write", False, level], decisions)
+            type(self).access_count = len(decisions)
             self.assertEqual(len(I["label_checks"](access)), 9)
             type(self).policy_sha256 = hashlib.sha256((root / "candidate.policy").read_bytes()).hexdigest()
 
@@ -142,7 +158,7 @@ if __name__ == "__main__":
                  verifier_sha256=M["digest"](Path(__file__)), policy_sha256=Images.policy_sha256,
                  compiler_sha256=resolution["compiler"], avbtool_sha256=M["AVB"],
                  tests=program.result.testsRun, existing_service_checks=299,
-                 candidate_access_checks=15, compiled_label_checks=9, neverallow_checks=True,
+                 candidate_access_checks=Images.access_count, compiled_label_checks=9, neverallow_checks=True,
                  runtime_enforcement_verified=False, hardware_tested=False,
                  images={part: row["sha256"] for part, row in report["partitions"].items()})
     M["G"]["write_json"](out / "verification.json", proof)

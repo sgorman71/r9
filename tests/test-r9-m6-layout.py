@@ -5,6 +5,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 M = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/r9-m6-layout.py"))
 log = Path(sys.argv.pop()) if len(sys.argv) == 2 and not sys.argv[1].startswith("-") else None
@@ -31,6 +32,19 @@ class Layout(unittest.TestCase):
                 ([], 32768, dict(self.sizes, vendor_b=4096))]:
             with self.subTest(extra=extra, limit=limit, sizes=sizes), self.assertRaises(ValueError):
                 M["project"](self.occupied + extra, limit, sizes)
+
+    def test_mixed_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "candidate.json").write_bytes(b"one")
+            (root / "verification.json").write_bytes(b"other")
+            with unittest.mock.patch.dict(M["REVIEWED"], {
+                    hashlib.sha256(b"one").hexdigest(): hashlib.sha256(b"first").hexdigest(),
+                    hashlib.sha256(b"two").hexdigest(): hashlib.sha256(b"other").hexdigest()}):
+                with self.assertRaisesRegex(ValueError, "changed verification.json"):
+                    M["reviewed_pair"](root)
+                (root / "candidate.json").write_bytes(b"two")
+                self.assertEqual(M["reviewed_pair"](root), hashlib.sha256(b"two").hexdigest())
 
     def test_same_length_tamper(self):
         with tempfile.TemporaryDirectory() as tmp:
