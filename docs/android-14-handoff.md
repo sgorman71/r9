@@ -4,6 +4,25 @@
 
 ## M6 offline review
 
+### Offline installation rehearsal
+
+**Host readback passed. Physical installation remains NO-GO.** The [rehearsal](../scripts/r9-m6-rehearse.py) has no USB, flash, reset or activation mode. It requires Python 3.10+, OpenSSL, the pinned offline avbtool, the original private inputs below and about 18 GiB of temporary space on a trusted local volume. Use a private temporary directory on encrypted storage. No private signing keys are needed. Keep reports and firmware outside Git.
+
+```bash
+python3 -B tests/test-r9-m6-rehearse.py
+python3 -B scripts/r9-m6-rehearse.py inbox/m6-audit.log inbox/candidate2 inbox/restore inbox/avb-reviewed
+```
+
+Both saved R9 audits produced identical JSON on the Mac (SHA-256 `8717ed013a2a92003517fec2e7a9dde053187c50fdf56b3af6c3d815c3a3afe2`). A zero exit means the host experiment passed. The JSON always reports `flashable=false` and `decision=NO-GO`. A mismatch or interrupted run invalidates the experiment. Recheck inputs before repeating. A hard kill may leave private temporary files.
+
+1. Verify the pinned review receipt, every listed file including the B return kit, 25 stock images, candidate.2 manifest, verification receipt and payloads. Reject ambiguous update state, a changed baseline or a different map. Compare boot and both vbmeta sizes with recorded capacities.
+2. Create a temporary 12 GiB file. Seed four **stock reference** B payloads at the recorded slot 1 offsets. No live B bytes are available. Other regions start at zero, including the metadata area and old A. Copy the four expanded candidate payloads to the proposed A extents. Compare SHA-256 for every range outside A before and after, then read back B against the stock pins and A against candidate.2.
+3. Reconstruct A images from those reads. Copy the physical payload files separately. Check both embedded public keys, signatures, flags, rollback fields, seven descriptors, hashes, hash trees and combined digest with the stock recovery and DTBO placeholders. The combined digest matched the [reviewed chain](android-14-avb-review.md#candidate2-signed-development-chain).
+
+The old A entries represent 2,483,322,880 bytes. Adding 3,720,101,888 bytes of candidate mappings before removing them would exceed the group limit by **888,651,776 bytes**. Reject plans that create both sets in that group at once. The host uses a prospective replacement table and keeps the old sectors reserved. It does not serialize, commit or recover Android logical partition metadata. There is no flashable super image.
+
+**Next decision.** Establish a supported way to read all metadata copies and relevant A bytes and to verify writes independently. The recorded fastbootd cannot fetch partitions. If no such path exists, stop before staging. Require evidence of allocator placement and recovery from an interrupted metadata update, then resolve A firmware compatibility, AVB trust, rollback and [clean return to B](recovery.md#candidate2-return-plan). Rear-button entry is an owner-accepted assumption. Recovery under the selected A chain remains unverified. Do not boot the historical A installation to identify it.
+
 ### Direct fastbootd readiness check
 
 At `0994861` on 2026-12-27 the owner chose direct ADB entry and deferred the rear-button test. The checked-in collector confirmed completed Android 12 beta B, unlocked/orange and idle updater. `adb -d reboot fastboot` reached one userspace fastbootd reporting sdm660_64, Android 12, two slots, current B, both successful=yes and unbootable=no, snapshot-update-status=none, secure=yes and unlocked=yes. No slot selection, flash, reset, root or configuration change was requested.
@@ -26,7 +45,7 @@ The reviewed target list is closed to additional writes. The following sectors a
 | vendor_a [7960576, 9347696) | vendor_b [16614624, 17651368) |
 | system_ext_a [9349120, 12123328) | system_ext_b [17651368, 18131672) |
 
-The only proposed physical payloads are boot_a (67,108,864 bytes), vbmeta_a (8,192 bytes within 65,536) and vbmeta_system_a (4,096 bytes, target existence and capacity unconfirmed). A logical metadata publication in shared super is also required. The third metadata slot, physical alignment, backups and snapshot state must be resolved before implementing publication. Do not assume the recorded gap is writable. The builder emits the proposed intervals and the B map in review.json without issuing any writes.
+The only proposed physical payloads are boot_a (67,108,864 bytes), vbmeta_a (8,192 bytes within 65,536) and vbmeta_system_a (4,096 bytes, both targets subsequently confirmed at 65,536 bytes each). A logical metadata publication in shared super is also required. Slot 2, backup copies and allocator alignment still require validation. Recheck snapshot state immediately before any future operation. Do not assume the recorded gap is writable. The builder emits the proposed intervals and the B map in review.json without issuing any writes.
 
 The intended sequence is to capture and compare all live metadata and dependencies, validate independent recovery and B provisioning, stage verified payloads only in confirmed free extents, and verify readback before publishing the replacement A mapping. Require an interruption-safe publication mechanism preserving active B and its backups. Check the resulting map and payloads before considering A boot and child metadata, then the parent metadata last. Keep B active throughout staging. Verify the entire readback against the accepted chain and preserved B before any separately approved activation and data transition. No available allocator or fastbootd sequence has yet been demonstrated to enforce those placements. An interruption at any point invokes the return plan above.
 

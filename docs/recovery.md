@@ -6,14 +6,18 @@
 
 ## Candidate.2 return plan
 
-**NO-GO until independent entry and safe return are demonstrated.** The [signed development chain](android-14-avb-review.md#candidate2-signed-development-chain) uses provisional recovery and DTBO inputs. Leave both slots’ recovery and DTBO partitions unchanged. Preserving B requires its live logical map, its boot and AVB payloads, all firmware dependencies and a working clean provisioning path.
+**NO-GO until safe return is established.** The owner accepts rear-button entry as an assumption. That does not establish that A's recovery will load under the replacement chain. The [signed development chain](android-14-avb-review.md#candidate2-signed-development-chain) uses provisional recovery and DTBO inputs. Leave both slots’ recovery and DTBO partitions unchanged. Preserving B requires its live logical map, its boot and AVB payloads, all firmware dependencies and a working clean provisioning path.
 
 The private kit in `inbox/avb-reviewed/android12-return` contains the pinned Android 12 stock boot, the reviewed RGB boot and the release RGB Lab 0.4 APK. The APK passed apksigner verification with certificate SHA-256 `01761d3bb922f5e3170684a13f9eb8817736e160765c0d30f65a443a8c4ad5ea`. Its file SHA-256 is `5fcc5cffb01bc651255f4ff58fb3fdc866a964cb2f385c791819f1552fe13800`. Keep the full verified 25-partition restore set separately. Never install the candidate APK on B. Neither boot image is part of a normal return to intact B.
+
+The [offline rehearsal](android-14-handoff.md#offline-installation-rehearsal) verifies only a disposable host file. Before any physical staging, require an independent read path for A's signed recovery and DTBO regions, all logical metadata copies, and payload readback. Preserve the original metadata evidence separately. If recovery cannot read these back, do not start. The recorded slot 0 map omits system_ext_b and cannot serve as a rollback copy for B.
 
 | Interruption | Required response under a future authorized procedure |
 |---|---|
 | Before shared metadata changes | Stop with B active. Check B and snapshot state. No reset is justified by a staging failure alone. |
 | During metadata publication or readback | Remain in recovery. Compare all copies against the pre-operation capture and the protected B map. Never choose a stale map or retry blindly. If B's map changed, require a reviewed repair before reboot. |
+| Map published, A boot or either vbmeta incomplete | Keep B selected. Stay in recovery until all protected mappings and B eligibility are verified. Never activate a partial chain or infer completion from a successful transfer. |
+| Reset started or automatic fallback possible | Treat shared state as changed. Keep Android from starting until the intended clean initialization and slot are verified. If fallback cannot be controlled, do not begin the trial. |
 | After A activation, before any Android data access | Verify fastbootd identity, both slots and B eligibility. Return to B only under separate selection authority. Treat uncertain data access as the next case. |
 | A started, failed or may have touched data | Reach recovery independently. Follow the [clean-data decision](android-14-data-review.md#clean-data-decision) before B starts. No automatic retry, reset prompt or ordinary bootloader Fastboot is an adequate recovery plan. |
 | Missing recovery, rollback rejection or inaccessible B | Stop. The files alone cannot restore access. Do not overwrite B, change lock state or apply an OTA as an improvised repair. |

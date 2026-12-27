@@ -9,7 +9,9 @@
 - [x] Review candidate.1 boot, categorized access, AVB, A-only placement and shared-data rollback offline.
 - [x] Correct the LED policy for categorized apps, reconcile build identity and verify [candidate.2](docs/android-14-handoff.md#candidate2-offline-verification) offline.
 - [x] Build both signed development metadata images twice, verify seven payloads, model the active B mappings and prepare the private RGB return kit and clean-data plan.
-- [ ] Establish live A recovery and DTBO identity, vbmeta_system targets, trust and rollback behavior, slot firmware compatibility, metadata publication safety and physical recovery. Prove clean B reprovisioning and account for automatic fallback before a trial. Confirm live enforcing mode, app security context and physical lighting only under separate authorization.
+- [x] Confirm both vbmeta_system capacities and rehearse the [four A placements and B readback](docs/android-14-handoff.md#offline-installation-rehearsal) with the 25 stock inputs and provisional signed chain. Both A versions cannot be mapped together in the A group.
+- [ ] Identify a supported readback route for all metadata copies and A payloads. Demonstrate interruption-safe publication while preserving slot 1's four B entries. Recorded fastbootd fetch is unavailable.
+- [ ] Establish live A recovery and DTBO identity, trust and rollback behavior, slot firmware compatibility, metadata publication safety and physical recovery. Prove clean B reprovisioning and account for automatic fallback before a trial. Confirm live enforcing mode, app security context and physical lighting only under separate authorization.
 
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 
