@@ -6,7 +6,7 @@
 
 [ROM roadmap and handover](docs/android-14-roadmap.md) · [Research report](Android%2014%20port/README.md). The checked items below cover offline evidence only. The supported RGB release remains Android 12.
 
-**Next — [M6 read-only Mac audit and fresh session prompt](docs/android-14-handoff.md).** M5 guest tasks are deferred. No Android 14 hardware trial is authorized.
+**Next — resolve the [M6 physical audit NO-GO](docs/android-14-handoff.md#2026-12-27--physical-m6-audit).** The authorized read-only Mac audit is recorded. Independent recovery, current slot flags, image identities and a hardware candidate remain unverified. M5 guest tasks are deferred. No Android 14 hardware trial is authorized.
 
 Before each Android 14 test, [assess its value to the port](docs/android-14-m1-mac.md#decide-what-to-test). Record which decision depends on the outcome, the cheapest sufficient check and where to stop. Reuse evidence for unchanged components.
 
@@ -41,7 +41,7 @@ Before each Android 14 test, [assess its value to the port](docs/android-14-m1-m
 - [ ] Resolve guest media extractor failures during the memfd probe and investigate the PackageManager watchdog restart. Check effective READ_MEDIA_AUDIO access and MediaStore publication before the next app trial.
 - [ ] M5.3 · Stability — Verify both Zygotes, system_server and essential apps. Classify persistent failures and hardware gaps.
 - [ ] M5.4 · Readiness — Build the candidate and perform one targeted integrated cold boot against the [exit criteria](docs/android-14-roadmap.md#m5-priorities-and-exit-criteria).
-- [ ] M6 — Audit both slots on the Mac, verify independent recovery and record a go/no-go decision for slot A.
+- [ ] M6 — Complete both-slot identity and bootability evidence and verify independent recovery. Read-only Mac audit recorded on 2026-12-27: **NO-GO** for installation; A has plausible capacity but needs resizing and system_ext_a. Recovery entry/return requires separate approval.
 - [ ] M7 — Obtain explicit authorization before device work and record the hardware trial.
 - [ ] M8 — Verify the owner’s Android 14 installation, full RGB Lab, audio, stability and current security coverage against documented evidence.
 - [ ] M8 — Produce and validate a reproducible flashable R9 ZIP with safe slot selection, compatibility checks, signing, recovery and distribution review.
