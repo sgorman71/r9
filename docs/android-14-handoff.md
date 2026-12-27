@@ -1,6 +1,15 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
-**Next decision — Can this R9 recover to its working Android 12 RGB installation if a trial on A fails before Android starts?** The 2026-12-27 read-only audit returns **NO-GO for installation**: independent recovery, live image identity and physical candidate compatibility remain unverified. The integrated offline candidate now combines enforcing boot configuration, RGB Lab and reviewed FiiO service changes; runtime enforcement is unverified. Stock Android 12 restore files are now verified locally; retained M4 artifacts are verified on the original cloud host. A separately approved ADB-to-recovery/fastbootd check confirmed both slots successful and not unbootable, followed by a completed Android 12 B boot. No device write is approved. M5 guest work is paused with open issues. M6 remains open after its read-only audit. Do not restart the emulator to begin this phase.
+## Physical Stage 5 checkpoint · 2026-12-27
+
+**Android 14 did not complete its first boot. Android 12 B returned to the home screen and RGB Lab 0.4 was reinstalled.** The owner approved the shared-data wipe, A activation, first attempt, one subsequent START and release app restoration. No further device action is authorized by this record. Do not repeat the wipe, switch or flash as a diagnostic.
+
+- The preflight matched Stage 4. Userspace fastbootd reported B successful, snapshots none and unslotted physical userdata matching Android's size. Erasing only userdata returned OKAY. Its type query and explicit ext4 format failed with `Fastboot HAL not found`. Both builds specify formattable ext4. No separate metadata erase or B firmware write was requested.
+- Fastbootd accepted activation of A and reported A current, unsuccessful and eligible, B successful and eligible. Normal reboot reached bootloader Fastboot (sdm660, userspace no) with START selected. A still had six retries and both slots were eligible. Boot failure reason variables were unavailable.
+- One approved `fastboot continue` lost the USB response (e00002ed). Android ADB subsequently appeared unauthorized. After owner authorization Android reported **_b**, Android 12 eng.FiiO.20241105.121144, completed boot, reboot,factory_reset, previous reason reboot,fastboot. No host command selected B. Neither the stage reached on A nor the mechanism of automatic return is established. No accessible pstore or last_kmsg and no specific failure in filtered B logs. Current A retry count and eligibility are unknown.
+- Both lpdump section hashes match Stage 3. B's reported vbmeta digest matched Stage 4. File-encrypted ext4 userdata mounted, updater idle, audio server running, both LED nodes present. The wipe removed installed apps and preferences. Installed the pinned Android 12 release APK only and verified version 0.4 and the original SHA-256. No notification access or lighting automation was enabled. Physical RGB, audio and application data restoration remain unverified.
+
+Next investigate the early boot path and retained A firmware against the candidate chain. Distinguish bootloader rejection from later kernel or userspace failure. The return to B does not prove A reached data initialization, nor that future fallback is safe. Keep VNDK 31 and enforcing SELinux as Android 14 requirements.
 
 ## Physical Stage 4 checkpoint · 2026-12-27
 
