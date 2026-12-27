@@ -18,7 +18,35 @@ Estimate uptime by adding the log timestamp difference since `boot_progress_ams_
 
 Each capture shows an enforcing denial of kernel worker read/write access to the XMOS serial port (`ttyHS2`). Static inspection of the candidate kernel shows the Bluetooth serial path clears its handle on open failure. The XMOS path retains the error value and a conditional read path checks only for a nonzero handle. A 3.5 s delayed work item in the power sequence has a different callback from the UART read. Timing alone cannot establish that the read ran or caused a kernel fault.
 
-The verified system image contains a user build, logd's /proc/kmsg input and the ro.logd.kernel property name. No explicit ro.logd.kernel assignment was found in that image. The effective runtime property and kernel buffer access remain unverified. Before another trial, validate kernel logging offline under the existing policy and check whether the observed mode schedules a serial read or close. Keep the stock access controls and shared data intact. No further start or device change is authorized by this retrieval.
+## Offline kernel logging and XMOS checks
+
+No additional R9 start or USB operation. Slot state above remains the last observation. The physical reset cause is still open.
+
+### Kernel logging
+
+The verified Android 14 system sets `ro.debuggable=0`. No explicit `ro.logd.kernel` assignment appeared in the inspected partition property and init files. The shipped logd defaults kernel collection to debuggable builds without the low-RAM flag, then reads the explicit override. The R9 kernel has PRINTK and no PSTORE. A later boot may lose the final kernel messages.
+
+In a disposable offline ARM64 QEMU guest, ran the verified image's logd and logcat with synthetic properties, a minimal scheduler profile and a shell client (UID 2000, log group). Exercised three configurations in each of three tests. The two controls, property absent and false, produced no marker. True opened /proc/kmsg and delivered both priorities in a buffer dump, a monotonic dump with simulated FiiO messages and a live filtered stream. The live test excluded an unrelated line. The open error had an empty tag, so filtering only by the FiiO tag would miss it. The tested stream was:
+
+```sh
+logcat -v threadtime -v monotonic -b kernel -T 1 -e 'xmos_uart_open|xmos_read_version_work'
+```
+
+Synthetic markers are test inputs. The guest used standalone logd, omitted Android init and did not exercise the R9 policy. Separately, the candidate logd.rc supplies /proc/kmsg and SYSLOG. Platform policy permits init and logd to read proc_kmsg, logd to read the kernel log and shell to connect to logdr. No new SELinux rule identified. Live property values, service startup, filtering and USB delivery still need verification.
+
+### XMOS shutdown hypothesis
+
+The last host line in the first direct-audio capture is a change event on I²C bus 6 at address 0x38. Both matching embedded device trees in the candidate boot image map that controller and address to enabled `fiio,xmos316`. Only one capture contains this event. Its payload is missing and multiple driver paths can emit it.
+
+The candidate and enforcing boot images matched. Using the kernel hash below and its embedded symbol table, traced the following sequence:
+
+1. Bluetooth version work schedules `xmos_read_version_work`. Starting from power off, the XMOS worker powers up and checks for an ATVER reply. The UART open failure leaves a nonzero error in the stored handle.
+2. With no reply the worker requests 100 ticks then eleven 20-tick waits, including the final transition. At 100 Hz that totals 3.20 s plus power sequencing, FPGA work, scheduling and other overhead. The model does not account for the entire observed 3.95–3.97 s interval.
+3. Player mode 2 skips the power-down call. Otherwise the power-off branch can send a zero-rate event and then pass a nonzero handle to filp_close. This path needs no incoming serial data. The separate 3.5 s connection notification does not establish that a UART read occurred.
+
+Five branch-model checks passed against the decoded constants and call targets. A failed open with no reply and assumed mode 0 reached an invalid close. Mode 2 and a cleared handle skipped it. A valid reply with a valid handle and an already-powered case with a valid handle both modeled normal closes. This was a control-flow model, not execution on the physical driver. Actual mode, timeout, close and panic remain unobserved. The next boot's bootstat reported only a generic reboot.
+
+The next diagnostic candidate would enable only `ro.logd.kernel=true` on a private system copy and collect a narrow live stream over authenticated USB. Test the build delta and reversal offline first. Enabling logd can expose additional kernel messages to authorized readers even with a filtered host capture. Keep the user build, stock policy, ICE and B firmware intact. No approval for another boot or flash is implied.
 
 ## Physical ICE checker trial
 
