@@ -19,7 +19,97 @@ public final class IdleTest {
         for (int enabled=0;enabled<4;enabled++) zones(enabled);
         replacement();
         failure();
-        System.out.println("PASS: idle delay, cancellation, duplicate events, eligibility, independent solid colors, one-shot writes, replacement and failure");
+        brightness();
+        cancelDuringRead();
+        System.out.println("PASS: idle delay, cancellation, duplicate events, eligibility, independent solid colors, one-shot writes, independent dimming, restoration, replacement and failure");
+    }
+
+    private static class Driver implements Output.Sink {
+        final List<String> events = new CopyOnWriteArrayList<>();
+        int knob = 15, strip = 40;
+        boolean fail;
+        public int playback(Zone zone) { return zone == Zone.KNOB ? knob : strip; }
+        public boolean brightness(Zone zone,int level) {
+            events.add(zone + "=" + level);
+            return !fail;
+        }
+        public String write(Zone zone,int command) {
+            events.add(zone + ":" + command);
+            return zone == Zone.KNOB ? "Knob sent" : "Strip sent";
+        }
+    }
+
+    private static String idle(Output out, int a, int b) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        String[] result = new String[1];
+        out.idle(new Idle(a != 0,0x123456,a),new Idle(b != 0,0xabcdef,b),(m,c,d) -> {
+            result[0] = m;
+            done.countDown();
+        });
+        assert done.await(3,TimeUnit.SECONDS);
+        return result[0];
+    }
+
+    private static void brightness() throws Exception {
+        Driver driver = new Driver();
+        Output out = new Output(driver);
+        try {
+            assert idle(out,25,50).equals("Idle mode");
+            assert driver.events.equals(Arrays.asList("KNOB:" + Lights.rgb(0x123456),
+                    "STRIP:" + Lights.rgb(0xabcdef),"KNOB=4","STRIP=20")) : driver.events;
+            driver.events.clear();
+            idle(out,1,50);
+            idle(out,1,50);
+            assert driver.events.equals(Arrays.asList("KNOB=1"));
+            driver.strip = 30;
+            idle(out,1,0);
+            assert driver.events.equals(Arrays.asList("KNOB=1","STRIP=30"));
+            driver.knob = -1; // No artwork and the property became unavailable.
+            out.stop();
+            out.stop();
+            idle(out,0,0);
+            assert driver.events.equals(Arrays.asList("KNOB=1","STRIP=30","KNOB=15"));
+            driver.events.clear();
+            assert idle(out,10,100).contains("unavailable");
+            assert driver.events.size() == 2;
+            driver.knob = 15;
+            driver.fail = true;
+            assert idle(out,25,100).contains("unavailable");
+            driver.fail = false;
+            assert idle(out,25,100).equals("Idle mode");
+            driver.fail = true;
+            out.stop();
+            idle(out,0,0);
+            assert out.restoreFailed();
+            driver.fail = false;
+            CountDownLatch done = new CountDownLatch(1);
+            driver.events.clear();
+            out.start(Zone.STRIP,0,Lights.rgb(5),0,-1,(m,c,d) -> done.countDown());
+            assert done.await(3,TimeUnit.SECONDS);
+            assert !out.restoreFailed();
+            assert driver.events.equals(Arrays.asList("KNOB=15","STRIP:" + Lights.rgb(5)));
+        } finally { out.close(); }
+    }
+
+    private static void cancelDuringRead() throws Exception {
+        CountDownLatch reading = new CountDownLatch(1), release = new CountDownLatch(1);
+        Driver driver = new Driver() {
+            @Override public int playback(Zone zone) {
+                reading.countDown();
+                try { release.await(2,TimeUnit.SECONDS); }
+                catch (InterruptedException e) { throw new AssertionError(e); }
+                return 15;
+            }
+        };
+        Output out = new Output(driver);
+        try {
+            out.idle(new Idle(true,1,20),new Idle(false,0),(m,c,d) -> {});
+            assert reading.await(2,TimeUnit.SECONDS);
+            out.stop();
+            release.countDown();
+            idle(out,0,0);
+            assert driver.events.equals(Arrays.asList("KNOB:" + Lights.rgb(1)));
+        } finally { release.countDown(); out.close(); }
     }
 
     private static void delay() {

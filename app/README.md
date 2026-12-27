@@ -1,4 +1,4 @@
-# RGB Lab 0.4
+# RGB Lab 0.5
 
 RGB Lab reads Android media sessions and drives the R9's two LED controls from an ordinary app account. It needs the dynamic RGB driver for custom colors. It has no Internet permission and uses no ADB process or root helper. It does not modify firmware or FiiO's saved preferences.
 
@@ -12,11 +12,15 @@ RGB Lab reads Android media sessions and drives the R9's two LED controls from a
 
 ## Idle Mode
 
-In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light holds its own **Solid color**. Tap its colored swatch to open a hue/saturation wheel, brightness slider, quick color presets and six-digit hex input. The picker only previews changes; **Apply** saves the color and updates idle output, while **Cancel** leaves the saved color and lights unchanged. Invalid hex input stays open for correction. An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
+In **Settings → Idle Mode**, enable the volume knob and strip independently. Idle requires Auto, notification access and RGB verification. Each light holds its own **Solid color**. Tap its colored swatch to open a hue/saturation wheel, color value slider, quick color presets and six-digit hex input. The picker only previews changes; **Apply** saves the color and updates idle output, while **Cancel** leaves the saved color and lights unchanged. Invalid hex input stays open for correction. An unchecked light receives no idle commands, regardless of the Now Playing zone selection.
+
+Each **Idle brightness** slider controls a separate hardware level. Leave it at 100% for the previous behavior. A lower percentage scales that light’s saved FiiO maximum, rounded to a whole step with a minimum of 1. For example, 25% of 15 gives 4. The color picker changes RGB values. Moving only the brightness slider leaves those values untouched.
+
+On the November 2024 Android 12 beta, FiiO Settings uses `led_brightness` for the knob and `led_2_brightness` for the strip under `/sys/devices/platform/leds_common_module`. RGB Lab reads `persist.fiio.led_max_brightness` and `persist.fiio.the_second_led_max_brightness` without modifying them. If a saved level is unavailable or outside 1–100, dimming is skipped. On playback, even without artwork, or when leaving idle, the app restores each dimmed zone’s latest valid saved level, falling back to the level read before dimming. A failed restore is flagged in Diagnostics. Other writers can override these levels. If the process is killed while dimmed, reapply brightness in FiiO Settings. The nodes are write-only on the inspected R9. Physical dimming and hue retention still need visual confirmation.
 
 Settings are saved privately and edits apply immediately once idle colors are active. Edits during the initial grace period wait for that period to finish. Previous idle sweep settings are ignored; each light uses its saved solid color, or blue (`#0044FF`) if unchanged. Idle animation, palette and speed controls have been removed.
 
-Idle starts after four uninterrupted seconds with no media session reporting playback, including pause, stop and startup without playback. Brief gaps between tracks hold the previous colors. Resuming playback cancels the pending idle change immediately; repeated no-playback events do not restart the delay. A playing session takes priority even when its artwork is missing; the missing-artwork setting applies then. Playback resumes normal artwork control for its selected zones; other zones hold their last color. Turning Auto off, losing notification access or clearing verification stops idle output. Manual output suspends idle until playback changes, Auto is re-enabled or idle settings are edited. Each enabled light receives its solid color once per idle entry or explicit idle edit, with no recurring animation frames or color reassertion.
+Idle starts after four uninterrupted seconds with no media session reporting playback, including pause, stop and startup without playback. Brief gaps between tracks hold the previous colors. Resuming playback cancels the pending idle change immediately; repeated no-playback events do not restart the delay. A playing session takes priority even when its artwork is missing; the missing-artwork setting applies then. Playback resumes normal artwork control for its selected zones; other zones hold their last color. Turning Auto off, losing notification access or clearing verification stops idle output. Manual output suspends idle until playback changes, Auto is re-enabled or idle settings are edited. Each enabled light receives its solid color once per idle entry or color change, with no recurring animation frames or color reassertion.
 
 ## Background recovery
 
@@ -61,7 +65,7 @@ bash scripts/build-lab.sh --test
 bash scripts/build-lab.sh
 ```
 
-The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, idle delay and duplicate-event handling, picker color state and invalid input, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
+The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, independent hardware brightness, cancellation during brightness reads, restoration, idle delay and duplicate-event handling, picker color state and invalid input, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
 
 On first full build the script creates a local development signing key and a random password file in LAB_KEYS. Keep this directory private and reuse it for updates to the same installation. Do not distribute those files. The APK is for development testing.
 

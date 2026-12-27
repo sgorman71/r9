@@ -527,7 +527,7 @@ public final class Lab extends Activity {
         TextView level = label("",14,WHITE);
         SeekBar bar = new SeekBar(this);
         bar.setMax(255);
-        bar.setContentDescription("Idle color brightness");
+        bar.setContentDescription("Idle color value");
         EditText field = new EditText(this);
         field.setSingleLine();
         field.setSelectAllOnFocus(true);
@@ -547,7 +547,7 @@ public final class Lab extends Activity {
                 sample.setTextColor(contrast(rgb));
                 disc.set(choice.hue(),choice.saturation(),choice.brightness());
                 bar.setProgress(Math.round(choice.brightness()*255));
-                level.setText("Brightness   " + Math.round(choice.brightness()*100) + "%");
+                level.setText("Color value   " + Math.round(choice.brightness()*100) + "%");
                 if (updateHex) {
                     updating = true;
                     field.setText(Lights.hex(rgb));
@@ -635,6 +635,37 @@ public final class Lab extends Activity {
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1,dp(48));
         size.topMargin = dp(6);
         panel.addView(swatch,size);
+
+        int saved = Now.idleSettings(prefs,zone).percent;
+        TextView level = label(idleLevel(saved),14,MUTED);
+        panel.addView(level);
+        SeekBar dim = new SeekBar(this);
+        dim.setContentDescription(zone == 0 ? "Idle knob brightness" : "Idle strip brightness");
+        dim.setMin(1);
+        dim.setMax(100);
+        dim.setProgress(saved);
+        dim.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean dragging;
+            private void save(int value) {
+                if (value == Now.idleSettings(prefs,zone).percent) return;
+                prefs.edit().putInt(key + "Percent",value).apply();
+                idleChanged();
+            }
+            public void onProgressChanged(SeekBar bar,int value,boolean user) {
+                level.setText(idleLevel(value));
+                if (user && !dragging) save(value);
+            }
+            public void onStartTrackingTouch(SeekBar bar) { dragging = true; }
+            public void onStopTrackingTouch(SeekBar bar) {
+                dragging = false;
+                save(bar.getProgress());
+            }
+        });
+        panel.addView(dim);
+    }
+
+    private static String idleLevel(int percent) {
+        return "Idle brightness   " + percent + "% of playback";
     }
 
     private void settings() {
@@ -702,7 +733,7 @@ public final class Lab extends Activity {
             footer(false);
             status.setText("Verify RGB to begin");
         });
-        new AlertDialog.Builder(this).setTitle("Settings  ·  0.4").setView(scroll)
+        new AlertDialog.Builder(this).setTitle("Settings  ·  0.5").setView(scroll)
                 .setPositiveButton("Done",null).setOnDismissListener(d -> {
                     report = null;
                     updateLive();
@@ -936,7 +967,7 @@ public final class Lab extends Activity {
     private void diagnostics() {
         halt();
         new AlertDialog.Builder(this).setTitle("Light access")
-            .setMessage(lights.diagnostics()+"\n\n"+Build.MODEL+"  ·  Android "+Build.VERSION.RELEASE
+            .setMessage(lights.diagnostics() + (output.restoreFailed() ? "\nPlayback brightness restore failed" : "")+"\n\n"+Build.MODEL+"  ·  Android "+Build.VERSION.RELEASE
                 +"\n"+Build.VERSION.INCREMENTAL+"\n\n"+(Now.verified ? "Pink confirmed." : "RGB unconfirmed.")
                 +" Sent means the driver accepted a write. The LEDs have no color readback.")
             .setPositiveButton("Close",null).setNeutralButton("Test pink",(d,w) -> confirm()).show();

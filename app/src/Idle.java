@@ -3,9 +3,14 @@ package io.github.sgorman71.rgblab;
 /** Immutable per-zone solid idle settings. No Android dependencies. */
 final class Idle {
     final boolean enabled;
-    final int color;
+    final int color, percent;
 
     Idle(boolean enabled, int color) {
+        this(enabled,color,100);
+    }
+
+    Idle(boolean enabled, int color, int percent) {
+        this.percent = percent >= 1 && percent <= 100 ? percent : 100;
         this.enabled = enabled;
         this.color = color & 0xffffff;
     }

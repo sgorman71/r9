@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 public final class Now extends NotificationListenerService {
     interface Observer { void changed(); }
     static final Lights lights = new Lights(new File("/sys/devices/platform/leds_common_module"));
-    static final Output output = new Output(lights::write);
+    static final Output output = new Output(lights);
     static boolean verified;
     static Now connected;
     static Observer observer;
@@ -291,25 +291,32 @@ public final class Now extends NotificationListenerService {
     static Idle idleSettings(SharedPreferences prefs, int zone) {
         String key = "idle" + zone;
         return new Idle(prefs.getBoolean(key + "Enabled",false),
-                prefs.getInt(key + "Color",0x0044ff));
+                prefs.getInt(key + "Color",0x0044ff),prefs.getInt(key + "Percent",100));
     }
 
     void idleChanged() {
         if (active != null) return;
-        boolean applyNow = idleRunning;
-        if (applyNow) cancelAuto();
         idleSuppressed = false;
-        syncIdle(applyNow);
+        syncIdle(idleRunning);
         publish();
     }
 
     private void syncIdle(boolean immediate) {
-        if (idleRunning || connected != this || !Idle.eligible(automatic,verified,
-                granted(this),active != null,idleSuppressed)) return;
+        if (idleRunning && !immediate) return;
+        if (connected != this || !Idle.eligible(automatic,verified,
+                granted(this),active != null,idleSuppressed)) {
+            if (idleRunning) cancelAuto();
+            return;
+        }
         Idle left = idleSettings(prefs,0), right = idleSettings(prefs,1);
         if (!left.enabled && !right.enabled) {
-            main.removeCallbacks(idleReady);
-            idleDelay.cancel();
+            if (idleRunning) {
+                cancelAuto();
+                result = "";
+            } else {
+                main.removeCallbacks(idleReady);
+                idleDelay.cancel();
+            }
             return;
         }
         if (!immediate) {
@@ -335,11 +342,11 @@ public final class Now extends NotificationListenerService {
     void cancelAuto() {
         main.removeCallbacks(idleReady);
         idleDelay.cancel();
+        if (writing || idleRunning) output.stop();
         idleRunning = false;
         main.removeCallbacks(noArt);
         waiting = false;
         outputId++;
-        if (writing) output.stop();
         writing = false;
     }
 

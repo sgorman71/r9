@@ -1,12 +1,15 @@
 package io.github.sgorman71.rgblab;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.concurrent.TimeUnit;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-final class Lights {
+final class Lights implements Output.Sink {
     enum Zone { KNOB, STRIP, BOTH }
     static final String[] PRESETS = {"Red", "Blue", "Cyan", "Purple", "Yellow", "White",
                                      "Green", "Orange / gold", "Rainbow"};
@@ -51,7 +54,38 @@ final class Lights {
         }
     }
 
-    String write(Zone zone, int value) {
+    // These controls are write-only. Never guess a playback level or change FiiO's properties.
+    @Override public int playback(Zone zone) {
+        String property = zone == Zone.KNOB ? "persist.fiio.led_max_brightness"
+                : "persist.fiio.the_second_led_max_brightness";
+        Process p = null;
+        try {
+            p = new ProcessBuilder("/system/bin/getprop",property).start();
+            if (p.waitFor(1,TimeUnit.SECONDS) && p.exitValue() == 0) {
+                try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                        p.getInputStream(),StandardCharsets.US_ASCII))) {
+                    return Integer.parseInt(in.readLine());
+                }
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | NumberFormatException | SecurityException unavailable) {
+            // Leave brightness alone if the system does not expose a valid level.
+        } finally {
+            if (p != null) p.destroy();
+        }
+        return -1;
+    }
+
+    @Override public boolean brightness(Zone zone, int level) {
+        if (zone == Zone.BOTH || level < 1 || level > 100)
+            throw new IllegalArgumentException("Invalid brightness");
+        File node = new File(knob.getParentFile(),
+                zone == Zone.KNOB ? "led_brightness" : "led_2_brightness");
+        return send(node,"Brightness",level).equals("Brightness sent");
+    }
+
+    @Override public String write(Zone zone, int value) {
         if (value < 0 || (value >= PRESETS.length && (value >>> 24) != 1))
             throw new IllegalArgumentException("Unknown command");
         switch (zone) {

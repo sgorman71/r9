@@ -21,8 +21,20 @@ public final class LightsTest {
         Path dir = Files.createTempDirectory("lab-test");
         Path a = Files.createFile(dir.resolve("led_color"));
         Path b = Files.createFile(dir.resolve("led_2_color"));
+        Path first = Files.createFile(dir.resolve("led_brightness"));
+        Path second = Files.createFile(dir.resolve("led_2_brightness"));
         Lights lights = new Lights(dir.toFile());
         try {
+            rejects(() -> lights.brightness(Lights.Zone.BOTH,5));
+            rejects(() -> lights.brightness(Lights.Zone.STRIP,0));
+            rejects(() -> lights.brightness(Lights.Zone.KNOB,101));
+            assert lights.brightness(Lights.Zone.KNOB,4);
+            assert Files.readString(first).equals("4\n") && Files.size(second) == 0;
+            assert lights.brightness(Lights.Zone.STRIP,15);
+            assert Files.readString(second).equals("15\n") && Files.readString(first).equals("4\n");
+            assert Files.size(a) == 0 && Files.size(b) == 0;
+            Files.delete(first);
+            assert !lights.brightness(Lights.Zone.KNOB,3);
             for (int bad : new int[]{-1,9,0xffffff,0x2000000})
                 rejects(() -> lights.write(Lights.Zone.BOTH, bad));
             assert lights.diagnostics().contains("writable");
@@ -41,6 +53,8 @@ public final class LightsTest {
         } finally {
             Files.deleteIfExists(a);
             Files.deleteIfExists(b);
+            Files.deleteIfExists(first);
+            Files.deleteIfExists(second);
             Files.delete(dir);
         }
     }

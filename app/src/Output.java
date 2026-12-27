@@ -10,7 +10,49 @@ final class Output {
     private static final long SWEEP_PAUSE_NANOS = 50_000_000L;
     private static final long MANUAL_PAUSE_NANOS = 100_000_000L;
 
-    interface Sink { String write(Zone zone, int command); }
+    interface Sink {
+        String write(Zone zone, int command);
+        default int playback(Zone zone) { return -1; }
+        default boolean brightness(Zone zone, int level) { return false; }
+    }
+
+    // Worker confined. A replacement idle frame can change level without resending RGB.
+    private final class Dimmer {
+        final Zone zone;
+        int base, applied, color = -1;
+        volatile boolean restoreFailed;
+
+        Dimmer(Zone zone) { this.zone = zone; }
+
+        boolean set(int percent, long id) {
+            if (percent == 100) return restore();
+            int normal = base == 0 ? sink.playback(zone) : base;
+            if (normal < 1 || normal > 100 || id != generation) return false;
+            int target = Math.max(1,(normal * percent + 50) / 100);
+            if (target == normal) return restore();
+            if (target == applied) return true;
+            if (!sink.brightness(zone,target)) return false;
+            base = normal;
+            applied = target;
+            return true;
+        }
+
+        boolean restore() {
+            if (base == 0) return true;
+            int current = sink.playback(zone);
+            restoreFailed = !sink.brightness(zone,current >= 1 && current <= 100 ? current : base);
+            if (!restoreFailed) base = applied = 0;
+            return !restoreFailed;
+        }
+
+        void leave() {
+            color = -1;
+            restore();
+        }
+    }
+    private final Dimmer leftLevel = new Dimmer(Zone.KNOB), rightLevel = new Dimmer(Zone.STRIP);
+
+    boolean restoreFailed() { return leftLevel.restoreFailed || rightLevel.restoreFailed; }
     interface Listener { void accept(String message, int color, boolean done); }
     private final ScheduledThreadPoolExecutor worker = new ScheduledThreadPoolExecutor(1);
     private final Sink sink;
@@ -25,6 +67,15 @@ final class Output {
     }
 
     synchronized void stop() {
+        cancelFrame();
+        // Never cancel a queued restoration, even if playback has no cover or changes again.
+        if (!worker.isShutdown()) worker.execute(() -> {
+            leftLevel.leave();
+            rightLevel.leave();
+        });
+    }
+
+    private void cancelFrame() {
         generation++;
         if (task != null) task.cancel(false);
     }
@@ -92,7 +143,7 @@ final class Output {
     }
 
     synchronized void idle(Idle left, Idle right, Listener listener) {
-        stop();
+        cancelFrame();
         long id = generation;
         class Frame implements Runnable {
             @Override public void run() {
@@ -104,20 +155,28 @@ final class Output {
                 }
                 boolean ok = true;
                 String message = "";
-                if (left.enabled) {
+                if (!left.enabled) leftLevel.color = -1;
+                if (!right.enabled) rightLevel.color = -1;
+                if (left.enabled && leftLevel.color != left.color) {
                     message = sink.write(Zone.KNOB, Lights.rgb(left.color));
                     ok = message.equals("Knob sent");
-                    knob = ok ? left.color : -1;
+                    knob = leftLevel.color = ok ? left.color : -1;
                 }
-                if (right.enabled && ok && id == generation) {
+                if (right.enabled && rightLevel.color != right.color && ok && id == generation) {
                     String result = sink.write(Zone.STRIP, Lights.rgb(right.color));
                     ok = result.equals("Strip sent");
-                    strip = ok ? right.color : -1;
+                    strip = rightLevel.color = ok ? right.color : -1;
                     message += (message.isEmpty() ? "" : "  ·  ") + result;
                 }
                 if (!message.isEmpty()) nextNanos = System.nanoTime() + MANUAL_PAUSE_NANOS;
                 if (id != generation) return;
-                listener.accept(ok ? "Idle mode" : message, -1, true);
+                boolean a = leftLevel.set(left.enabled && leftLevel.color == left.color ? left.percent : 100,id);
+                if (id != generation) return;
+                boolean b = rightLevel.set(right.enabled && rightLevel.color == right.color ? right.percent : 100,id);
+                if (id != generation) return;
+                if (ok && (!a || !b)) message = (!a && !b ? "Both lights" : !a ? "Knob" : "Strip")
+                        + " · brightness unavailable";
+                listener.accept(ok && a && b ? "Idle mode" : message, -1, true);
             }
         }
         schedule(new Frame(), id, 0);
