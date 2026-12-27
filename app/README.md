@@ -46,7 +46,7 @@ Android grants broad notification visibility. RGB Lab filters by the current pla
 
 The app does not poll playback or restore colors on exit. Idle colors are sent once. Lab calibration sequences pause 50 ms after each frame (up to 20 updates per second, fewer when hardware writes take time). Manual sweeps stop when the activity pauses. FiiO may overwrite any command. RGB Lab does not continually reassert the artwork color.
 
-Only the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta are allowed. A matching ID does not prove the RGB kernel is installed. For the release target see the [Android 12 installation guide](../docs/installation-guide.md).
+Released firmware support is limited to the R9 build IDs listed in [firmware compatibility](../docs/firmware-compatibility.md) for Android 10 1.0.6 and the November 2024 Android 12 beta. The separate offline candidate path below requires an additional exact system marker. A matching ID does not prove the RGB kernel is installed. For the release target see the [Android 12 installation guide](../docs/installation-guide.md).
 
 ## Build on macOS
 
@@ -64,6 +64,14 @@ bash scripts/build-lab.sh
 The test mode checks recovery, tuning, media event handling, color selection, idle eligibility, independent solid colors, one-shot idle output, idle delay and duplicate-event handling, picker color state and invalid input, Lab timing, cancellation and writes against temporary files and compiles Android sources with warnings treated as errors. A full build also packages the app, verifies the APK signature and alignment, checks for requested permissions and writes `app/build/rgb-lab.apk`. The script never installs anything.
 
 On first full build the script creates a local development signing key and a random password file in LAB_KEYS. Keep this directory private and reuse it for updates to the same installation. Do not distribute those files. The APK is for development testing.
+
+## Android 14 offline candidate
+
+The production manifest remains unchanged. `bash scripts/build-lab.sh --candidate` generates a separate manifest with Android 14 specialUse foreground monitoring and its normal type-specific permission, then writes `app/build/rgb-lab-candidate.apk`. `--candidate --test` checks compilation and manifest generation without signing. The candidate still has no Internet permission. ZIP timestamps are normalized before alignment/signing for reproducibility with the same key and pinned tools.
+
+Use a separately approved private candidate LAB_KEYS directory outside Git. The current candidate key differs from the Android 12 release key; its APK cannot update that installation in place. Never solve this by clearing app data, uninstalling or wiping without separate device approval. No key is included in the ROM bundle. See [candidate integration and signing limits](../docs/android-14-fiio-candidate.md) for the policy and packaging evidence.
+
+The additional compatibility path requires FiiO R9, exact build `r9-a14-candidate.1` and its exact read-only system marker. It does not allow generic GSIs and does not prove an RGB kernel is installed. The ROM binds LED permissions to this package and its candidate signer. Hardware verification and background recovery on Android 14 remain untested; ordinary Android 10/12 paths retain their existing checks.
 
 ## Acceptance check
 

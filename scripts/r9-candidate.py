@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -262,7 +263,8 @@ def resolve(path, links):
 
 
 def symbols(path, imports_only):
-    output = subprocess.check_output(["readelf", "-W", "--dyn-syms", path], env={"LC_ALL": "C"}, text=True)
+    output = subprocess.check_output(["readelf", "-W", "--dyn-syms", path],
+                                     env=dict(os.environ, LC_ALL="C"), text=True)
     result = set()
     for line in output.splitlines():
         fields = line.replace("<OS specific>: 10", "IFUNC").split()

@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
+import android.os.Build;
+import android.content.pm.ServiceInfo;
 
 /** Optional visible monitoring indicator. The notification listener owns playback. */
 public final class Monitor extends Service {
@@ -48,7 +50,11 @@ public final class Monitor extends Service {
                 .setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true)
                 .setContentIntent(open).build();
         try {
-            startForeground(9,note);
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(9,note,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(9,note);
+            }
             running = true;
             blocked = false;
         } catch (IllegalStateException | SecurityException denied) {

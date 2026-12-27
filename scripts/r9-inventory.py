@@ -7,6 +7,7 @@ import io
 import json
 import lzma
 import mmap
+import os
 from pathlib import Path
 import re
 import shutil
@@ -205,7 +206,7 @@ def elf(data, scratch):
     machine = u16(data, 18)
     arch = {40: "arm", 183: "arm64", 164: "hexagon"}.get(machine, f"machine-{machine}-{data[4] * 32}")
     scratch.write_bytes(data)
-    output = subprocess.check_output(["readelf", "-dW", scratch], env={"LC_ALL": "C"})
+    output = subprocess.check_output(["readelf", "-dW", scratch], env=dict(os.environ, LC_ALL="C"))
     return arch, sorted(set(re.findall(r"\(NEEDED\).*?\[(.*?)\]", output.decode())))
 
 

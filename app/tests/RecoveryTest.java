@@ -11,6 +11,12 @@ public final class RecoveryTest {
         assert !Recovery.verified(key,Recovery.identity("FiiO R9","eng.FiiO.20241105.121144","_b",44));
         assert !Recovery.verified("", "");
         assert Recovery.identity("other",v,"_b",44).isEmpty();
+        assert Recovery.supported("FiiO R9",Recovery.CANDIDATE,true);
+        assert !Recovery.supported("FiiO R9",Recovery.CANDIDATE,false);
+        assert !Recovery.supported("other",Recovery.CANDIDATE,true);
+        assert !Recovery.supported("FiiO R9","generic-android-14",true);
+        assert !Recovery.supported("FiiO R9",Recovery.CANDIDATE + ".unknown",true);
+        assert Recovery.supported("FiiO R9",v,false);
         assert !Recovery.verified(Recovery.identity("FiiO R9",v,"",44),Recovery.identity("FiiO R9",v,"",45));
         for (int i=0;i<8;i++) assert Recovery.resume((i&1)!=0,(i&2)!=0,(i&4)!=0) == (i==7);
         int[] art = new int[10000];

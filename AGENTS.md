@@ -19,6 +19,7 @@ Read [README.md](README.md) for verified behavior and [backlog.md](backlog.md) f
 ## RGB Lab
 
 - See [app/README.md](app/README.md) for toolchain versions and required environment variables. Run `bash scripts/build-lab.sh --test` for host tests and strict Java compilation. The full build additionally checks alignment, signature and permissions. Keep LAB_KEYS private and outside Git.
+- Android 14 offline integration: use `bash scripts/build-lab.sh --candidate` with a separately approved candidate signing directory. Verify the bundle, intended policy and serialized images using the commands in `docs/android-14-fiio-candidate.md`. A signed APK does not establish firmware trust or runtime enforcement.
 - Keep UI writes off the main thread and test hardware access separately from simulated file writes. Installation is a separate device action.
 
 ## Repository hygiene and checks

@@ -1,6 +1,6 @@
 # M5.1 · Selective ROM changes and Music staging
 
-**Status.** The opt-in ROM builder now generates a filtered USB optical event source, ordered factory presence checks and narrow property contexts. The small ARM64 guest passed the recorder test. M5.1 remains open pending integrated Android init, service and app evidence. No device or USB passthrough was used.
+**Status.** The [integrated offline candidate work](#integrated-offline-candidate) adds a boot image configured for enforcing SELinux and signer-scoped RGB Lab. Full hardware readiness remains open. The earlier opt-in ROM builder generates a filtered USB optical event source, ordered factory presence checks and narrow property contexts. The small ARM64 guest passed the recorder test. M5.1 remains open pending integrated Android init, service and app evidence. No device or USB passthrough was used.
 
 ## Candidate scope
 
@@ -54,3 +54,57 @@ When a full candidate is justified and sufficient space is available, use the or
 ## M5.2 handoff
 
 The private input is `inbox/m52-music/FiiOMusic.apk`, version 3.2.3, package com.fiio.music, SHA-256 `2704b852a68bb081c9d9ded77a8167a6097c125ed6e35e7ece1962337a70d9f4`. The staging check verified the file hash. The [M5.2 trial](android-14-music.md#m52-app-trial) found that ordinary installation fails because the declared v2 signing block is missing. Keep this APK private and unchanged. The follow-up guest installed the official M/R/S release 3.3.6 as an ordinary user app and displayed its splash activity. Playback remains open. Keep physical testing on hold.
+
+## Integrated offline candidate
+
+The 2026-12-27 implementation adds candidate `r9-a14-candidate.1` through an explicit `--integration` option. The default M4 path and earlier `--fiio-libc` option retain their existing behavior. This is private offline development, not an installation release. No device command or Android guest was run during this work.
+
+### Included changes and evidence
+
+- `scripts/r9-boot.py` accepts only the pinned stock Android 12 boot and reviewed RGB boot images. It replaces the one reviewed permissive boot argument with enforcing, preserves the reviewed RGB kernel, ramdisk, DTB and unrelated bytes, and recalculates the embedded boot digest. Repeated builds match. Candidate boot SHA-256 is `0b43bf572058e66a8efec1b3aedfa52979864316c73965e16bbcfcdeb0087968`. AVB footer/hash verification passes; no top-level trust chain is supplied. Boot configuration is not proof of runtime enforcement.
+- The reviewed FiiO inventory, optical-event and diagnostic changes are applied during filesystem population. The fixed `fiio.stop.uac.user=0` action is restored with its own exact enum 0/1 property context and vendor-init observation permission. No app receives write permission to that property. The ModeSelection replacement, ssusb mode/speed writers and other omitted hardware controls remain open; the candidate is not a complete USB DAC integration.
+- RGB Lab is packaged as an ordinary system app, with no shared UID, platform signature, Internet permission or root helper. An exact package-and-public-certificate mapping selects `r9_rgb_app`; genfs labels select only `led_color` and `led_2_color`. No generic app-domain sysfs write grant is added. The light HAL retains access to those two color nodes. Stock audio HAL references to `led_music_rhythm_db` use a different node whose label is unchanged. Stock Settings lighting UI and other excluded FiiO apps are not restored by this change; their interactions still need review.
+- App compatibility requires model FiiO R9, the exact candidate build ID and the exact read-only `/system/etc/r9-candidate-id` marker. Generic Android 14 builds remain unsupported. Existing Android 10 and Android 12 checks and verification behavior remain. The marker cannot prove the running kernel; physical pink verification remains required after a kernel change.
+- Only `--candidate` generates the specialUse foreground-service type, explanation and type-specific permission for the existing optional monitoring service. Android 10/12 use the existing foreground call. The production manifest and its two permissions remain unchanged. Candidate APK ZIP timestamps are normalized before alignment and signing. Two builds with the same private key and pinned tools matched byte for byte: `75d65b5d410a994c0b245052a22c3099a7bc837df0d7a69e01abfe0923f360b6`.
+- The owner approved a new private candidate app key. Its public certificate SHA-256 is `81f92ed087ade6ba40f8290af13c5c08c2f95289a172afa54a3954bdb9f4ef2f`; the Android 12 release signer is `01761d3bb922f5e3170684a13f9eb8817736e160765c0d30f65a443a8c4ad5ea`. This APK cannot update the installed release in place. Existing data/app APK precedence, signature mismatch and preference migration require a separately approved installation/data plan. No installed app or userdata was changed.
+- The compiled intended policy has SHA-256 `f6a15263f566e2e632baaca867fb797910deb1b054a8dbe3b7c8ed418cb65616`. Neverallow checks passed. All 299 existing FiiO service decisions still match, and 15 candidate decisions pass: RGB writes allowed only for the intended app among tested app domains, generic sysfs/raw-block/property writes denied, and bounded HAL/vendor-init access retained. Nine compiled genfs lookups also pass: the two color nodes receive the RGB type, while alternate, unexpected underscore-suffixed, brightness and rhythm nodes retain sysfs. The 4.19 genfs matcher uses string prefixes; longer guard entries prevent the color rule from capturing alternate nodes. The exact reviewed kernel pin bounds the supported attribute set. These checks do not establish Android policy loading, seapp selection, DAC routing or physical LED behavior.
+
+Image assembly and all four successful serialized-readback tests are recorded in the [handoff](android-14-handoff.md#integrated-offline-candidate-implementation). Actual image policy matches the intended compiled hash and all 299+15 access decisions plus nine label checks. All four AVB integrity checks pass; the filesystem vbmeta algorithm remains NONE. Keep `signed=false`, `flashable=false` and `boot_runtime_enforcement_verified=false` until their separate requirements are actually met. The signed APK does not make the firmware AVB-signed.
+
+### Replay
+
+Use the [local Mac/build VM guide](android-14-m1-mac.md#local-build-environment) and the pinned original input/staging recipes. Keep inputs, outputs, logs, public certificate files and proprietary apps in ignored inbox. Keep the private signing directory outside the repository. Supply absolute Java/SDK paths as in [the app guide](../app/README.md#build-on-macos).
+
+```bash
+# On the Mac. Use a separately approved candidate key, never the release key by accident.
+export LAB_KEYS=/private/path/outside/the/repository/rgb-candidate
+bash scripts/build-lab.sh --candidate
+python3 -B scripts/r9-boot.py inbox/restore/a12-stock-boot.img inbox/restore/a12-rgb.img inbox/enforcing-boot
+# Export only the public certificate; keep key/password contents private.
+"$JAVA_HOME/bin/keytool" -exportcert -alias lab -keystore "$LAB_KEYS/lab.p12" \
+  -storepass:file "$LAB_KEYS/password" -file inbox/rgb-candidate-cert.der
+python3 -B scripts/r9-integrate.py inbox/enforcing-boot app/build/rgb-lab-candidate.apk \
+  inbox/rgb-candidate-cert.der "$BUILD_TOOLS" inbox/candidate-bundle
+```
+
+Use fresh output paths. The bundle records schema version, candidate identity, boot/APK/public-certificate hashes and sizes, implementation hashes, ABI/VNDK/FCM requirements, signature status and explicit blockers. The preparer checks the actual APK signature, signer, package, requested permissions and candidate foreground declaration. The builder rechecks the bundle and rejects changed source implementation or artifact contents. No private key is copied into the bundle or image.
+
+```bash
+# In Debian amd64. Prepare run1, final-a and the pinned tools using the original recipes.
+# libsepol-dev 3.8.1-1 supplies the static-only genfs lookup API.
+gcc -std=c11 -Wall -Wextra -Werror -O2 scripts/r9-genfs.c \
+  /usr/lib/x86_64-linux-gnu/libsepol.a -o inbox/tools/r9-genfs
+export R9_GENFS_HELPER="$PWD/inbox/tools/r9-genfs"
+python3 -B tests/test-r9-integrated-policy.py inbox/final-a /usr/bin/secilc inbox/integration-policy
+python3 -B scripts/r9-image.py inbox/run1 inbox/final-a inbox/tools inbox/avbtool.py inbox/integrated-a \
+  --fiio-libc inbox/fiio-libc.so --integration inbox/candidate-bundle
+python3 -B tests/test-r9-integrated-image.py inbox/final-a inbox/integrated-a /usr/bin/secilc inbox/avbtool.py
+```
+
+`inbox/fiio-libc.so` is the pinned GSI ARM64 Bionic library, SHA-256 `711c6ebf1330f991d45eccd2c5b44b02eaa04ea5b2590bec08c7ed97c0ab3785`. The optional integration requires the FiiO service option. It adds no guest HALs, fake keys, display, audio sink or timing overrides. The output retains the APK and public certificate beside boot and the four partition images for review. It includes candidate.json, build.json, first-pass and AVB reports and SHA256SUMS. It has no flashing or slot-selection command.
+
+Targeted local checks are `tests/test-r9-boot.py` with both pinned images, `tests/test-r9-app.py`, `tests/test-r9-host-tools.py`, `tests/test-r9-integrated.py`, and `tests/test-r9-integrate.py` with the boot/APK/certificate/tool paths. Run `bash scripts/build-lab.sh --test` and candidate builds with the documented Java/SDK environment. The serialized-image test reads the packaged app/marker/contexts, validates VNDK 31 ownership, checks footers, compares first/second builds and compiles the actual image CIL with assertions, access decisions and compiled label lookups. On success it writes verification.json, binds it to candidate.json and adds it to SHA256SUMS. This is an offline verification receipt, not a release signature.
+
+### Limits before any first installation
+
+Physical recovery, the A-only layout and shared-data plan, device trust/rollback, a matching top-level AVB chain and independent boot/policy review remain open. Full FiiO USB DAC/mode control, graphics, encryption, key services, Music playback and runtime service stability are not certified. Music 3.3.6 remains a separate verified guest input; it is not silently substituted for the defective 3.2.3 staged APK or added to this ROM. Security patch dates are preserved, not advanced. Current security rebasing and a reproducible safeguarded flashable ZIP remain release work. M5 Android emulator work stays paused.

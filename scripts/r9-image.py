@@ -115,7 +115,10 @@ def build(part, src, args, out):
                               part, out, work, args.tools, identity)
         else:
             def fill(add, expected):
-                if args.fiio_libc:
+                if args.integration:
+                    args.integration.apply(part, add, lambda emit: args.fiio["apply"](
+                        part, emit, lambda inner: populate(fs, part, args.stage, work, inner), args.events))
+                elif args.fiio_libc:
                     args.fiio["apply"](part, add, lambda emit: populate(fs, part, args.stage, work, emit),
                                        args.events)
                 else:
@@ -141,7 +144,12 @@ def main():
         parser.add_argument(key, type=lambda p: Path(p).resolve())
     parser.add_argument("--fiio-libc", type=lambda p: Path(p).resolve(),
                         help="opt into M5.1 service changes using pinned ARM64 Bionic libc.so")
+    parser.add_argument("--integration", type=lambda p: Path(p).resolve(),
+                        help="verified candidate bundle; requires --fiio-libc; remains nonflashable")
     args = parser.parse_args()
+    if args.integration:
+        require(args.fiio_libc, "candidate integration requires the reviewed FiiO service changes")
+        args.integration = runpy.run_path(str(HERE / "fiio/integrated.py"))["Bundle"](args.integration)
     os.umask(0o077)
     P["check"](args.stage)
     verify(args.avb, AVB)
@@ -168,6 +176,14 @@ def main():
         require(first == second, "replay mismatch " + part + str((first, second)))
         records[part] = second
         print("Verified twice", part, second, flush=True)
+    finish(args, records, group)
+
+
+def finish(args, records, group, component_reuse=None):
+    require(set(records) == set(SIZES), "incomplete candidate partition set")
+    for part, row in records.items():
+        require(json.loads((args.out / (part + ".first.json")).read_text()) == row,
+                "missing or mismatched replay evidence " + part)
     remaining = group["bytes"] - sum(r["expanded_bytes"] for r in records.values())
     require(remaining >= 0, "group overflow")
     G["write_json"](args.out / "build.json", dict(partitions=records, group=group,
@@ -176,6 +192,29 @@ def main():
                     **({"fiio_services": "M5.1"} if args.fiio_libc else {})))
     (args.out / "SHA256SUMS").write_text("".join(
         f"{row['sha256']}  {part}.img\n" for part, row in records.items()))
+    if args.integration:
+        import shutil
+        bundle = args.integration
+        for name in bundle.info["files"]:
+            shutil.copyfile(bundle.root / name, args.out / name)
+        report = dict(bundle.info, partitions=records, group=group, remaining_bytes=remaining,
+                      bundle_sha256=digest(bundle.root / "candidate.json"),
+                      resolution=P["INDEX"], avbtool=AVB, audio_scope="audioserver",
+                      fiio_services="M5.1 plus RGB and bounded USB stop")
+        if component_reuse:
+            source = args.out / "component-source.json"
+            require(digest(source) == component_reuse["sha256"], "changed component source manifest")
+            previous = json.loads(source.read_text())
+            require(set(component_reuse["partitions"]) <= set(records), "unknown reused partition")
+            for part in component_reuse["partitions"]:
+                require(previous["partitions"][part] == records[part], "changed reused component " + part)
+            report["component_reuse"] = component_reuse
+        G["write_json"](args.out / "candidate.json", report)
+        with (args.out / "SHA256SUMS").open("a") as stream:
+            for name in (*sorted(bundle.info["files"]), "candidate.json", "build.json"):
+                stream.write(f"{digest(args.out / name)}  {name}\n")
+            if component_reuse:
+                stream.write(f"{digest(args.out / 'component-source.json')}  component-source.json\n")
 
 
 if __name__ == "__main__":

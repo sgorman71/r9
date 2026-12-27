@@ -22,6 +22,10 @@ The [artifact audit](android-14-handoff.md#2026-12-27--restore-and-candidate-art
 
 Stock boot explicitly requests permissive SELinux. Do not reuse it unchanged as an enforcing Android 14 boot image. Recovery and DTBO artifact sizes are smaller than the live physical partitions; account for padding in any live comparison. No separate Android 10 restore set was located. Physical-button entry, complete recovery dependencies, shared-data/encryption behavior and the exact restore procedure remain open. No device changes occurred during this artifact audit.
 
+## Offline candidate and signing boundary
+
+The [integrated offline candidate](android-14-fiio-candidate.md#integrated-offline-candidate) contains a separately built RGB boot with an enforcing argument and a newly signed RGB Lab APK. It does not replace the pinned Android 12 restore files or the installed app. Keep both signing identities explicit: the candidate cannot update the release APK in place, and shared userdata may retain an incompatible installed APK. No uninstall, wipe or migration is authorized. The firmware remains unsigned and nonflashable; an APK signature is not an AVB recovery or trust solution. Physical recovery, A-only layout, rollback and shared-data review remain prerequisites.
+
 ## Observed on the test R9
 
 - Bootloader Fastboot accepted a stock image transfer but rejected RAM boot and slot selection with an unknown-command error.
