@@ -13,6 +13,9 @@ public class R9ServiceTest {
         boolean music = true;
         boolean reject;
         boolean disconnect;
+        boolean loseAck;
+        boolean staleUnmute;
+        boolean powered = true;
         int level = 330;
         int gain = 2;
         int opens;
@@ -21,7 +24,7 @@ public class R9ServiceTest {
         final R9VolumeSession session = new R9VolumeSession(this, () -> local,
                 new R9Primary(this::died));
 
-        public boolean closedFor(int epoch) { return closed; }
+        public boolean closedFor(int epoch) { return powered && closed; }
         public boolean ownsLocalMusic(int epoch) { return music; }
         public boolean trustedEncoder(int id) { return id == 7; }
         public boolean trustedPath(String path, boolean selector) {
@@ -40,7 +43,10 @@ public class R9ServiceTest {
                         assert arg == 0 || gain == 0;
                         if (disconnect && arg != 0) throw new RemoteException();
                         writes.add("v" + arg);
+                        // Model a stale driver worker firing after the gate check.
+                        if (arg != 0 && staleUnmute) closed = false;
                         level = arg;
+                        if (arg != 0 && loseAck) throw new RemoteException();
                         break;
                     case 3:
                         assert arg == 2 && level == 0;
@@ -142,6 +148,37 @@ public class R9ServiceTest {
         f.boot();
         assert f.opens == 0 && f.writes.isEmpty();
         android.os.SystemClock.now = 10;
+        // A transport error after applying a raise leaves the hardware state
+        // ambiguous. The current bridge retires the session without a retry.
+        f = new Fixture();
+        f.boot();
+        f.loseAck = true;
+        f.click(24, 1);
+        f.queue.remove(0).run();
+        assert f.level == 10 && f.closed && !f.key(24, 0, 5, false);
+        assert f.writes.equals(List.of("v0", "low", "v10"));
+
+        // Counterexample, not a safety pass. A sampled gate can reopen
+        // inside a write. No later Java check can prevent that exposure.
+        f = new Fixture();
+        f.boot();
+        f.staleUnmute = true;
+        f.click(24, 1);
+        f.queue.remove(0).run();
+        assert !f.closed && f.level == 10 && !f.key(24, 0, 5, false);
+        System.out.println("REPRODUCED: stale unmute during write and lost acknowledgement");
+
+        // State changes before a queued detent must revoke the session.
+        for (boolean powerLoss : List.of(true, false)) {
+            f = new Fixture();
+            f.boot();
+            f.click(24, 1);
+            if (powerLoss) f.powered = false;
+            else f.closed = false;
+            f.queue.remove(0).run();
+            f.powered = f.closed = true;
+            assert f.writes.equals(List.of("v0", "low")) && !f.key(24, 0, 5, false);
+        }
         f = new Fixture();
         f.boot();
         assert f.key(24, 0, 1, false) && f.key(24, 1, 300, false) && f.queue.isEmpty();
