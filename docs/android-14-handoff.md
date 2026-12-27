@@ -1,5 +1,24 @@
 # FiiO R9 Android 14 · Start here on the Mac
 
+## Offline cellular capability trial
+
+**Built and verified offline only.** The running R9 still has the original capabilities. The [builder](../scripts/r9-m6-telephony.py) creates an unsigned, code-free static resource overlay for preinstallation under product/overlay. It maps only config_voice_capable, config_sms_capable and config_mobile_data_capable to false. The trial framework declares no overlayable groups and product has no overlay config file. See [Android overlay rules](https://source.android.com/docs/core/runtime/rros). No feature XML, radio manifest, APK from the base image, SELinux policy or encryption setting changed.
+
+On the Mac use the exact system/framework/framework-res.apk extracted from the running build's offline system image. Use a fresh output path. From the repository root run
+
+```sh
+python3 -B scripts/r9-m6-telephony.py ../java/sdk/android-15/aapt2 inbox/m6-telephony/framework-res.apk inbox/m6-telephony/r9-cellular-overlay.apk
+python3 -B tests/test-r9-m6-telephony.py ../java/sdk/android-15/aapt2 inbox/m6-telephony/framework-res.apk
+```
+
+The [tests](../tests/test-r9-m6-telephony.py) check deterministic rebuilds, pinned inputs and rejection of altered dump results. Unsigned SHA-256 `c84f6ae20c83ed41e80a3edb2835a54b2a7e401776766ef888e89e90e1a7f82b`. APK signing, product integration, AVB, runtime mapping and hardware testing remain pending. Before accepting a trial verify the three effective values, no slot1 waits or recurring phone ANRs for at least 16 minutes, and normal setup, connectivity, UI and audio. Keep the separate init abort under observation.
+
+### Dependency audit
+
+Across 144 standalone APKs (143 IDs), com.android.phone shares a UID with four other packages. Telecom requests a permission it declares. Ten scanned APK or framework DEX sources mention the package. Only Dialer, Messaging and Camera2 respectively declared DIAL, SMS_DELIVER and IMAGE_CAPTURE in the scanned manifests. Emulator multidisplay shares android.uid.system. Check NFC and secure element clients together. No removals recommended from this scan alone.
+
+The audit grouped manifests by package and checked shared IDs, libraries, provider authorities, permissions, visibility queries and intent actions. It also searched DEX and configuration strings. References may be optional. Dynamic callers, native code, nested APEX packages and actual intent resolution remain unverified.
+
 ## Physical XMOS failed-open trial
 
 **A reached 950.33 seconds on one Android 14 boot.** Across 20 samples from 365.8 seconds onward, the boot ID and process IDs for system server, Launcher3, System UI and audioserver stayed constant. SELinux stayed enforcing and encrypted file storage remained active. The display slept normally. The phone process repeatedly timed out. Leave this boot intact. Wake, sustained playback, repeat boots and overnight stability remain untested.
