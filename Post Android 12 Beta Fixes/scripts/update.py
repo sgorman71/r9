@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRMWARE = "https://r9pack.fiio.net/beta/R9-update-1.0.6.zip"
+JM21_FIRMWARE = "https://jm21pack.fiio.net/1.1.3/JM21-update-1.1.5.zip"
 MUSIC_URL = "https://fiio-file.fiio.net/FiiOMusicAndroidM3.3.6.apk"
 BUILD = "eng.FiiO.20241105.121144"
 
@@ -29,9 +30,11 @@ BUILD = "eng.FiiO.20241105.121144"
 @dataclass(frozen=True)
 class Slice:
     first: int
-    last: int  # inclusive byte offset in the full 1.0.6 ZIP
+    last: int  # inclusive byte offset in the source ZIP
     digest: str
     offset: int  # APK start within the concatenated, decompressed XZ blocks
+    archive: str = FIRMWARE
+    archive_size: int = 1061732679
 
 
 @dataclass(frozen=True)
@@ -56,8 +59,13 @@ CAST = App("FiiO Cast", "com.fiio.scrcpy", "1.9.0", 9, 12453241,
                  "4b7deb211229322780ad93eb9a7743e8d5eabf83a34013ff5c822c120ee62fa4", 2043904))
 MUSIC = App("FiiO Music", "com.fiio.music", "3.3.6", 120, 126969016,
             "3145981e40181a32e4a5377bb4dd8465d329c474514f7286a95dc47ecbb031e3", url=MUSIC_URL)
-APPS = (EQ, CAST, MUSIC)
-BETA_VERSIONS = {EQ: (3, "1.2"), CAST: (2, "1.2"), MUSIC: (94, "3.2.3")}
+MARKET = App("FiiO Market", "com.fiio.market", "1.11.0", 11, 4271734,
+             "d0323a0c94b74232fb3289b753c1cdd4d63e168950d6b42ef539efbf275ce178",
+             Slice(388526273, 393375480,
+                   "e0ecd4021b832f97eb1f8e565937a23d5231a32bacc0e2fb9d7ec17e0bb4f14c",
+                   987136, JM21_FIRMWARE, 1843931964))
+APPS = (EQ, CAST, MUSIC, MARKET)
+BETA_VERSIONS = {EQ: (3, "1.2"), CAST: (2, "1.2"), MUSIC: (94, "3.2.3"), MARKET: (3, "1.3")}
 
 
 RELEASE_PAGES = (
@@ -237,11 +245,11 @@ def download(app, folder):
     part = app.source
     print(f"Downloading {app.name} {app.version} from FiiO...", flush=True)
     if part:
-        request = urllib.request.Request(FIRMWARE)
+        request = urllib.request.Request(part.archive)
         request.add_header("Range", f"bytes={part.first}-{part.last}")
         size = part.last - part.first + 1
         with urllib.request.urlopen(request, timeout=90) as response:
-            expected = f"bytes {part.first}-{part.last}/1061732679"
+            expected = f"bytes {part.first}-{part.last}/{part.archive_size}"
             if (not response.geturl().startswith("https://") or response.status != 206
                     or response.headers.get("Content-Range") != expected):
                 raise ValueError("FiiO did not return the expected firmware range.")
@@ -373,8 +381,9 @@ def installed(serial, app):
 
 
 def update(serial, slot, selected, versions):
-    if EQ in selected and len(selected) != 1:
-        raise ValueError("Equalizer must be selected separately.")
+    for single in (EQ, MARKET):
+        if single in selected and len(selected) != 1:
+            raise ValueError(f"{single.name} must be selected separately.")
     for app in selected:
         if versions[app] is None:
             raise ValueError(f"{app.name} is missing. Choose only installed apps.")
@@ -403,6 +412,13 @@ def update(serial, slot, selected, versions):
         print("If that option is missing, stop. The updater never chooses for you.")
         print("A later scan on our R9 found no harmful apps. Your result may differ.")
         confirmation = "INSTALL EQ"
+    if MARKET in pending:
+        print("EXPERIMENTAL - Google Play Protect flagged Applications (FiiO Market) as potentially harmful.")
+        print("This JM21 1.1.5 APK matches the R9 Market signer. The reason for the warning is unknown.")
+        print("It can see all installed apps and download without notifications.")
+        print("Keep Play Protect enabled. Press Enter to cancel if unsure. Review any warning on the R9.")
+        print("The updater never confirms device prompts or retries a blocked installation.")
+        confirmation = "INSTALL MARKET"
     if any(a.package == MUSIC.package for a in pending):
         print("Music is optional. FiiO warns of incomplete player compatibility.")
     print("Back up presets and settings first. Older apps may not read upgraded data.")
@@ -428,14 +444,14 @@ def update(serial, slot, selected, versions):
             check(path.read_bytes(), app.size, app.digest)
             print(f"Installing {app.name}...", flush=True)
             try:
-                expected = ("--pkg", MUSIC.package) if app.package == MUSIC.package else ()
+                expected = ("--pkg", app.package) if app.package in (MUSIC.package, MARKET.package) else ()
                 result = adb("-s", serial, "install", "-r", *expected, str(path))
             except (ValueError, OSError, subprocess.SubprocessError) as exc:
                 raise ValueError(f"{app.name} installation interrupted. Check its version on the R9. {exc}") from exc
             if "Success" not in result.splitlines() or installed(serial, app) != app.code:
                 raise ValueError(f"Could not verify {app.name}. Check its version on the R9.")
             print(f"Verified {app.name} {app.version}.")
-            if app == EQ:
+            if app in (EQ, MARKET):
                 print("On the R9, open Play Store > profile icon > Play Protect > Scan and review the result.")
     print("Open each updated app on the R9 and follow the README checks.")
 
@@ -445,7 +461,12 @@ def main():
     serial, slot = inspect_device()
     print(f"FiiO R9 | Android 12 beta | slot {slot[1].upper()}")
     versions = {a: installed(serial, a) for a in APPS}
-    for number, app in enumerate(APPS, 1):
+    choices = {"1": (EQ,), "2": (CAST,), "3": (MUSIC,), "4": (CAST, MUSIC), "5": (MARKET,)}
+    for number, apps in choices.items():
+        if len(apps) > 1:
+            print(f"{number}. Cast and Music only (no Equalizer or Market)")
+            continue
+        app = apps[0]
         code = versions[app]
         if code is None:
             print(f"{number}. {app.name} - missing, unavailable")
@@ -457,13 +478,12 @@ def main():
         state = "current or newer" if code >= app.code else f"available {app.version}"
         if app == MUSIC:
             state = "check FiiO for the newest player release"
-        warning = " [EXPERIMENTAL - Play Protect warning]" if app == EQ else ""
+        warning = " [EXPERIMENTAL - Play Protect warning]" if app in (EQ, MARKET) else ""
         print(f"{number}. {app.name} ({current}) - {state}{warning}")
-    print("4. Cast and Music only (no Equalizer)\n0. Exit")
+    print("0. Exit")
     choice = input("Choose a number, or press Enter to exit: ").strip()
     if choice in ("", "0"):
         return
-    choices = {"1": (EQ,), "2": (CAST,), "3": (MUSIC,), "4": (CAST, MUSIC)}
     if choice not in choices:
         raise ValueError("Invalid selection.")
     update(serial, slot, choices[choice], versions)

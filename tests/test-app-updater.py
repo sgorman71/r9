@@ -34,6 +34,27 @@ class Downloads(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, patch.object(u.urllib.request, "urlopen", return_value=Response(data, 206)):
             self.assertEqual(u.download(app, Path(d)).read_bytes(), b"APK")
 
+    def test_market_archive_and_hashes(self):
+        data = lzma.compress(b"prefix") + lzma.compress(b"APK")
+        part = replace(u.MARKET.source, first=10, last=9+len(data), offset=6,
+                       digest=hashlib.sha256(data).hexdigest())
+        app = replace(u.MARKET, source=part, size=3, digest=hashlib.sha256(b"APK").hexdigest())
+        for total, content, ok in [(1843931964, data, True), (1061732679, data, False),
+                                   (1843931964, b"x" * len(data), False)]:
+            response = Response(content, 206)
+            response.headers["Content-Range"] = f"bytes 10-{part.last}/{total}"
+            with tempfile.TemporaryDirectory() as d, patch.object(
+                    u.urllib.request, "urlopen", return_value=response) as get:
+                if ok:
+                    self.assertEqual(u.download(app, Path(d)).read_bytes(), b"APK")
+                else:
+                    with self.assertRaises(ValueError):
+                        u.download(app, Path(d))
+                    self.assertFalse(list(Path(d).iterdir()))
+                req = get.call_args.args[0]
+                self.assertEqual(req.full_url, u.JM21_FIRMWARE)
+                self.assertEqual(req.get_header("Range"), f"bytes=10-{part.last}")
+
     def test_bad_files(self):
         for app, status in [(u.EQ, 200), (u.CAST, 206), (u.MUSIC, 200)]:
             with self.subTest(app=app.name), tempfile.TemporaryDirectory() as d:
@@ -184,6 +205,8 @@ class Workflow(unittest.TestCase):
         if args[2] == "install":
             self.assertEqual(args[3], "-r")
             app = next(a for a in u.APPS if Path(args[-1]).stem == a.package)
+            if app == u.MARKET:
+                self.assertEqual(args[4:6], ("--pkg", u.MARKET.package))
             if app == u.MUSIC:
                 self.assertEqual(args[4:6], ("--pkg", u.MUSIC.package))
                 app = self.music_target
@@ -283,9 +306,33 @@ class Workflow(unittest.TestCase):
         self.run_menu("0")
         u.latest_music.assert_not_called()
 
+    def test_market_is_separate(self):
+        for reply in ("", "INSTALL", "INSTALL EQ"):
+            self.run_menu("5", reply)
+        for phrase in ("5. FiiO Market", "Play Protect flagged Applications", "all installed apps",
+                       "download without notifications"):
+            self.assertIn(phrase, sys.stdout.getvalue())
+        with self.assertRaisesRegex(ValueError, "separately"):
+            u.update("ABC", "_b", (u.CAST, u.MARKET), {})
+        u.download.assert_not_called()
+        self.run_menu("5", "INSTALL MARKET")
+        self.assertEqual(self.writes, [u.MARKET])
+        self.assertIn("Verified FiiO Market 1.11.0", sys.stdout.getvalue())
+        u.latest_music.assert_not_called()
+
+    def test_market_skip_and_missing(self):
+        for code in (11, 12):
+            self.versions[u.MARKET.package] = code
+            self.run_menu("5", "INSTALL MARKET")
+        del self.versions[u.MARKET.package]
+        with self.assertRaisesRegex(ValueError, "missing"):
+            self.run_menu("5", "INSTALL MARKET")
+        u.download.assert_not_called()
+        self.assertFalse(self.writes)
+
     def test_no_equalizer_in_batches(self):
         with self.assertRaises(ValueError):
-            self.run_menu("5")
+            self.run_menu("6")
         for group in ((u.EQ, u.CAST), (u.MUSIC, u.EQ), u.APPS):
             with self.assertRaisesRegex(ValueError, "separately"):
                 u.update("ABC", "_b", group, {})
@@ -345,6 +392,8 @@ class Workflow(unittest.TestCase):
 
     def test_bad_download_blocks_batch(self):
         def broken(app, folder):
+            if app == u.MARKET:
+                self.assertEqual(args[4:6], ("--pkg", u.MARKET.package))
             if app == u.MUSIC:
                 raise ValueError("bad digest")
             return self.download(app, folder)
