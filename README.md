@@ -67,7 +67,7 @@ After installing the November 5, 2024 Android 12 beta, run [Post Android 12 Beta
 
 - **3 — Music only.** Check FiiO’s English and Chinese listings for the newest recognized M/R/S player release. Review the result, then type `INSTALL` to proceed or press Enter to cancel.
 - **2 — Cast only** offers Cast 1.9.0 from R9 firmware 1.0.6. **4** combines that version with the live Music check.
-- **1 — Equalizer only.** Google Play Protect blocked Equalizer 2.0 as potentially harmful on our test R9. We recommend keeping your existing version. The combined update excludes Equalizer.
+- **1 — Equalizer only.** Google Play Protect initially blocked Equalizer 2.0 on our test R9. After we chose **Install anyway**, a later scan reported no harmful apps. The reason for the warning remains unknown. Review [the options and risks](Post%20Android%2012%20Beta%20Fixes/README.md#equalizer-and-play-protect) before typing `INSTALL EQ`. The combined update excludes Equalizer.
 
 ## Common questions
 

@@ -6,9 +6,9 @@
 
 > **Equalizer 2.0 — install at your own risk.** Google Play Protect blocked this APK as potentially harmful on our R9. We extracted it directly from FiiO’s official 1.0.6 firmware and verified its signature against the beta Equalizer. The reason for the detection is unknown. A matching signature does not prove safety. The author accepts no responsibility for damage, data loss or security issues.
 >
-> **We recommend keeping your current Equalizer.** If Play Protect blocks installation, tap **Got it** and stop. Leave Play Protect enabled. The updater does not override Android’s decision.
+> **If in doubt, keep your current Equalizer.** Leave Play Protect enabled. [Review the choices on the R9](#equalizer-and-play-protect) before confirming.
 
-We verified that Cast 1.9.0 and Music 3.3.6 installed on one R9. Newer Music releases may be untested. Equalizer stayed at 1.2. We haven’t verified all app functions.
+We verified that Cast 1.9.0, Equalizer 2.0 and Music 3.3.6 installed on one R9. Newer Music releases may be untested. We haven’t verified all app functions.
 
 Record EQ presets and back up app settings and playlists off the R9 first. An app update can change its database. Returning to an older version can lose settings or leave the app unable to start.
 
@@ -52,9 +52,22 @@ Enter a number in the computer window and press **Enter** (Mac **Return**).
 
 **To check without installing**, choose **3** and press **Enter** if asked to confirm. If the installed build already meets the known target, the updater exits without a prompt.
 
-**To update**, review the selected versions. Type `INSTALL` to authorize downloading, checking and installing eligible Cast or Music updates. Equalizer requires a separate `INSTALL EQ` confirmation. If Play Protect blocks it, stop.
+**To update**, review the selected versions. Type `INSTALL` to authorize downloading, checking and installing eligible Cast or Music updates. Equalizer requires a separate `INSTALL EQ` confirmation. Read the instructions below before proceeding.
 
 Keep USB connected. The updater checks every selected download before the first installation. It compares Android build numbers and skips equal or older builds. For newly discovered Music releases, the build number is inside the APK, so the updater may need to download a release again to make that comparison. It checks the device, slot and installed build again before each install. **Verified** means the expected build is installed. Test the app in step 4.
+
+### Equalizer and Play Protect
+
+Choose **1** for Equalizer alone. Press **Enter** to cancel or type `INSTALL EQ` to start the installation. Keep Play Protect enabled and watch the R9 screen. The script never selects an option on the R9.
+
+If Play Protect shows **Harmful app blocked** for **Equalizer**, you have two choices.
+
+- **Keep the existing version.** Tap **Got it**. The updater may report that installation failed.
+- **Proceed at your own risk.** If you accept the warning, tap **More details → Install anyway** on the R9. If that option is unavailable, stop.
+
+After installation, open **Google Play Store → profile icon → Play Protect → Scan**. Review the result and check the Equalizer version under **Settings → Apps**.
+
+On our R9, Play Protect initially continued to flag Equalizer after installation. A later scan reported **No harmful apps found**, and Equalizer 2.0 remained enabled. We don’t know why the result changed. Another scan may still flag the app, and a clean scan cannot guarantee safety.
 
 ### How Music discovery works
 
@@ -110,7 +123,7 @@ The byte ranges in [update.py](scripts/update.py) apply only to the 1,061,732,67
 
 For Music, the updater checks the APK’s package (`com.fiio.music`), version, Android 12 SDK compatibility and embedded APK v2 signing certificate against the known R9 signer. A new release has no pre-recorded file hash. Its SHA-256 is calculated after download and checked again just before installation to detect file changes. Android verifies the actual signature when installing the update. A matching certificate alone cannot establish app safety or full hardware compatibility.
 
-From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. On macOS, the live Music check detected build 120 on an R9 and skipped installation. The download and metadata checks passed on the official 3.3.6 APK. Newer builds and installation through the revised script were simulated. Windows and Linux execution remain untested.
+From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. On macOS, the live Music check detected build 120 on an R9 and skipped installation. The download and metadata checks passed on the official 3.3.6 APK. The updater installed Cast 1.9.0 and Equalizer 2.0 on that R9. We simulated newer Music builds and their installation. Windows and Linux execution remain untested.
 
 ## Volume panel research
 

@@ -225,6 +225,7 @@ class Workflow(unittest.TestCase):
         u.download.assert_not_called()
         self.run_menu("1", "INSTALL EQ")
         self.assertEqual(self.writes, [u.EQ])
+        self.assertIn("Play Protect > Scan", sys.stdout.getvalue())
 
     def test_warning_before_prompt(self):
         def respond(prompt):
@@ -233,10 +234,30 @@ class Workflow(unittest.TestCase):
             self.assertIn("INSTALL EQ", prompt)
             self.assertIn("Play Protect blocked Equalizer 2.0", sys.stdout.getvalue())
             self.assertIn("does not prove safety", sys.stdout.getvalue())
+            for phrase in ("Keep Play Protect enabled", "Got it", "More details > Install anyway",
+                           "If that option is missing, stop", "Your result may differ"):
+                self.assertIn(phrase, sys.stdout.getvalue())
             u.download.assert_not_called()
             return ""
         with patch("builtins.input", side_effect=respond):
             u.main()
+        self.assertFalse(self.writes)
+        self.assertNotIn("Play Protect > Scan", sys.stdout.getvalue())
+
+    def test_equalizer_block_stops_without_retry(self):
+        original = u.adb.side_effect
+
+        def blocked(*args):
+            if args[2:3] == ("install",):
+                raise ValueError("INSTALL_FAILED_VERIFICATION_FAILURE")
+            return original(*args)
+
+        u.adb.side_effect = blocked
+        with self.assertRaisesRegex(ValueError, "INSTALL_FAILED_VERIFICATION_FAILURE"):
+            self.run_menu("1", "INSTALL EQ")
+        self.assertEqual(sum(c.args[2:3] == ("install",) for c in u.adb.call_args_list), 1)
+        self.assertNotIn("Play Protect > Scan", sys.stdout.getvalue())
+        self.assertFalse(self.writes)
 
     def test_future_music(self):
         self.music_target = replace(u.MUSIC, version="3.4.0", code=125)

@@ -397,7 +397,11 @@ def update(serial, slot, selected, versions):
         print("The APK came from FiiO firmware 1.0.6 and its signature matched the beta app.")
         print("The reason for the detection is unknown. A matching signature does not prove safety.")
         print("The author accepts no responsibility for damage, data loss or security issues.")
-        print("We recommend keeping your current Equalizer. If Play Protect blocks the update, stop.")
+        print("Keep Play Protect enabled. If unsure, press Enter to cancel.")
+        print("If Play Protect blocks Equalizer on the R9, tap Got it to keep your version.")
+        print("If you accept the risk, choose More details > Install anyway on the R9.")
+        print("If that option is missing, stop. The updater never chooses for you.")
+        print("A later scan on our R9 found no harmful apps. Your result may differ.")
         confirmation = "INSTALL EQ"
     if any(a.package == MUSIC.package for a in pending):
         print("Music is optional. FiiO warns of incomplete player compatibility.")
@@ -431,6 +435,8 @@ def update(serial, slot, selected, versions):
             if "Success" not in result.splitlines() or installed(serial, app) != app.code:
                 raise ValueError(f"Could not verify {app.name}. Check its version on the R9.")
             print(f"Verified {app.name} {app.version}.")
+            if app == EQ:
+                print("On the R9, open Play Store > profile icon > Play Protect > Scan and review the result.")
     print("Open each updated app on the R9 and follow the README checks.")
 
 
