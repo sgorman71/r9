@@ -70,6 +70,10 @@ After installing the November 5, 2024 Android 12 beta, run [Post Android 12 Beta
 - **1 — Equalizer only.** Google Play Protect initially blocked Equalizer 2.0 on our test R9. After we chose **Install anyway**, a later scan reported no harmful apps. The reason for the warning remains unknown. Review [the options and risks](Post%20Android%2012%20Beta%20Fixes/README.md#equalizer-and-play-protect) before typing `INSTALL EQ`. The combined update excludes Equalizer and Market.
 - **5 — FiiO Market only.** [Review the Market warning and permissions](Post%20Android%2012%20Beta%20Fixes/README.md#fiio-market-and-play-protect) before typing `INSTALL MARKET`. This optional update comes from JM21 firmware 1.1.5. It appears as **Applications** on the R9. Play Protect initially flagged it on our device.
 
+### Volume display mode
+
+Choose **6** in the [same updater](Post%20Android%2012%20Beta%20Fixes/README.md#volume-display-mode) to see the current panel and select the standard dial, side slider or hidden full-screen dial. The choice saves immediately and takes effect the next time the panel opens. Run option 6 again to switch back. No APK, firmware flash or reboot is needed.
+
 ## Common questions
 
 **Which players work?** We confirmed Symfonium on the Android 12 beta. Earlier Android 10 testing also covered Apple Music. Other players depend on the artwork they share through Android’s media session or playback notification.

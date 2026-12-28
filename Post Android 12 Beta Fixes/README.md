@@ -24,7 +24,7 @@ Record EQ presets and back up app settings and playlists off the R9 first. An ap
 2. Open **Settings → About device** and tap **Build number** repeatedly until developer mode is enabled. In **Settings → System → Developer options**, enable **USB debugging**.
 3. Use the rear USB-C data port and a data cable. Disconnect other Android devices and close emulators. Unlock the R9 and tap **Allow** only for your own computer.
 
-## 3. Choose what to update
+## 3. Choose an app or volume display
 
 **On your computer**, open **Post Android 12 Beta Fixes**. Keep the folder intact. **Mac users should double-click update.command.** It starts the shell script for you.
 
@@ -47,9 +47,24 @@ Enter a number in the computer window and press **Enter** (Mac **Return**).
 | **4** | Check Cast 1.9.0 and look up Music. Leave Equalizer and Market untouched. |
 | **1** | Compare with experimental Equalizer 2.0. See the Play Protect warning above. |
 | **5** | FiiO Market 1.11.0 only. Review the [Play Protect warning and added permissions](#fiio-market-and-play-protect). |
+| **6** | [Volume display mode](#volume-display-mode). View or change the R9’s built-in volume panel. |
 | **0** or Enter | Exit without installing. |
 
-### Review and confirm
+### Volume display mode
+
+Choose **6** from the main menu while using the R9 owner profile. Note the current mode. In the second menu, **choosing a number and pressing Enter saves it immediately**. Press **Enter** alone or **0** to cancel.
+
+| Choice | Built-in panel |
+|---|---|
+| **1** | Standard dial |
+| **2** | Side slider |
+| **3** | Full-screen dial with the level and gain, normally hidden in R9 Settings |
+
+The updater checks the saved preference. It does not adjust the volume, change gain, install an app or restart Android. The new panel appears the next time Android shows the volume controls. Pause playback and disconnect listening equipment before trying the controls. The knob and touch controls can change the actual level.
+
+To switch back, run **6** again and select your previous mode. If USB disconnects or verification fails, reopen **6** to check the current value before retrying. [Hardware observations and remaining checks](docs/volume-mode-3.md)
+
+### Review and confirm app updates
 
 **To check without installing**, choose **3** and press **Enter** if asked to confirm. If the installed build already meets the known target, the updater exits without a prompt.
 
@@ -138,7 +153,3 @@ Market uses bytes `388526273–393375480` (about 4.85 MB) from the [JM21 1.1.5 Z
 For Music, the updater checks the APK’s package (`com.fiio.music`), version, Android 12 SDK compatibility and embedded APK v2 signing certificate against the known R9 signer. A new release has no pre-recorded file hash. Its SHA-256 is calculated after download and checked again just before installation to detect file changes. Android verifies the actual signature when installing the update. A matching certificate alone cannot establish app safety or full hardware compatibility.
 
 From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. All four live downloads were checked against local reference APKs. Market was installed manually over ADB. Option 5 then reproduced the tested APK in a separate download check and skipped the already installed build on the R9. On macOS, the live Music check detected build 120 on an R9 and skipped installation. The download and metadata checks passed on the official 3.3.6 APK. The updater installed Cast 1.9.0 and Equalizer 2.0 on that R9. We simulated newer Music builds and their installation. Windows and Linux execution remain untested.
-
-## Volume panel research
-
-[Mode 3 findings and proposed tests](docs/volume-mode-3.md) cover the hidden stock panel. The custom slider is not available in this updater yet.

@@ -456,8 +456,48 @@ def update(serial, slot, selected, versions):
     print("Open each updated app on the R9 and follow the README checks.")
 
 
+VOLUME_MODES = {"1": "Standard dial", "2": "Side slider", "3": "Full-screen dial (hidden)"}
+
+
+def read_volume_mode(serial):
+    raw = shell(serial, "settings", "--user", "0", "get", "system", "volume_display_mode")
+    # Stock SystemUI defaults to zero when the preference has never been saved.
+    if raw not in ("null", "0", "1", "2"):
+        raise ValueError("Unknown volume display setting. No further changes made.")
+    return raw
+
+
+def select_volume_mode(serial, slot):
+    if shell(serial, "am", "get-current-user") != "0":
+        raise ValueError("Switch to the R9 owner profile to change the volume panel.")
+    original = read_volume_mode(serial)
+    current = "1" if original == "null" else str(int(original) + 1)
+    print(f"Current volume display: Mode {current} - {VOLUME_MODES[current]}")
+    for number, label in VOLUME_MODES.items():
+        print(f"{number}. {label}")
+    print("Only the display setting changes. Pause playback and disconnect headphones before testing.")
+    choice = input("Choose 1, 2 or 3 to save, or press Enter or 0 to cancel: ").strip()
+    if choice in ("", "0"):
+        print("Cancelled.")
+        return
+    if choice not in VOLUME_MODES:
+        raise ValueError("Invalid display mode.")
+    if choice == current:
+        print(f"Mode {current} is already selected. Nothing changed.")
+        return
+    if (inspect_device(serial) != (serial, slot) or shell(serial, "am", "get-current-user") != "0"
+            or read_volume_mode(serial) != original):
+        raise ValueError("Device, profile or display setting changed. Reopen the updater.")
+    value = str(int(choice) - 1)
+    shell(serial, "settings", "--user", "0", "put", "system", "volume_display_mode", value)
+    if read_volume_mode(serial) != value:
+        raise ValueError("Could not verify the saved display mode. Check option 6 before retrying.")
+    print(f"Verified Mode {choice} - {VOLUME_MODES[choice]}. The next volume panel will use it.")
+    print(f"To switch back, choose option 6 and then Mode {current}.")
+
+
 def main():
-    print("R9 app updates | Experimental | No firmware or slot changes", flush=True)
+    print("R9 app updates and volume display | Experimental | No firmware or slot changes", flush=True)
     serial, slot = inspect_device()
     print(f"FiiO R9 | Android 12 beta | slot {slot[1].upper()}")
     versions = {a: installed(serial, a) for a in APPS}
@@ -480,9 +520,13 @@ def main():
             state = "check FiiO for the newest player release"
         warning = " [EXPERIMENTAL - Play Protect warning]" if app in (EQ, MARKET) else ""
         print(f"{number}. {app.name} ({current}) - {state}{warning}")
+    print("6. Volume display mode (stock panels)")
     print("0. Exit")
     choice = input("Choose a number, or press Enter to exit: ").strip()
     if choice in ("", "0"):
+        return
+    if choice == "6":
+        select_volume_mode(serial, slot)
         return
     if choice not in choices:
         raise ValueError("Invalid selection.")

@@ -185,6 +185,9 @@ class Workflow(unittest.TestCase):
                       "ro.boot.slot_suffix": "_b"}
         self.status = "onStatusUpdate(UPDATE_STATUS_IDLE (0), 0)"
         self.versions = {a.package: 1 for a in u.APPS}
+        self.mode = "1"
+        self.owner = "0"
+        self.mode_writes = []
         self.music_target = u.MUSIC
         self.writes = []
         self.success = True
@@ -215,6 +218,17 @@ class Workflow(unittest.TestCase):
                 self.versions[app.package] = app.code
             return "Success"
         self.assertEqual(args[2], "shell")
+        if args[3:] == ("am", "get-current-user"):
+            return self.owner
+        if args[3:6] == ("settings", "--user", "0"):
+            self.assertEqual(args[7:9], ("system", "volume_display_mode"))
+            if args[6] == "get":
+                return self.mode
+            self.assertEqual(args[6], "put")
+            self.mode_writes.append(args[9])
+            if self.success:
+                self.mode = args[9]
+            return ""
         if args[3] == "getprop":
             return self.props[args[4]]
         if args[3].startswith("timeout "):
@@ -233,6 +247,56 @@ class Workflow(unittest.TestCase):
     def run_menu(self, choice="4", confirmation="INSTALL"):
         with patch("builtins.input", side_effect=[choice, confirmation]):
             u.main()
+
+    def test_mode_selection_and_restore(self):
+        for choice in ("3", "1", "2"):
+            self.run_menu("6", choice)
+            self.assertIn("Verified Mode " + choice, sys.stdout.getvalue())
+        self.assertEqual(self.mode_writes, ["2", "0", "1"])
+        self.assertFalse(self.writes)
+        u.download.assert_not_called()
+        u.latest_music.assert_not_called()
+
+    def test_mode_default_cancel_invalid_and_unchanged(self):
+        self.mode = "null"
+        for choice in ("", "0", "1"):
+            self.run_menu("6", choice)
+        self.assertIn("Current volume display: Mode 1", sys.stdout.getvalue())
+        with self.assertRaisesRegex(ValueError, "Invalid display"):
+            self.run_menu("6", "4")
+        self.mode = "unexpected"
+        with self.assertRaisesRegex(ValueError, "Unknown"):
+            self.run_menu("6", "2")
+        self.owner = "10"
+        with self.assertRaisesRegex(ValueError, "owner profile"):
+            self.run_menu("6", "3")
+        self.assertFalse(self.mode_writes)
+
+    def test_mode_rechecks_before_writing(self):
+        for change in ("slot", "mode", "owner"):
+            self.props["ro.boot.slot_suffix"], self.mode, self.owner = "_b", "1", "0"
+
+            def respond(prompt):
+                if "Choose a number" in prompt:
+                    return "6"
+                if change == "slot":
+                    self.props["ro.boot.slot_suffix"] = "_a"
+                elif change == "mode":
+                    self.mode = "0"
+                else:
+                    self.owner = "10"
+                return "3"
+
+            with patch("builtins.input", side_effect=respond), self.assertRaisesRegex(ValueError, "changed"):
+                u.main()
+        self.assertFalse(self.mode_writes)
+
+    def test_mode_readback_failure(self):
+        self.success = False
+        with self.assertRaisesRegex(ValueError, "Could not verify"):
+            self.run_menu("6", "3")
+        self.assertEqual(self.mode_writes, ["2"])
+        self.assertNotIn("Verified Mode", sys.stdout.getvalue())
 
     def test_options(self):
         for choice, expected in [("2", [u.CAST]), ("3", [u.MUSIC]), ("4", [u.CAST, u.MUSIC])]:
@@ -332,7 +396,7 @@ class Workflow(unittest.TestCase):
 
     def test_no_equalizer_in_batches(self):
         with self.assertRaises(ValueError):
-            self.run_menu("6")
+            self.run_menu("7")
         for group in ((u.EQ, u.CAST), (u.MUSIC, u.EQ), u.APPS):
             with self.assertRaisesRegex(ValueError, "separately"):
                 u.update("ABC", "_b", group, {})
