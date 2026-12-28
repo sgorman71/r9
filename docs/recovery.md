@@ -1,8 +1,8 @@
 # Recovery limits
 
-[Return to slot A with step-by-step checks](advanced-installation.md#return-to-slot-a). The Android 12 upgrade targeted B and the subsequent RGB flash wrote only boot_b. A was previously stock Android 10. Shared data changed and we have not tested returning to A since that upgrade.
+**A is no longer the old Android 10 fallback on the experimental R9.** The [historical slot procedure](advanced-installation.md#return-to-slot-a) describes an earlier layout. During the port, A was resized and received experimental Android 14 images. The owner eventually returned to Android 12 B, saw a recovery warning and set up apps again. Do not assume a slot switch preserves user data. See [failure and return history](../Android%2014%20port/02-boot-storage.md#return-and-stop-conditions) and [the fourth trial artifact list](../Android%2014%20port/03-signing-release.md#fourth-trial-manifest).
 
-**A physical recovery from an unbootable experimental kernel has not been demonstrated.** This record covers successful boots and controlled slot changes only.
+The candidate.2 plan and dated audits below predate the later trial. The owner reached recovery with the rear button during boot loops. That does not prove recovery from every broken boot chain or establish that the offline recovery image matches the installed one. No past approval covers a new device action.
 
 ## Candidate.2 return plan
 
@@ -28,7 +28,7 @@ After an authorized return, require completed Android 12 `eng.FiiO.20241105.1211
 
 **[M6 offline review](android-14-handoff.md#m6-offline-review) · NO-GO.** Candidate.2 passes the compiled LED checks for both modeled app identities. Hardware access is unverified. The [signed development chain and A-only plan](android-14-handoff.md#signed-chain-and-a-only-plan) use provisional recovery and DTBO inputs. Device trust, safe metadata publication and clean Android 12 RGB recovery remain unproven.
 
-**First Android 14 installation: NO-GO.** The [physical audit](android-14-handoff.md#2026-12-27--physical-m6-audit) confirmed Android 12 on B and dedicated recovery_a/b partitions, but could not read their contents or boot flags. Independent hardware recovery entry and return were not exercised. A remains a historical Android 10 fallback, not a currently verified one. Matching restore artifacts were not located in the bounded Mac search. Live SELinux is Permissive; this is distinct from the reported enforcing verity mode and must not become the Android 14 policy target.
+**Pre-install audit result at that time — NO-GO.** The [physical audit](android-14-handoff.md#2026-12-27--physical-m6-audit) confirmed Android 12 on B and dedicated recovery_a/b partitions, but could not read their contents or boot flags. Independent hardware recovery entry and return were not exercised. A remains a historical Android 10 fallback, not a currently verified one. Matching restore artifacts were not located in the bounded Mac search. Live SELinux is Permissive; this is distinct from the reported enforcing verity mode and must not become the Android 14 policy target.
 
 The next proposed hardware check requires separate approval for power/mode transitions: use FiiO's physical recovery entry, verify userspace Fastboot and read-only identity/slot state, then return without a flash, wipe or slot selection. Do not execute that check under read-only Android inspection authorization. Preserve both recovery partitions and determine their boot dependencies before proposing an A trial.
 

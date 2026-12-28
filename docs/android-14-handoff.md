@@ -1,8 +1,19 @@
-# FiiO R9 Android 14 · Start here on the Mac
+# R9 Android 14 experiment ledger
+
+**Historical evidence.** [Open the current guide](../Android%2014%20port/README.md) for assignments and [the integration sequence](../Android%2014%20port/00-integration.md) for next steps. The owner stopped after the silent PO test and returned to Android 12 on B. A was modified. The return encountered a recovery warning and the owner set up apps again. Earlier consent to erase data, change slots or install images does not carry forward.
+
+These records describe different builds in roughly reverse order. Read “current”, “next”, “running” and “approved” within the named trial only. Commands reproduce particular inputs. Do not run a historical device sequence as a recipe.
+
+| Evidence | Related decision |
+|---|---|
+| [Tracked r17 staging](#stock-audio-restoration--r17-build-preparation) and [stock comparison](#android-14-port-audit--fourth-google-trial) | [Current build and local-only changes](../Android%2014%20port/01-build.md) |
+| [Google trials](#google-services-on-a) and [cellular trial](#physical-cellular-overlay-trial) | [Clean-install gaps](../Android%2014%20port/07-google-connectivity.md) |
+| [XMOS](#physical-xmos-failed-open-trial), [ICE](#physical-ice-checker-trial), [direct binding](#physical-audio-binding-trial), [DTBO](#first-boot-diagnosis--dtbo-mismatch) | [Separate failure signatures](../Android%2014%20port/02-boot-storage.md) |
+| [Offline rehearsal](#offline-installation-rehearsal), [Mac audit](#2026-12-27--physical-m6-audit), [restore set](#2026-12-27--restore-and-candidate-artifact-verification) | [Actual trial manifest and remaining risks](../Android%2014%20port/03-signing-release.md) |
 
 ## Stock audio restoration · r17 build preparation
 
-**The R9 is not ready for a listening test.** The active approach follows the [stock guide](../Android%2014%20port/README.md) §§7–10 and 15–17. The mute-only experiment and separate factory-open bridge below are historical lab work. Exclude both from the ZIP. The running fourth build has no stock controller. No hardware changes, signing or security changes in this step.
+**Listening was blocked at this stage.** The active approach follows the [stock guide](../Android%2014%20port/README.md) §§7–10 and 15–17. The mute-only experiment and separate factory-open bridge below are historical lab work. Exclude both from the ZIP. The fourth A build lacked the stock controller. No hardware changes, signing or security changes in this step.
 
 The [builder](../scripts/r9-m6-stock-audio.py) verifies the fourth boot, system and vendor images, the XMOS correction, five DAC tables and both policy files. Supply unmodified android-14.0.0_r17 files in one source directory, using their original basenames. Use frameworks/base/services/core/java/com/android/server/audio/AudioService.java, frameworks/av/services/audioflinger/AudioFlinger.cpp and frameworks/av/media/libaudiohal/impl/DeviceHalHidl.cpp. Use JDK 17, Clang and a fresh output directory.
 
@@ -90,13 +101,9 @@ The following offsets refer only to the decompressed fourth-trial kernel. Confir
 | AW bank read/modify/write 0x4a97bc, GPIO get 0x4a968c and direction output ending 0x4a9600 can hide failures. Resume 0x4a98d0 resets state. DAC soft mute 0xe03220 ignores register errors. | A successful return alone cannot certify isolation. A failed bus can prevent corrective writes too. |
 | Volume apply 0xe03514 and power check 0xe035e8 can skip programming. Dual writes at 0xe036a4 and 0xe036bc can diverge. | Read both powered DACs independently, including mute register 7 bit 0 and channel registers 0x10–0x17, and measure output separately. |
 
-### Ordered implementation and acceptance
+### Superseded driver-first proposal
 
-1. **Driver first, offline.** Inventory every writer and delayed worker, lock ordering and resume defaults against exact stock and the XMOS patch. Require a closed-by-default latch with one serialized bank owner, checked I/O and independent isolation on bus failure. Revoke before switching, disconnect, service death, suspend or power loss. Revalidate the route generation after every delay and immediately before enabling. No automatic restoration. If the board cannot remain isolated on failure, stop and document the hardware limit. Only the offline mute-only experiment above has been approved.
-2. **One Android owner.** Use AudioFlinger's existing primary via its scoped adapter. Retire the proposed second factory open in R9Primary before enabling. Keep vendor transaction IDs private to the translated boundary. Serialize on a dedicated worker. Require a coherent selector, jack, power, local music owner and mute snapshot on startup and reconnect. Pair both key edges across invalidation, synchronize Android mute and displayed level, reject injected or stale input and restart at zero then Low. Never count a failed reply as a successful zero. Rebuild the actual platform services and test against the signed image before any trial.
-3. **Policy work can proceed offline in parallel.** Trace Android 14 loader search and parse errors. Compare a minimal PCM-only profile change against current routes using the actual parser and HAL negotiation. Exercise both rate families, unknown duration, 29,999,999 and 30,000,000 microseconds, effects, cold and switched streams, concurrent clocks and failed opens. No broad XML replacement. Reject unsupported formats and stale status indicators.
-4. **Independent review and isolated bench only after approval.** Verify build, update state, fallback, AVB, ICE and enforcing policy before writes. No B changes. With headphones and external amplification disconnected, use an instrumented isolated balanced load and define acceptable leakage and transients before energizing. Verify both channels through boot, LO/PO transitions, jack changes, delayed work, partial I/O failure, sleep, wake and crash. Any unexpected signal, uncertain measurement or lost control stops the trial. Only after those checks measure zero, Low, one step and return to mute. No listening authorization follows automatically.
-5. **Playback and ZIP evidence.** Using known local PCM and the owner's player, correlate file, track, mixer, active I/O handle, HAL, PCM hw_params, DSP, MI2S clock and captured output for 44.1/48 then 96/192 kHz. Distinguish four-channel S16 transport from source precision. A conversion fails native playback. Missing evidence stays unknown. Show rate and depth only after successful routing. Archive exact hashes, reproducible build inputs, negative tests and rollback results before integrating into the ZIP.
+The owner chose stock behavior. A hardware isolation fixture was proposed but never evaluated. Use [the current controls contract](../Android%2014%20port/04-audio-controls.md) and [playback proof](../Android%2014%20port/05-playback.md). Keep the fault cases above as regression inputs.
 
 ### Repeat the new offline checks
 
@@ -150,7 +157,7 @@ The [controller](../scripts/audio-guest/volume.h) accepts serialized physical de
 
 - Stock vendor IDevice transaction 2 takes one unsigned index. Use one table index per simulated detent, 0 through 120. Never send a tenths-scaled index. Standard Android floating master volume remains on translated transaction 8.
 - Transaction 3 takes four unsigned words. Low is (2, 0, 0, 0). Transaction 4 reads selector 2 for DAC PO Gain or 4 for DAC Playback Volume. Readback reflects driver state, not independent confirmation of either DAC's analog level.
-- The [selector map](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#91-physical-selector-map) distinguishes PO 3 from startup 4 and fixed LO 2. LO can bypass index zero. Never rely on this code to mute LO. No commands to change routing or write a non-PO level.
+- The [selector map](../Android%2014%20port/research/08-controls.md#91-physical-selector-map) distinguishes PO 3 from startup 4 and fixed LO 2. LO can bypass index zero. Never rely on this code to mute LO. No commands to change routing or write a non-PO level.
 
 ### Repeat the offline checks
 
@@ -163,7 +170,7 @@ python3 -B tests/test-r9-m6-audio.py
 
 The [verifier](../scripts/r9-m6-volume.py) pins the manifest, three images, five kernel tables and the production library and selector identities. The [native tests](../tests/test-r9-m6-volume.c) exercised 240 steps, endpoints, ten route guards, 27 interrupted operations or invalid reads, and six reset cases. Four previous binding tests passed.
 
-With the [section 16.2 guest runtime](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#162-offline-replay) prepared, run `bash "$guest/run.sh" baseline` and `bash "$guest/run.sh" volume` in the guest workspace. This trial split compilation in the disposable Linux builder and execution on the Mac with the same pinned kernel, module, 36 runtime files and QEMU arguments. The minimal guest warns about missing linker configuration, then resolves the pinned libraries through explicit paths. Both runs passed. Two ARM64 client and ARM32 fixture rounds verified zero, Low, one detent up and down, rejection and zero fallback, bad status, short and trailing replies and service death on startup zero and on the first nonzero write. The test client invalidates the generation on death. Test-only transaction 100 selects the fault scenario. [Probe](../scripts/audio-guest/volume-probe.h) handle zero belongs exclusively to this mock service.
+With the [section 16.2 guest runtime](../Android%2014%20port/research/15-binder.md#162-offline-replay) prepared, run `bash "$guest/run.sh" baseline` and `bash "$guest/run.sh" volume` in the guest workspace. This trial split compilation in the disposable Linux builder and execution on the Mac with the same pinned kernel, module, 36 runtime files and QEMU arguments. The minimal guest warns about missing linker configuration, then resolves the pinned libraries through explicit paths. Both runs passed. Two ARM64 client and ARM32 fixture rounds verified zero, Low, one detent up and down, rejection and zero fallback, bad status, short and trailing replies and service death on startup zero and on the first nonzero write. The test client invalidates the generation on death. Test-only transaction 100 selects the fault scenario. [Probe](../scripts/audio-guest/volume-probe.h) handle zero belongs exclusively to this mock service.
 
 ### Hardware integration still required
 
@@ -229,7 +236,7 @@ In the isolated builder check the payload hash and unpack payload.tar in an empt
 | Amplifier clicks | Closed by owner. Clicks coincide with audio activity. No mitigation requested. |
 | Other cleanup | Check the unsupported camera and flashlight tile, native init abort and repeat boots. |
 
-Compared Settings, SystemUI and framework-res from R9 Android 10 1.0.6, the 2024-11-05 Android 12 beta and the Android 14 port. Among 267 selected flags, resources and classes, 198 named classes or resources were found in both stock images and absent by name on the port. Both stock builds include GainPreferenceController, ShowSampleRatePreferenceController, SampleRateStatusControler, KnobVolControl, FiioDeskVolumeView and EthernetSettings. Both advertise dual LEDs and the desktop volume display. Presence does not establish behavior. See [the existing framework call inventory](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths) before restoring vendor controls.
+Compared Settings, SystemUI and framework-res from R9 Android 10 1.0.6, the 2024-11-05 Android 12 beta and the Android 14 port. Among 267 selected flags, resources and classes, 198 named classes or resources were found in both stock images and absent by name on the port. Both stock builds include GainPreferenceController, ShowSampleRatePreferenceController, SampleRateStatusControler, KnobVolControl, FiioDeskVolumeView and EthernetSettings. Both advertise dual LEDs and the desktop volume display. Presence does not establish behavior. See [the existing framework call inventory](../Android%2014%20port/research/07-audio-interface.md#74-framework-control-paths) before restoring vendor controls.
 
 ## Physical cellular overlay trial
 
@@ -267,7 +274,7 @@ A separate integration review is needed. Product has about 31 MiB free, system 1
 [M8](../backlog.md) remains open. This boot is evidence for one A trial, not a release image. Distinguish these layers during rebuild and clean-device acceptance.
 
 - Keep the [XMOS fix](#physical-xmos-failed-open-trial), checker compatibility and audio binding together with the product overlay. Convert the private product insertion into a reproducible signed build step. Exclude development USB trust and logging from release. Verify the complete chain and slot boundaries from fresh inputs.
-- Track [stock Settings and SystemUI control paths](https://github.com/sgorman71/r9/blob/main/Android%2014%20port/README.md#74-framework-control-paths), Ethernet enablement and UI, camera and flashlight declarations, RGB Lab startup, hardware volume and routing, actual playback and reboot persistence. Validate output safety before external playback. Recheck Wi-Fi, Ethernet and telephony after a clean setup.
+- Track [stock Settings and SystemUI control paths](../Android%2014%20port/research/07-audio-interface.md#74-framework-control-paths), Ethernet enablement and UI, camera and flashlight declarations, RGB Lab startup, hardware volume and routing, actual playback and reboot persistence. Validate output safety before external playback. Recheck Wi-Fi, Ethernet and telephony after a clean setup.
 - Treat Google apps installed by ADB as shared userdata only. Decide installation and redistribution separately. Never bundle credentials or assume an app present after a dirty flash ships in the ZIP.
 - Require device and layout checks, verified update state, independent recovery, preservation of B, rollback rehearsal, enforcing policy, Qualcomm ICE and current security review before packaging. Trial authorization does not extend to a ZIP installation.
 
@@ -455,7 +462,7 @@ The display went black and neither start confirmed boot completion. No fatal exc
 
 ## Physical storage investigation
 
-**Earlier reader trial.** The reader stops before `init_user0` and cannot boot the Android UI. Keep the unit at the bootloader pending a reviewed next step. The reader attempts a timed return to the bootloader, but USB reboot requests timed out. Automatic restarts consume A retries and risk fallback to B with incompatible shared data. Keep the amplifier muted. No image in this experiment is for distribution.
+**Earlier reader trial.** The reader stops before `init_user0` and cannot boot the Android UI. At that checkpoint the unit was held at the bootloader pending a reviewed next step. The reader attempts a timed return to the bootloader, but USB reboot requests timed out. Automatic restarts consume A retries and risk fallback to B with incompatible shared data. Keep the amplifier muted. No image in this experiment is for distribution.
 
 The audio trial's local recorder grew from 495,616 to 954,368 bytes before USB disconnected. The concurrent host copy reached Activity Manager readiness at 28.33 seconds. The next A reader could find neither the startup directory nor, across subsequent starts, synced markers under tmp, tests and tests/unrestricted. No reset occurred between marker creation and lookup. Enforcing remained active. The first recorded storage key reference matched across the audio start and three reader captures. The per-boot reference changed as expected. Matching references alone do not prove that filenames or file contents can be read.
 
@@ -618,7 +625,7 @@ Both Stage 3 map pins and all seven local files passed preflight. Fastbootd on t
 
 Normal reboot completed on the original Android USB identity, B build eng.FiiO.20241105.121144, updater idle. Both lpdump sections matched the Stage 3 pins below. The only audit differences were timestamps. Reported B vbmeta digest, RGB Lab APK hash, SELinux mode and running audio service matched preflight. Both LED color nodes and the installed app packages were present. No physical playback or lighting test, raw device readback or Android 14 runtime verification occurred.
 
-Next decision is a separately authorized first boot and shared-data transition. A recovery and DTBO identity, key acceptance, rollback behavior and automatic fallback remain unresolved. Do not infer bootability from transfer success.
+At this stage no A boot had been attempted. A recovery and DTBO identity, key acceptance, rollback behavior and automatic fallback remain unresolved. Do not infer bootability from transfer success.
 
 ## Physical Stage 3 checkpoint · 2026-12-27
 
@@ -656,7 +663,7 @@ Both saved R9 audits produced identical JSON on the Mac (SHA-256 `8717ed013a2a92
 
 The old A entries represent 2,483,322,880 bytes. Adding 3,720,101,888 bytes of candidate mappings before removing them would exceed the group limit by **888,651,776 bytes**. Reject plans that create both sets in that group at once. The host uses a prospective replacement table and keeps the old sectors reserved. It does not serialize, commit or recover Android logical partition metadata. There is no flashable super image.
 
-**Next decision.** Establish a supported way to read all metadata copies and relevant A bytes and to verify writes independently. The recorded fastbootd cannot fetch partitions. If no such path exists, stop before staging. Require evidence of allocator placement and recovery from an interrupted metadata update, then resolve A firmware compatibility, AVB trust, rollback and [clean return to B](recovery.md#candidate2-return-plan). Rear-button entry is an owner-accepted assumption. Recovery under the selected A chain remains unverified. Do not boot the historical A installation to identify it.
+**Unresolved readback.** Establish a supported way to read all metadata copies and relevant A bytes and to verify writes independently. The recorded fastbootd cannot fetch partitions. If no such path exists, stop before staging. Require evidence of allocator placement and recovery from an interrupted metadata update, then resolve A firmware compatibility, AVB trust, rollback and [clean return to B](recovery.md#candidate2-return-plan). Rear-button entry is an owner-accepted assumption. Recovery under the selected A chain remains unverified. Do not boot the historical A installation to identify it.
 
 ### Direct fastbootd readiness check
 
@@ -682,7 +689,7 @@ The reviewed target list is closed to additional writes. The following sectors a
 
 The only proposed physical payloads are boot_a (67,108,864 bytes), vbmeta_a (8,192 bytes within 65,536) and vbmeta_system_a (4,096 bytes, both targets subsequently confirmed at 65,536 bytes each). A logical metadata publication in shared super is also required. Slot 2, backup copies and allocator alignment still require validation. Recheck snapshot state immediately before any future operation. Do not assume the recorded gap is writable. The builder emits the proposed intervals and the B map in review.json without issuing any writes.
 
-The intended sequence is to capture and compare all live metadata and dependencies, validate independent recovery and B provisioning, stage verified payloads only in confirmed free extents, and verify readback before publishing the replacement A mapping. Require an interruption-safe publication mechanism preserving active B and its backups. Check the resulting map and payloads before considering A boot and child metadata, then the parent metadata last. Keep B active throughout staging. Verify the entire readback against the accepted chain and preserved B before any separately approved activation and data transition. No available allocator or fastbootd sequence has yet been demonstrated to enforce those placements. An interruption at any point invokes the return plan above.
+The pre-trial plan was to capture and compare all live metadata and dependencies, validate independent recovery and B provisioning, stage verified payloads only in confirmed free extents, and verify readback before publishing the replacement A mapping. Require an interruption-safe publication mechanism preserving active B and its backups. Check the resulting map and payloads before considering A boot and child metadata, then the parent metadata last. Keep B active throughout staging. Verify the entire readback against the accepted chain and preserved B before any separately approved activation and data transition. No available allocator or fastbootd sequence has yet been demonstrated to enforce those placements. An interruption at any point invokes the return plan above.
 
 ### Candidate.2 offline verification
 
@@ -728,25 +735,13 @@ The model assumes 1 MiB start alignment and 512-byte sectors. Each end is exclus
 
 This leaves 235,831,296 bytes before B after alignment. The replacement group has 1,594,671,104 bytes of headroom. The old A sectors can remain untouched in this calculation, but the old A entries cannot coexist with the proposed entries inside the group. Removing the old mappings loses normal access to those images. No Android 10 restoration is implied.
 
-### Proposed write boundaries and return
+### Why the placement model cannot be replayed
 
-1. Before preparing any operation, reconcile all three metadata slots and backups, active B mappings, attributes, block alignment, snapshot state and A firmware identity. Resolve slot-selected modem, Bluetooth and DSP compatibility. Require actual target identities and capacities, including vbmeta_system. Reject a changed baseline.
-2. The proposed scope is the four A mappings above, their A payloads, boot_a and a verified pair of A vbmeta images. Publication requires a reviewed logical metadata update inside shared super. Prove the allocator's actual placement, intact active B map and recovery at interruption points offline first. Generic resize does not guarantee these offsets. Exclude B payloads, both recovery partitions, both DTBO partitions, firmware, physical metadata and userdata. No raw super replacement. If dependencies require wider changes, stop and revisit the plan.
-3. Before any slot selection, require matching readback of targets and protected mappings, a verified recovery route independent of Android, and a tested data and key preservation strategy. A mismatch or interrupted operation means stop, preserve evidence and keep B selected if still active. No automatic retries, wipe or reset.
-4. A future separately authorized return would use independently reachable recovery fastbootd, verify identity and B availability, and select B only if required and approved. Verify boot completion, successful flag, credential unlock, media, settings, audio and both RGB zones. If recovery, B or keys are unavailable, stop. The verified Android 12 files alone cannot recreate shared secrets or guarantee restoration.
-
-Retain `inbox/integrated-final` as the original candidate.1 control. The layout checker also accepts that exact pair of historical manifest and receipt. A clean full rebuild can have different provenance metadata even with identical images. Review those differences before adding any new pair.
-
-## Fresh session prompt
-
-> Continue the FiiO R9 Android 14 port locally using current main. Read AGENTS.md, README.md, backlog.md, this handoff and the integrated candidate guide. Review the retained candidate.json, verification.json and SHA256SUMS before reuse. Continue M6 from the recorded audit and integrated offline candidate; do not repeat unchanged baseline or M5 guest work without a specific decision it can change. Preserve Android 12 RGB on B, both VNDK 31 ABIs and enforcing SELinux. The candidate signing key is private and differs from the release key. Resolve independent recovery, the A-only layout/shared-data plan and AVB trust/rollback before recommending a first installation. No device action is authorized by this handoff; obtain separate explicit approval for hardware transitions, installs or persistent changes. Maintain documentation and the backlog, commit and push authorized work. Release goals remain a stable Android 14 R9 with full RGB Lab, functional FiiO audio and current verified security coverage, plus a reproducible safeguarded installation ZIP.
+The original proposal excluded both DTBO partitions and assumed the modeled A allocation. The [actual allocation](../Android%2014%20port/02-boot-storage.md#layout-and-ownership) differed and a later A trial required DTBO work. Resolve the modem, Bluetooth and DSP firmware, rejected or inaccessible metadata copies, snapshots, exact physical partition sizes and independent recovery on the target unit. No raw super replacement.
 
 ## Evidence to carry forward
 
-- [Hardware history](hardware-findings.md) and [migration record](advanced-installation.md) support stock Android 10 1.0.6 on A and Android 12 beta `eng.FiiO.20241105.121144` with the RGB boot patch on B. Both slots previously had successful boot records. A has not been boot-tested since migration. Neither the letters nor the flags establish current contents.
-- [Recovery evidence](recovery.md) shows userspace Fastboot (fastbootd) accepted slot selection both ways. Bootloader Fastboot rejected slot selection and RAM boot. A successful file transfer proves neither. Recovery after a failed experimental boot remains unproven. The owner accepts possible userdata loss. No wipe is authorized.
-- [M4](android-14-image.md) is four offline images totaling 3,720,101,888 bytes against a historical group limit of 5,314,772,992. The later integrated offline candidate adds a statically verified enforcing-configured RGB boot. There is no hardware-validated Android 14 boot, device trust chain or install package. AVB algorithm NONE provides no signing assurance. [FiiO and RGB integration](android-14-fiio-candidate.md#integrated-offline-candidate) is available as a separate offline candidate. Never flash M4 or a guest overlay.
-- [Guest checkpoint 9e4a272](https://github.com/sgorman71/r9/commit/9e4a272989fcf371852dc0a9ccdee407bd2b20a1) reached phase 1000 and unlocked user 0. [FiiO Music 3.3.6](android-14-music.md#m52-app-trial) displayed its splash. The 8.01× gain change at indices 5 and 10 was a reference stream. Home, player playback, media access, service delivery, DAC and stability remain open. Extractor crashes and system server restarts need classification before release. Avoid another 135-minute guest run without a specific decision it can change.
+The [historical Android 10 and 12 migration](advanced-installation.md) predates the A resize and Android 14 writes. The [M4 image](android-14-image.md) and [guest checkpoint](https://github.com/sgorman71/r9/commit/9e4a272989fcf371852dc0a9ccdee407bd2b20a1) are controls. See [the current milestone map](android-14-roadmap.md) for what later tests superseded.
 
 ## M6 · Read-only Mac audit
 
@@ -824,21 +819,7 @@ Physical boot_a/b are each 67,108,864 bytes, recovery_a/b each 100,663,296, vbme
 
 ### Recovery and candidate decision
 
-The migration introduction in [hardware findings](hardware-findings.md#stock-android-12-beta-migration-log) still says the Android 12 RGB kernel is untested, while the later RGB trial section records a successful hardware trial. This conflicts with the requirement to distinguish current evidence from history; use the later trial as historical RGB evidence, not that stale introduction. No historical log was rewritten in this audit.
-
-The owner's understanding is **partly verified**: B currently runs the expected Android 12 beta with RGB Lab installed. The reviewed RGB boot installation is historical evidence, not a newly matched digest. A's Android 10 1.0.6 identity and actual post-migration boot behavior remain historical only; the later fastbootd check confirms its flags, not an actual boot; its present logical layout is consistent with that history but cannot establish its files or ability to handle migrated userdata. Current userdata is file-encrypted and shared. Accepting data loss does not make B recoverable after a wipe or incompatible migration.
-
-FiiO's [R9 recovery instructions](https://www.fiio.com/newsinfo/891476.html), rechecked for this audit, describe USB-connected power-off entry using the lower rear recessed button and power. They do not demonstrate that this unit reaches fastbootd, that slot B remains selectable after A fails, or that a factory reset restores images. The repository records userspace Fastboot slot selection in healthy sessions, and ordinary bootloader Fastboot rejecting slot selection and RAM boot. No recovery entry or boot test was performed during the initial read-only collection; the later approved recovery check is recorded below.
-
-During the initial audit, a bounded filename search in Downloads, Documents and the older repository (depth five) found no matching R9 ZIP, boot/recovery image, build.json or SHA256SUMS. The later artifact audit below supersedes that restore-file status and corrects the Downloads alias search limitation. This does not prove absence elsewhere on the Mac or a remote build host. The fresh checkout intentionally contains no private firmware or M4 binaries. Matching stock Android 12 restore artifacts and the exact working RGB boot image must be located and hash-verified; the Android 10 fallback artifacts also need verification if relied upon. M4 compatibility here is a comparison with checked-in measurements, not verification of locally supplied candidate bytes.
-
-**NO-GO for the first physical installation.** A is a plausible inactive capacity target, not a verified safe target. Required gates are:
-
-1. ADB recovery entry, fastbootd identity/flags and return have now passed as recorded below. Hardware-button recovery entry independent of Android remains untested and requires a separately coordinated check. Do not repeat the software entry solely to reconfirm unchanged flags. Identify and preserve the complete recovery dependency chain before a trial; healthy-device recovery does not prove recovery after a broken target.
-2. Stock Android 12 restore material and the reviewed RGB boot artifact are now verified locally. Obtain like-for-like live image identities and device trust/rollback evidence through an approved available read-only interface; account for partition padding. Artifact identity is not proof of installed contents. Do not root merely to fill audit gaps.
-3. Produce a reviewed A-only logical allocation and exact write set preserving B, its recovery and shared firmware. Account for differing metadata copies and resolve snapshot state; recheck the now-observed slot flags immediately before any approved operation. Do not infer A firmware from its sizes.
-4. Assemble an actual hardware candidate with compatible kernel, ramdisk, DTBO, AVB descriptors/trust, encryption behavior, both ABIs and VNDK 31. M4 has no validated boot image, super image or installation package, uses AVB algorithm NONE and predates separately staged FiiO integrations. Preserve enforcing SELinux and exclude all guest substitutions. Static VINTF, policy and capacity results do not establish physical graphics, audio or encryption compatibility.
-5. Disposition critical framework/service/media failures before promoting a candidate; keep M5 emulator work paused unless one narrowly justified result changes this decision. Present candidate hashes, recovery steps, abort conditions and each requested persistent operation for explicit approval. Physical audio trials require their own safe-output approval. Security rebasing and a reproducible safeguarded installation ZIP remain release work.
+This audit preceded the A resize. It established neither an independent fallback on A nor a live digest of B. The [FiiO instructions](https://www.fiio.com/newsinfo/891476.html) describe rear-button entry. The later [observations](../Android%2014%20port/02-boot-storage.md#return-and-stop-conditions) distinguish that route from a verified restore.
 
 ## 2026-12-27 · Approved recovery and return check
 
@@ -870,11 +851,9 @@ Installation remains **NO-GO**. Preserve this working B and its recovery depende
 
 ## 2026-12-27 · Restore and candidate artifact verification
 
-Starting Mac checkout: `caacd2f`, clean working tree. This continuation performed no device commands or state changes. Searches, downloads and all local inspection stayed on the Mac; the owner separately approved a request to the existing **Start Android 14 Port M1** cloud chat to locate, hash-check and privately export its retained artifacts, without rebuilding, emulation, tracked edits or Git pushes.
-
 ### Local restore set
 
-`~/Downloads` is a macOS Alias pointing to `~/Library/Mobile Documents/com~apple~CloudDocs/Downloads`, not a directory or POSIX symlink. The earlier search did not traverse it. The actual target is now searched and contains no firmware. The mounted External and NO NAME volumes remain unreadable with macOS permission errors, including outside the shell sandbox; do not interpret those locations as empty. No macOS privacy permission was changed.
+The offline audit used checkout `caacd2f`. Recheck presence and hash before relying on any private file.
 
 The following source artifacts were then retrieved into ignored `inbox/restore/` in the current Mac checkout. No installer was executed and no proprietary artifact was added to Git.
 
@@ -901,7 +880,7 @@ All **25 OTA partitions** were reconstructed with the existing inventory reader,
 
 ### Retained Android 14 artifacts
 
-The owner identified **Start Android 14 Port M1** and **Continue Android 14 port testing** as prior chats. Reading their history located the retained lab at `/workspace/r9` on the cloud host, not on the Mac. The approved existing-chat lookup ran against its `ddc704e` checkout and reported all 500 scoped hash/metadata checks passing; it performed no emulator run or image rebuild. These results are cloud-host verification, not a local Mac rehash.
+The earlier cloud lab and local Mac had different artifact sets. These paths record the cloud inventory at the time of the audit. Availability in a later session is unknown.
 
 | Retained location under /workspace/r9 | Verified scope and limit |
 |---|---|
@@ -911,41 +890,13 @@ The owner identified **Start Android 14 Port M1** and **Continue Android 14 port
 | inbox/m51b/stage/ and inbox/m52-music/ | Each overlay's ten ROM files match its stage.json. The latter is the later FiiO overlay. Neither is a serialized four-image candidate. |
 | inbox/m52b/336.apk | Official FiiO Music 3.3.6 guest input verified; not evidence of ROM inclusion or physical playback. |
 
-There is **no newer integrated four-image FiiO candidate** in that workspace. The 3.2.3 APK staged with m52-music has the known historical Android signature failure; do not silently promote it. The 3.3.6 guest APK is separate. Existing RGB Lab `app/src/Recovery.java` allows only the two FiiO build IDs, and `Lab.java` disables writes for unsupported builds, so an unmodified app is not an Android 14 RGB integration. Preserve the production compatibility check until a narrowly identified candidate and permissions are reviewed.
+The lab had M4 and separate overlays. FiiO Music 3.2.3 failed historical signature verification. The 3.3.6 guest APK was separate. For the later RGB Lab allowlist, build marker and SELinux restrictions see [chapter 06](../Android%2014%20port/06-fiio-experience.md#rgb-lab).
 
 Private exports are in the original chat under `/workspace/shared/downloads/r9-m6-private/`: report.md, manifest.json, metadata.zip and evidence.zip. The metadata ZIP is 272,616 bytes with SHA-256 `0ccf4008c995ef1173dccf03a8d8edc3cd710dcb86e7dcafd09f2719051edef0`; the evidence ZIP is 202,639,656 bytes with SHA-256 `fd8ebcf0542c8491882a9bdc93ecf457ba220eabc36841b51d0a18658a2dd4e6`. Both were reopened and checked by the cloud lookup. The four original images are linked in place there to avoid duplicating them on the nearly full host (about 316 MiB left after export). Automatic cross-chat file transfer is unavailable; no M4 image has been copied to or rehashed on this Mac. Download/export from that original chat and rehash locally before any installation proposal. No private artifact was published to GitHub or a public file host. No separate Android 10 restore set was located on the accessible Mac or retained lab.
 
-### Updated first-install blockers
+### Superseded first-install plan
 
-**NO-GO remains.** The missing Android 12 restore set and missing location of M4 are resolved. First installation still requires:
-
-1. Physical-button recovery entry independent of a functioning Android OS, plus a reviewed dependency-preservation and restore procedure. Healthy Android-to-fastbootd entry and B return already passed; avoid repeating that unchanged software test.
-2. Live image identity where obtainable, device trust/rollback and snapshot disposition, and the exact A-only logical allocation/write set preserving B and shared firmware. A's flags pass, but current Android 10 contents and actual post-migration boot remain unverified. Preserving B requires an explicit shared-data/encryption plan, not merely preserving boot_b.
-3. A reproducible hardware candidate incorporating reviewed FiiO changes, a compatible enforcing boot image, matching AVB metadata and a verified app/signature choice. Its RGB support, USB DAC and other omitted FiiO trigger paths need explicit dispositions. M4 plus an overlay directory is not that candidate.
-4. Classification of critical framework, service, graphics, storage and key-service gaps, and final artifact review with all guest replacements excluded. Reuse existing tests and run only checks that change a port decision; M5 stays paused.
-5. Local transfer/rehash of the exact candidate, review of candidate hashes and write/recovery/abort steps, then separate explicit installation approval. Current security coverage and the reproducible safeguarded ZIP remain additional release gates; neither is established by these old stock/reference inputs.
-
-## M7 · First approved boot
-
-Build from [pinned inputs](../scripts/r9-inputs.json) and the [offline recipe](android-14-image.md), keeping the 32 GiB lab limit. Private inputs must be supplied separately. Keep both ABIs, VNDK 31, FCM 4, the scoped audio integration and enforcing SELinux. Verify the actual candidate includes reviewed FiiO changes. Exclude guest HALs, fake GateKeeper, software KeyMint, display, power, test storage, audio sink and timing overrides. Revalidate all version-specific bindings after any platform change.
-
-Present the exact candidate hashes, write set, fallback, abort conditions and recovery procedure for approval. Obtain separate explicit approval for each flash, slot change and other persistent modification. Recheck identity, OTA and slot state immediately beforehand. Preserve B on the audited layout. Never rewrite shared bootloader or security firmware as part of a trial. First establish startup, display, touch, home, storage, networking, reboot stability and recovery. Stop on repeated resets, loss of recovery access or unexpected slot changes. Defer powered audio tests until separately authorized with safe loads and conservative gain.
-
-## M8 · Two deliverables
-
-### Owner's working R9
-
-- Demonstrate repeatable cold and warm boots, usable launcher and Settings, sleep and wake, networking, storage, thermal stability, reliable FiiO services and real playback from the owner’s Play-installed player. Compare DAC routing, safe mute and gain, knob volume, sample rates, USB DAC and digital outputs against Android 12. Record gaps and regressions.
-- Port the [RGB Lab app](../app/README.md) and required kernel support to the exact candidate. Follow the [RGB baseline](../kernel/android-12/README.md) and independent review requirement. Never transplant offsets blindly. Verify stock presets, independent knob and strip, automatic artwork colors, last-writer behavior, restart and disable/restore. Verify APK signing continuity and permissions.
-- At build and release time review the latest applicable [Android Security Bulletins](https://source.android.com/docs/security/bulletin), upstream Android 14 revisions, kernel fixes and available FiiO/Qualcomm updates. The pinned UQ1A.231205.015 GSI is an old comparison fixture. Maintain a dated ledger of applicable fixes, source revisions, tests, actual system/vendor/kernel/firmware coverage and unresolved vulnerabilities. Changing a patch date does not apply fixes. Recheck VINTF, policy, audio, RGB and boot after rebasing. If current coverage cannot be demonstrated, report the shortfall and keep the security goal open.
-
-### Reusable R9 flashable ZIP
-
-Target one artifact for every compatible FiiO R9. Establish the actual supported model revisions, stock starting builds, lock states and installation channel first. Verify installer trust separately from AVB. Determine whether a signed A/B OTA can be accepted by the intended updater or recovery. If unavailable, document the limitation and seek a decision on alternatives. A folder of images or a host flashing kit does not satisfy this deliverable.
-
-1. Generate a versioned, reproducible package with the same tested Android 14, security fixes and RGB functionality. Resolve the inactive slot at runtime. Never hard-code A. Reject wrong products, unsupported builds, unsafe layouts, active updates and rollback conflicts before writes. Preserve recovery and the working slot. Exclude device identifiers, calibration, user data, private keys and unit-specific partitions.
-2. Test preflight rejection offline. With separate hardware approvals validate actual ZIP installation, first boot, recovery, update and rollback across supported configurations including reversed slot layouts. Compare installed contents and acceptance results with the owner's build. One unit cannot establish universal compatibility.
-3. Before distribution verify redistribution rights for firmware, proprietary apps and libraries, meet source and license obligations, and establish protected signing and future update key custody. If blocked, keep artifacts private and document the gap. Publish only after approval with hashes, signature verification, build manifest, supported-device matrix, installation and recovery instructions, data-loss warning, known limitations and patch coverage. Document how to rebuild and retest each security update.
+Physical A trials followed this audit. Do not repeat the pre-resize plan. See [the actual trial sequence](../Android%2014%20port/02-boot-storage.md) and the separate [owner and ZIP gates](../Android%2014%20port/03-signing-release.md#two-separate-deliverables).
 
 ## Integrated offline candidate implementation
 
@@ -966,4 +917,4 @@ All four partition builds matched their own first/second records. A compiled-lab
 
 Expanded logical images total 3,720,101,888 bytes; remaining space within the recorded 5,314,772,992-byte group is 1,594,671,104 bytes. This is an offline capacity check, not authorization to resize A or a guarantee that live extents can be changed safely. The private Mac copy is ignored inbox/integrated-final; keys stay outside the repository. Keep candidate.json, build.json, first-pass reports, verification.json and SHA256SUMS with the images. Every copied artifact passed the Mac checksum check. Three pinned boot tests, six app host groups and strict Java compilation, three manifest/ZIP tests, four transformation tests, the private-toolchain PATH check and real signer/bundle rejection checks passed. Two signed APK builds were identical. The local VM was shut down after export; its private disk and tool/package locks are retained. No Android emulator or hardware test was run.
 
-**First physical installation remains NO-GO.** Complete physical-button recovery and recovery-dependency verification; the A-only partition/AVB/shared-data plan protecting B; device trust and stored rollback review; and independent boot/policy review. Then define a separately authorized controlled boot with explicit stop/return criteria. USB DAC/mode producers and omitted controls, graphics, encryption/key services, FiiO Music playback, audio hardware and stability remain unverified or incomplete. The old reference SPLs were preserved; latest security coverage and the safeguarded installation ZIP are still release requirements. Enforcing configuration and compiled policy do not establish runtime enforcement.
+**At the end of this offline stage, installation was blocked.** Outstanding checks included physical-button recovery and recovery dependencies, the A-only partition/AVB/shared-data plan protecting B; device trust and stored rollback review; and independent boot/policy review. USB DAC/mode producers and omitted controls, graphics, encryption/key services, FiiO Music playback, audio hardware and stability remain unverified or incomplete. The old reference SPLs were preserved; latest security coverage and the safeguarded installation ZIP are still release requirements. Enforcing configuration and compiled policy do not establish runtime enforcement.

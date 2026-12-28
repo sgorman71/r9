@@ -1,0 +1,12 @@
+Scenario,Reachable selected Android 12 files,Android 12 unmatched imports,Android 14 unmatched imports,Absent libraries,Android 12 files used
+Native Android 14,0,0,0,,
+Only audioserver,1,1,0,,audioserver
+Only libaudioclient.so,1,56,21,,libaudioclient.so
+Only libaudioflinger.so,1,21,0,,libaudioflinger.so
+Only libaudiohal@6.0.so,1,3,0,,libaudiohal@6.0.so
+Only libaudiopolicymanagerdefault.so,1,18,3,,libaudiopolicymanagerdefault.so
+Three customized libraries,3,92,22,,"libaudioclient.so, libaudioflinger.so, libaudiopolicymanagerdefault.so"
+Keep 5,5,96,21,,"audioserver, libaudioclient.so, libaudioflinger.so, libaudiohal@6.0.so, libaudiopolicymanagerdefault.so"
+Keep 13,13,1,100,audio_common-aidl-cpp.so,"audioclient-types-aidl-cpp.so, audioflinger-aidl-cpp.so, audiopolicy-aidl-cpp.so, audioserver, av-types-aidl-cpp.so, libaudioclient.so, libaudioclient_aidl_conversion.so, libaudioflinger.so, libaudiofoundation.so, libaudiohal@6.0.so, libaudiopolicy.so, libaudiopolicymanagerdefault.so, libmediautils.so"
+Keep 14 without old Binder,14,1,100,,"audio_common-aidl-cpp.so, audioclient-types-aidl-cpp.so, audioflinger-aidl-cpp.so, audiopolicy-aidl-cpp.so, audioserver, av-types-aidl-cpp.so, libaudioclient.so, libaudioclient_aidl_conversion.so, libaudioflinger.so, libaudiofoundation.so, libaudiohal@6.0.so, libaudiopolicy.so, libaudiopolicymanagerdefault.so, libmediautils.so"
+Keep 15,15,0,172,,"audio_common-aidl-cpp.so, audioclient-types-aidl-cpp.so, audioflinger-aidl-cpp.so, audiopolicy-aidl-cpp.so, audioserver, av-types-aidl-cpp.so, libaudioclient.so, libaudioclient_aidl_conversion.so, libaudioflinger.so, libaudiofoundation.so, libaudiohal@6.0.so, libaudiopolicy.so, libaudiopolicymanagerdefault.so, libbinder.so, libmediautils.so"

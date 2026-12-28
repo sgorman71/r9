@@ -1,6 +1,6 @@
 # M6 shared data and return to Android 12
 
-**Selected approach for a future trial — clean data in both directions.** The owner accepts userdata loss and requires preservation of Android 12 RGB on B. Treat the B firmware, patched boot and ability to reprovision the original app as required. Installed apps, accounts, settings, media and credentials on shared data cannot survive this plan. No wipe, reset or device action has been approved or performed. If preserving the current installed state becomes necessary, stop and use the isolation criteria below.
+**Historical candidate.2 review.** The owner accepted clean data for that experiment only. The later Android 14 to 12 return produced a recovery warning and required setting up the owner’s apps again. No in-place downgrade or backup restoration has been demonstrated. See [the actual storage and return record](../Android%2014%20port/02-boot-storage.md). Require new consent for any data loss.
 
 ## Clean-data decision
 
@@ -24,7 +24,7 @@ Reviewed the [integrated candidate](android-14-handoff.md#integrated-offline-can
 
 ## App migration
 
-The [app manifest](../app/AndroidManifest.xml) and candidate use the same package and version code 4. The [candidate signer differs from the release signer](android-14-fiio-candidate.md#integrated-offline-candidate). The audit observed an installed version 0.4 but did not establish the live APK certificate from that version alone. A release-signed installation cannot be updated in place by this candidate. Check installed package paths, signer, existing package records and system-app scan behavior before reuse. Do not assume precedence or silently clear, replace or uninstall the B app.
+The candidate and original release both used version code 4 with [different signers](android-14-fiio-candidate.md#integrated-offline-candidate). On return to B, the original installed APK matched the private 0.4 rollback copy. The [new app](../app/AndroidManifest.xml) is version code 5 and used a new signing key on B. Replacement removed private preferences. Verify the signer and effective package path, including updated apps on shared data, before any migration. Do not assume version precedence or silently uninstall.
 
 RGB Lab disables ordinary app backup and uses private `studio` preferences. Record user presets and tuning separately. For a trial with isolated data, begin with fresh preferences, regrant notification access deliberately, and repeat physical verification. Never transfer the saved verification or automatically reactivate lighting. If shared data is ultimately required, prefer restoring signing continuity or reviewing a separate candidate package and its matching policy. Neither option protects other apps or framework state. [Earlier R9 database trouble](recovery.md#observed-on-the-test-r9) makes this a concrete downgrade concern.
 
