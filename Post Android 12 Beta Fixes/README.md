@@ -98,3 +98,7 @@ The updater requests only the compressed blocks containing Equalizer and Cast fr
 The byte ranges in [update.py](scripts/update.py) apply only to the 1,061,732,679-byte archive with SHA-256 `94d567c2dbc79443cfc2ccc9d5a831d621d25f273a1a05eba573cf33fe66cd01`. The updater checks the returned ranges and their hashes before XZ decompression, then checks the size and SHA-256 of each APK against the verified sample. Android checks update signatures during installation.
 
 From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. The revised warning and menu were tested offline. Windows and Linux execution remain untested.
+
+## Volume panel research
+
+[Mode 3 findings and proposed tests](docs/volume-mode-3.md) cover the hidden stock panel. The custom slider is not available in this updater yet.
