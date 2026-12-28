@@ -38,11 +38,11 @@ Choose the download for your task. Extract ZIP files into a new folder and keep 
 |---|---|---|
 | Add artwork lighting to the R9 | [RGB installation kit (32 MB)](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/r9-a12-kit.zip) | [Check compatibility before flashing](docs/installation-guide.md) |
 | Update RGB Lab on an R9 with RGB already installed | [RGB Lab APK](https://github.com/sgorman71/r9/releases/download/v0.4-kit.4/rgb-lab.apk) | [Update the app without reflashing](docs/installation-guide.md#update-rgb-lab-only) |
-| Update FiiO apps on the supported Android 12 beta | [App updater](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-app-updater.zip) | [Set up Python and choose apps](Post%20Android%2012%20Beta%20Fixes/README.md) |
+| Update FiiO apps on the supported Android 12 beta | [Current repository ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip) | [Set up Python and choose apps](Post%20Android%2012%20Beta%20Fixes/README.md) |
 
 ### Which file do I open?
 
-Open **scripts** inside the RGB kit, or **Post Android 12 Beta Fixes** for the app updater. When the guide asks you to start, use the file for your computer.
+Open **scripts** inside the RGB kit, or **r9-main → Post Android 12 Beta Fixes** inside the repository ZIP for the app updater. When the guide asks you to start, use the file for your computer.
 
 | Computer | RGB installation | FiiO app updates |
 |---|---|---|
@@ -54,7 +54,7 @@ Both tools look for Google Platform Tools automatically. If prompted, review [Go
 
 [Prerelease notes and checksums](https://github.com/sgorman71/r9/releases/tag/v0.4-kit.4) · The RGB installation scripts have been tested with simulated devices only. The manual installation worked on one R9.
 
-Kit 4 adds a four-second idle delay to keep brief track gaps from flashing the idle color, alongside solid idle colors and visual pickers. The separate FiiO app updater remains at kit 2. Already installed the RGB kernel? [Update RGB Lab without reflashing](docs/installation-guide.md#update-rgb-lab-only), or [install the Settings shortcut](docs/advanced-installation.md#7-install-and-test-the-apps).
+Kit 4 adds a four-second idle delay to keep brief track gaps from flashing the idle color, alongside solid idle colors and visual pickers. Already installed the RGB kernel? [Update RGB Lab without reflashing](docs/installation-guide.md#update-rgb-lab-only), or [install the Settings shortcut](docs/advanced-installation.md#7-install-and-test-the-apps).
 
 ### After installation
 
@@ -63,7 +63,11 @@ Kit 4 adds a four-second idle delay to keep brief track gaps from flashing the i
 
 ## Optional FiiO app updates
 
-[Post Android 12 Beta Fixes](Post%20Android%2012%20Beta%20Fixes/README.md) offers a separate experimental updater for Equalizer, FiiO Cast and optional FiiO Music. It works independently of RGB Lab and never flashes firmware. Cast and Music installed on one R9. **Google Play Protect blocked Equalizer 2.0 as potentially harmful.** We recommend keeping your current Equalizer. The combined update excludes it.
+After installing the November 5, 2024 Android 12 beta, run [Post Android 12 Beta Fixes](Post%20Android%2012%20Beta%20Fixes/README.md) whenever you want to check for app updates. It runs on demand, independently of RGB Lab, and never flashes firmware. Use the current repository ZIP above. The older Kit 2 updater only knows Music 3.3.6.
+
+- **3 — Music only.** Check FiiO’s English and Chinese listings for the newest recognized M/R/S player release. Review the result, then type `INSTALL` to proceed or press Enter to cancel.
+- **2 — Cast only** offers Cast 1.9.0 from R9 firmware 1.0.6. **4** combines that version with the live Music check.
+- **1 — Equalizer only.** Google Play Protect blocked Equalizer 2.0 as potentially harmful on our test R9. We recommend keeping your existing version. The combined update excludes Equalizer.
 
 ## Common questions
 

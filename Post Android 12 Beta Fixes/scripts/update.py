@@ -1,17 +1,23 @@
 """Optional updates for the November 2024 FiiO R9 Android 12 beta."""
 import hashlib
+import io
 import lzma
-from http.client import HTTPException
-import re
 import os
-import zipfile
-from functools import lru_cache
+import re
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
-from dataclasses import dataclass
+import zipfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +43,7 @@ class App:
     size: int
     digest: str
     source: Slice = None
+    url: str = ""
 
 
 EQ = App("Equalizer", "com.fiio.fiioeq", "2.0", 7, 5825703,
@@ -48,9 +55,177 @@ CAST = App("FiiO Cast", "com.fiio.scrcpy", "1.9.0", 9, 12453241,
            Slice(144482848, 150071055,
                  "4b7deb211229322780ad93eb9a7743e8d5eabf83a34013ff5c822c120ee62fa4", 2043904))
 MUSIC = App("FiiO Music", "com.fiio.music", "3.3.6", 120, 126969016,
-            "3145981e40181a32e4a5377bb4dd8465d329c474514f7286a95dc47ecbb031e3")
+            "3145981e40181a32e4a5377bb4dd8465d329c474514f7286a95dc47ecbb031e3", url=MUSIC_URL)
 APPS = (EQ, CAST, MUSIC)
 BETA_VERSIONS = {EQ: (3, "1.2"), CAST: (2, "1.2"), MUSIC: (94, "3.2.3")}
+
+
+RELEASE_PAGES = (
+    "https://forum.fiio.com/note/showNoteContent.do?id=202105071626425774349&tid=132",
+    "https://bbs.fiio.com/phoneNote/showNoteContent.do?id=201911191751398473476&tid=5",
+)
+PLAYER_LINK = re.compile(
+    r"https://(?:fiio-file\.fiio\.net|fiio-file\.oss-cn-shanghai\.aliyuncs\.com)"
+    r"/FiiOMusicAndroidM([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5})\.apk"
+)
+MUSIC_CERT = "12fb5c45c5d5ed5dd4e8c91f8ff8eb9f3da3714d80d25c9a536966b31937c85a"
+MAX_APK = 256 * 1024 * 1024
+
+
+def version_key(version):
+    return tuple(map(int, version.split(".")))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("Unexpected FiiO redirect.")
+
+
+def fetch(url, limit, timeout):
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 R9Updater"})
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
+        data = response.read(limit + 1)
+        if response.status != 200 or len(data) > limit:
+            raise ValueError("Invalid or oversized FiiO response.")
+        return data
+
+
+def releases(page):
+    # FiiO occasionally times out during TLS setup. Retry only a timed-out listing.
+    try:
+        data = fetch(page, 4 * 1024 * 1024, 12)
+    except (socket.timeout, urllib.error.URLError) as exc:
+        if not isinstance(getattr(exc, "reason", exc), socket.timeout):
+            raise
+        print(f"FiiO page timed out. Retrying {page} once...", flush=True)
+        data = fetch(page, 4 * 1024 * 1024, 12)
+    html = data.decode("utf-8", errors="replace")
+    links = re.findall(r"""(?i)\bhref\s*=\s*["']([^"']+)["']""", html)
+    matches = [m for link in links if (m := PLAYER_LINK.fullmatch(link))]
+    if not matches:
+        raise ValueError("No recognized R-series APK links.")
+    return [(m[1], m[0]) for m in matches]
+
+
+def latest_music():
+    print("Checking FiiO's English and Chinese player releases...", flush=True)
+    candidates = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        requests = {page: pool.submit(releases, page) for page in RELEASE_PAGES}
+        for page, result in requests.items():
+            try:
+                candidates.extend(result.result())
+            except (OSError, HTTPException, ValueError) as exc:
+                print(f"Warning: could not check {page} ({exc}). Latest release uncertain.")
+    if not candidates:
+        raise ValueError("No usable Music release page. No updates installed.")
+    version, url = max(candidates, key=lambda item: version_key(item[0]))
+    if version_key(version) <= version_key(MUSIC.version):
+        if version_key(version) < version_key(MUSIC.version):
+            print(f"Listings only reach {version}. Using verified {MUSIC.version} as the minimum.")
+        return MUSIC
+    # The version code and file hash are known only after inspecting the APK.
+    return replace(MUSIC, version=version, url=url, code=0, size=0, digest="")
+
+
+def music_certificate(data, directory):
+    # Android APK Signature Scheme v2. Read the single signer's certificate.
+    # Android verifies the signature over the actual APK during installation.
+    def field(buf):
+        size = struct.unpack_from("<I", buf)[0]
+        if size > len(buf) - 4:
+            raise ValueError("Truncated APK signing field.")
+        return buf[4:4 + size], buf[4 + size:]
+
+    size, magic = struct.unpack_from("<Q16s", data, directory - 24)
+    start = directory - size - 8
+    if magic != b"APK Sig Block 42" or start < 0 or size < 24 or size > 4 * 1024 * 1024:
+        raise ValueError("Invalid APK signing block.")
+    if struct.unpack_from("<Q", data, start)[0] != size:
+        raise ValueError("APK signing block size mismatch.")
+    pairs = data[start + 8:directory - 24]
+    cert = None
+    while pairs:
+        length, kind = struct.unpack_from("<QI", pairs)
+        if not 4 <= length <= len(pairs) - 8:
+            raise ValueError("Invalid APK signing entry.")
+        value, pairs = pairs[12:8 + length], pairs[8 + length:]
+        if kind == 0x7109871a:
+            signers, trailing = field(value)
+            signer, other = field(signers)
+            if cert is not None or other or trailing:
+                raise ValueError("Unexpected APK signers.")
+            signed, _ = field(signer)
+            _, rest = field(signed)  # content digests
+            certificates, _ = field(rest)
+            cert, _ = field(certificates)
+    if not cert or hashlib.sha256(cert).hexdigest() != MUSIC_CERT:
+        raise ValueError("FiiO Music signing certificate mismatch.")
+
+
+def manifest_fields(xml):
+    # Read typed attributes from Android binary XML without an Android SDK.
+    kind, pos, total = struct.unpack_from("<HHI", xml)
+    if kind != 3 or pos != 8 or total != len(xml) or total >= 1024 * 1024:
+        raise ValueError("Invalid Android manifest.")
+    fields = {}
+    strings = []
+    while pos < total:
+        kind, header, size = struct.unpack_from("<HHI", xml, pos)
+        if not 8 <= header <= size <= total - pos:
+            raise ValueError("Invalid Android XML chunk.")
+        chunk = xml[pos:pos + size]
+        pos += size
+        if kind == 1:
+            count, _, flags, base = struct.unpack_from("<4I", chunk, 8)
+            if strings or count > 65536 or header + 4 * count > base or base > size:
+                raise ValueError("Invalid manifest strings.")
+            # Decode only the short identifiers used below.
+            for i in range(count):
+                offset = base + struct.unpack_from("<I", chunk, header + i * 4)[0]
+                if flags & 0x100:
+                    n = chunk[offset + 1]
+                    raw = chunk[offset + 2:offset + 2 + n] if chunk[offset] < 128 and n < 128 else b""
+                    strings.append(raw.decode("utf-8"))
+                else:
+                    n = struct.unpack_from("<H", chunk, offset)[0]
+                    raw = chunk[offset + 2:offset + 2 + 2 * n] if n < 128 else b""
+                    strings.append(raw.decode("utf-16le"))
+        elif kind == 0x102:
+            name, first, stride, count = struct.unpack_from("<IHHH", chunk, header + 4)
+            tag = strings[name]
+            if tag not in ("manifest", "uses-sdk"):
+                continue
+            if stride < 20 or header + first + stride * count > size or tag in fields:
+                raise ValueError("Invalid manifest attributes.")
+            fields[tag] = {}
+            for i in range(count):
+                at = header + first + i * stride
+                key, typ, value = struct.unpack_from("<I7xBI", chunk, at + 4)
+                key = strings[key]
+                if key in fields[tag]:
+                    raise ValueError("Duplicate manifest attribute.")
+                fields[tag][key] = strings[value] if typ == 3 else value
+    return fields["manifest"], fields["uses-sdk"]
+
+
+def inspect_music(data, app):
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as apk:
+            music_certificate(data, apk.start_dir)
+            if apk.namelist().count("AndroidManifest.xml") != 1:
+                raise ValueError("Expected one APK manifest.")
+            with apk.open("AndroidManifest.xml") as manifest:
+                root, sdk = manifest_fields(manifest.read(1024 * 1024))
+        code = root["versionCode"]
+        if (root["package"] != MUSIC.package or root["versionName"] != app.version
+                or root.get("versionCodeMajor", 0) or "split" in root
+                or not 0 < code < 2**31 or sdk["minSdkVersion"] > 31
+                or sdk.get("maxSdkVersion", 31) < 31 or (app.code and code != app.code)):
+            raise ValueError("Wrong Music package, version, or Android compatibility.")
+    except (KeyError, IndexError, TypeError, struct.error, zipfile.BadZipFile, RuntimeError, zlib.error) as exc:
+        raise ValueError("Cannot validate the FiiO Music APK.") from exc
+    return replace(app, code=code, size=len(data), digest=hashlib.sha256(data).hexdigest())
 
 
 def check(data, size, digest):
@@ -60,26 +235,23 @@ def check(data, size, digest):
 
 def download(app, folder):
     part = app.source
-    request = urllib.request.Request(FIRMWARE if part else MUSIC_URL)
-    size = app.size
+    print(f"Downloading {app.name} {app.version} from FiiO...", flush=True)
     if part:
+        request = urllib.request.Request(FIRMWARE)
         request.add_header("Range", f"bytes={part.first}-{part.last}")
         size = part.last - part.first + 1
-    print(f"Downloading {app.name} {app.version} from FiiO...", flush=True)
-    with urllib.request.urlopen(request, timeout=90) as response:
-        if not response.geturl().startswith("https://"):
-            raise ValueError("Expected an HTTPS download.")
-        if part:
+        with urllib.request.urlopen(request, timeout=90) as response:
             expected = f"bytes {part.first}-{part.last}/1061732679"
-            if response.status != 206 or response.headers.get("Content-Range") != expected:
+            if (not response.geturl().startswith("https://") or response.status != 206
+                    or response.headers.get("Content-Range") != expected):
                 raise ValueError("FiiO did not return the expected firmware range.")
-        elif response.status != 200:
-            raise ValueError("Expected a complete Music APK.")
-        data = response.read(size + 1)
-    if part:
+            data = response.read(size + 1)
         check(data, size, part.digest)
         data = lzma.decompress(data)[part.offset:part.offset + app.size]
-    check(data, app.size, app.digest)
+    else:
+        data = fetch(app.url, app.size or MAX_APK, 90)
+    if app.digest:
+        check(data, app.size, app.digest)
     apk = folder / (app.package + ".apk")
     apk.write_bytes(data)
     return apk
@@ -154,7 +326,7 @@ def find_adb():
 
 
 def adb(*args):
-    result = subprocess.run([find_adb(), *args], capture_output=True, text=True,
+    result = subprocess.run([find_adb(), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
                             errors="replace", timeout=180 if "install" in args else 20)
     if result.returncode:
         reason = re.search(r"INSTALL_[A-Z_]+", result.stderr + result.stdout)
@@ -206,9 +378,16 @@ def update(serial, slot, selected, versions):
     for app in selected:
         if versions[app] is None:
             raise ValueError(f"{app.name} is missing. Choose only installed apps.")
-    pending = [app for app in selected if versions[app] < app.code]
+    pending = []
+    for app in selected:
+        target = latest_music() if app == MUSIC else app
+        if target.code and versions[app] >= target.code:
+            print(f"{app.name}: build {versions[app]} already meets or exceeds {target.version} "
+                  f"(build {target.code}).")
+        else:
+            pending.append(target)
     if not pending:
-        print("All selected apps are already current or newer.")
+        print("No newer build found in the checked releases.")
         return
     print("Selected:", ", ".join(f"{a.name} {a.version}" for a in pending))
     confirmation = "INSTALL"
@@ -220,21 +399,33 @@ def update(serial, slot, selected, versions):
         print("The author accepts no responsibility for damage, data loss or security issues.")
         print("We recommend keeping your current Equalizer. If Play Protect blocks the update, stop.")
         confirmation = "INSTALL EQ"
-    if MUSIC in pending:
+    if any(a.package == MUSIC.package for a in pending):
         print("Music is optional. FiiO warns of incomplete player compatibility.")
     print("Back up presets and settings first. Older apps may not read upgraded data.")
     if input(f"Type {confirmation} to download and install, or Enter to cancel: ").strip() != confirmation:
         print("Cancelled.")
         return
     with tempfile.TemporaryDirectory(prefix="r9-apps-") as temp:
-        files = {a: download(a, Path(temp)) for a in pending}
-        for app, path in files.items():
-            if inspect_device(serial) != (serial, slot) or installed(serial, app) != versions[app]:
+        files = []
+        for app in pending:
+            path = download(app, Path(temp))
+            original = MUSIC if app.package == MUSIC.package else app
+            current = versions[original]
+            if original == MUSIC:
+                app = inspect_music(path.read_bytes(), app)
+                if app.code <= current:
+                    print(f"Skipping Music build {app.code}. Already installed build {current}.")
+                    continue
+                print(f"Music {app.version} (build {app.code}) matches the R9 signing certificate.")
+            files.append((app, path, current))
+        for app, path, current in files:
+            if inspect_device(serial) != (serial, slot) or installed(serial, app) != current:
                 raise ValueError("Device or installed version changed. Check the R9 before continuing.")
             check(path.read_bytes(), app.size, app.digest)
             print(f"Installing {app.name}...", flush=True)
             try:
-                result = adb("-s", serial, "install", "-r", str(path))
+                expected = ("--pkg", MUSIC.package) if app.package == MUSIC.package else ()
+                result = adb("-s", serial, "install", "-r", *expected, str(path))
             except (ValueError, OSError, subprocess.SubprocessError) as exc:
                 raise ValueError(f"{app.name} installation interrupted. Check its version on the R9. {exc}") from exc
             if "Success" not in result.splitlines() or installed(serial, app) != app.code:
@@ -258,6 +449,8 @@ def main():
         if code == app.code:
             current = app.version
         state = "current or newer" if code >= app.code else f"available {app.version}"
+        if app == MUSIC:
+            state = "check FiiO for the newest player release"
         warning = " [EXPERIMENTAL - Play Protect warning]" if app == EQ else ""
         print(f"{number}. {app.name} ({current}) - {state}{warning}")
     print("4. Cast and Music only (no Equalizer)\n0. Exit")

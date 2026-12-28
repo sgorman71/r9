@@ -2,17 +2,19 @@
 
 **Experimental app updates for the FiiO R9.** Update FiiO Cast and FiiO Music independently of RGB Lab. Equalizer is a separate experimental option. The updater works with the stock or RGB kernel on FiiO’s **November 5, 2024 Android 12 beta** (`eng.FiiO.20241105.121144`). It uses USB debugging. You don’t need to unlock the bootloader, switch slots or flash firmware.
 
+**To check Music after installation or any time later**, run the launcher below and choose **3**. Each time you choose Music, the updater checks FiiO’s release pages. Nothing runs in the background. Cast and Equalizer use specific versions from R9 firmware 1.0.6.
+
 > **Equalizer 2.0 — install at your own risk.** Google Play Protect blocked this APK as potentially harmful on our R9. We extracted it directly from FiiO’s official 1.0.6 firmware and verified its signature against the beta Equalizer. The reason for the detection is unknown. A matching signature does not prove safety. The author accepts no responsibility for damage, data loss or security issues.
 >
 > **We recommend keeping your current Equalizer.** If Play Protect blocks installation, tap **Got it** and stop. Leave Play Protect enabled. The updater does not override Android’s decision.
 
-We verified that Cast 1.9.0 and Music 3.3.6 installed on one R9. Equalizer stayed at 1.2. We haven’t verified all app functions.
+We verified that Cast 1.9.0 and Music 3.3.6 installed on one R9. Newer Music releases may be untested. Equalizer stayed at 1.2. We haven’t verified all app functions.
 
 Record EQ presets and back up app settings and playlists off the R9 first. An app update can change its database. Returning to an older version can lose settings or leave the app unable to start.
 
 ## 1. Prepare your computer
 
-1. [Download the app updater ZIP](https://github.com/sgorman71/r9/releases/download/v0.4-kit.2/r9-app-updater.zip). Extract it, then open **Post Android 12 Beta Fixes**. Use a fresh folder if you have an older copy. You can skip the RGB installation kit.
+1. [Download the current repository ZIP](https://github.com/sgorman71/r9/archive/refs/heads/main.zip). Extract it and open **r9-main → Post Android 12 Beta Fixes**. You can keep this folder on its own and reuse it. If you have the old Kit 2 updater, replace it with this folder to enable live Music checks. You do not need the RGB kit.
 2. Install [Python 3](https://www.python.org/downloads/) if needed. Use a currently supported version, at least 3.9. On Windows keep the Python launcher enabled. On Mac, if you use the python.org installer, run **Install Certificates.command** in its Python folder. No extra Python packages are needed.
 3. Keep the **scripts** folder with the three **update** files. You can skip downloading Android tools yourself. The updater checks for ADB on this computer first.
 
@@ -34,24 +36,33 @@ Record EQ presets and back up app settings and playlists off the R9 first. An ap
 
 **First run on your computer** — If ADB is missing, the window offers to download Google Platform Tools 35.0.2. Review [Google’s SDK terms](https://developer.android.com/studio/terms). If you agree, type `Y` and press **Enter** (Mac **Return**). The updater checks the download, extracts it in the updater folder and continues automatically. Press **Enter** alone to cancel. This step installs nothing on your R9.
 
-**On your R9**, unlock the screen and tap **Allow** if a USB debugging prompt appears. If the computer window says it stopped, reopen the updater. When connected, the window lists installed app versions. Either active slot is acceptable because these are app updates. A slot change will not undo them.
+**On your R9**, unlock the screen and tap **Allow** if a USB debugging prompt appears. If the computer window says it stopped, reopen the updater. When connected, the window shows each installed version or Android build number. Music says **check FiiO for the newest player release** until you choose it. Either active slot is acceptable because these are app updates. A slot change will not undo them.
 
-**In that same computer window**, type a number and press **Enter** (Mac **Return**). Choose **2** for Cast, **3** for Music or **4** for both. All three choices leave Equalizer untouched.
+Enter a number in the computer window and press **Enter** (Mac **Return**).
 
-| Enter | Selection |
+| Enter | What the updater checks |
 |---|---|
-| 1 | Equalizer only — experimental, see Play Protect warning above |
-| 2 | FiiO Cast only |
-| 3 | FiiO Music only |
-| 4 | Cast and Music only (no Equalizer) |
-| 0 | Exit without installing |
+| **3** | FiiO Music only. Look up current player releases on FiiO’s websites. |
+| **2** | FiiO Cast only. Compare with Cast 1.9.0. |
+| **4** | Check Cast 1.9.0 and look up Music. Leave Equalizer untouched. |
+| **1** | Compare with experimental Equalizer 2.0. See the Play Protect warning above. |
+| **0** or Enter | Exit without installing. |
 
-Review the selected apps. **Press Enter alone to cancel.**
+### Review and confirm
 
-- For Cast or Music, type `INSTALL` and press **Enter** when ready.
-- Equalizer requires a separate selection and a distinct `INSTALL EQ` confirmation after the warning. Standard `INSTALL` cancels that selection. This prompt does not grant a Play Protect exception.
+**To check without installing**, choose **3** and press **Enter** if asked to confirm. If the installed build already meets the known target, the updater exits without a prompt.
 
-Keep USB connected. The updater skips current or newer versions, downloads all selected updates before installing any, and checks the installed version after each one. **Verified** means the expected version is installed. Check its behavior yourself in step 4.
+**To update**, review the selected versions. Type `INSTALL` to authorize downloading, checking and installing eligible Cast or Music updates. Equalizer requires a separate `INSTALL EQ` confirmation. If Play Protect blocks it, stop.
+
+Keep USB connected. The updater checks every selected download before the first installation. It compares Android build numbers and skips equal or older builds. For newly discovered Music releases, the build number is inside the APK, so the updater may need to download a release again to make that comparison. It checks the device, slot and installed build again before each install. **Verified** means the expected build is installed. Test the app in step 4.
+
+### How Music discovery works
+
+The updater compares numeric versions from the [English](https://forum.fiio.com/note/showNoteContent.do?id=202105071626425774349&tid=132) and [Chinese](https://bbs.fiio.com/phoneNote/showNoteContent.do?id=201911191751398473476&tid=5) release pages. It recognizes direct HTTPS links to M/R/S player APKs named like `FiiOMusicAndroidM3.3.6.apk` on known FiiO download hosts. It ignores phone and other player editions. The newest recognized version wins, with the verified 3.3.6 release as a minimum.
+
+The updater retries a timed-out page once. If only one page works, the updater warns that a newer release could be missing. If neither has a recognized link, it stops before installing anything in that selection. You can still choose **2** for Cast alone. A same-version replacement published under the same filename may go undetected.
+
+Google Play can still offer a Music build signed with a different key. Android rejected that update on our R9. You can rerun **3** whenever you want to check FiiO directly.
 
 ## 4. Test on the R9
 
@@ -79,7 +90,7 @@ Once satisfied, unplug USB and turn off USB debugging if you no longer use it.
 |---|---|---|---|---|
 | Equalizer | 1.2 | 1.2 | 2.0 | 2.0 |
 | FiiO Cast | 1.1 | 1.2 | 1.9.0 | 1.9.0 |
-| FiiO Music | 3.2.1 | 3.2.3 | 3.3.3 | 3.3.6 |
+| FiiO Music | 3.2.1 | 3.2.3 | 3.3.3 | Latest recognized player release, minimum 3.3.6 |
 
 **Equalizer** already exists on the beta. The newer APK contains Auto EQ and preset-sharing features and requests network access. Whether the beta audio stack supports every feature remains unverified.
 
@@ -95,9 +106,11 @@ The updater leaves Bluetooth, FiiO Market, security patches, the audio drivers a
 
 The updater requests only the compressed blocks containing Equalizer and Cast from [FiiO’s 1.0.6 ZIP](https://r9pack.fiio.net/beta/R9-update-1.0.6.zip), about 12 MB combined. It never sends Android 10 firmware to the R9. [Music 3.3.6](https://fiio-file.fiio.net/FiiOMusicAndroidM3.3.6.apk) adds about 127 MB. Downloads are temporary. The repository contains no FiiO APKs.
 
-The byte ranges in [update.py](scripts/update.py) apply only to the 1,061,732,679-byte archive with SHA-256 `94d567c2dbc79443cfc2ccc9d5a831d621d25f273a1a05eba573cf33fe66cd01`. The updater checks the returned ranges and their hashes before XZ decompression, then checks the size and SHA-256 of each APK against the verified sample. Android checks update signatures during installation.
+The byte ranges in [update.py](scripts/update.py) apply only to the 1,061,732,679-byte archive with SHA-256 `94d567c2dbc79443cfc2ccc9d5a831d621d25f273a1a05eba573cf33fe66cd01`. The updater checks the returned ranges and their hashes before XZ decompression, then checks Cast and Equalizer against verified APK sizes and SHA-256 hashes. Music 3.3.6 also has a fixed size and SHA-256.
 
-From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. The revised warning and menu were tested offline. Windows and Linux execution remain untested.
+For Music, the updater checks the APK’s package (`com.fiio.music`), version, Android 12 SDK compatibility and embedded APK v2 signing certificate against the known R9 signer. A new release has no pre-recorded file hash. Its SHA-256 is calculated after download and checked again just before installation to detect file changes. Android verifies the actual signature when installing the update. A matching certificate alone cannot establish app safety or full hardware compatibility.
+
+From the repository root, run `python3 -B tests/test-app-updater.py` for offline tests with simulated USB and downloads. The three live downloads were separately checked against local reference APKs. On macOS, the live Music check detected build 120 on an R9 and skipped installation. The download and metadata checks passed on the official 3.3.6 APK. Newer builds and installation through the revised script were simulated. Windows and Linux execution remain untested.
 
 ## Volume panel research
 
