@@ -3,7 +3,9 @@
 Match the volume knob and light strip to the album playing on your R9. Give each light a different color, let just one follow the artwork, or save a favorite pair for everyday listening.
 
 <p align="center">
+  <a href="https://github.com/sgorman71/r9/releases"><img alt="Latest R9 prerelease" src="https://img.shields.io/github/v/release/sgorman71/r9?include_prereleases&amp;sort=date&amp;label=prerelease&amp;color=e57924"></a>
   <a href="https://github.com/sgorman71/r9/actions/workflows/validate.yml"><img alt="host checks status" src="https://img.shields.io/github/actions/workflow/status/sgorman71/r9/validate.yml?branch=main&amp;label=host%20checks"></a>
+  <a href="https://github.com/sgorman71/r9/releases"><img alt="R9 installation kit ZIP downloads across all releases" src="https://img.shields.io/github/downloads/sgorman71/r9/r9-a12-kit.zip?displayAssetName=false&amp;label=kit%20downloads"></a>
   <a href="docs/installation-guide.md"><img alt="device FiiO R9" src="https://img.shields.io/badge/device-FiiO%20R9-007ec6"></a>
   <a href="docs/firmware-compatibility.md"><img alt="installer Android 12 beta Nov 2024" src="https://img.shields.io/badge/installer-Android%2012%20beta%20Nov%202024-e57924"></a>
 </p>
