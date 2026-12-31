@@ -1,5 +1,7 @@
 # RGB Lab for the FiiO R9
 
+[![RGB Lab host checks](https://github.com/sgorman71/r9/actions/workflows/validate.yml/badge.svg)](https://github.com/sgorman71/r9/actions/workflows/validate.yml)
+
 Match the volume knob and light strip to the album playing on your R9. Give each light a different color, let just one follow the artwork, or save a favorite pair for everyday listening.
 
 **[Installation guide](docs/installation-guide.md)** · [App controls](app/README.md) · [Compatibility](docs/firmware-compatibility.md) · [Developer guide](docs/developer-guide.md)
@@ -31,6 +33,8 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 - **Use manual controls.** Drag the wheel, enter a hex value or adjust the sliders. Save up to 12 colors or pairs. Run a hue sweep in Lab and tap **Stop** to hold a shade you like.
 
 ## Get started
+
+The kit and APK links below point to the **v0.4-kit.4** prerelease. The [app source](app/README.md) identifies itself as RGB Lab 0.5. Check the release notes before comparing a downloaded build with the source.
 
 Choose the download for your task. Extract ZIP files into a new folder and keep their contents together.
 
