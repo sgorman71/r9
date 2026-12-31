@@ -1,0 +1,32 @@
+name: Validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check scripts without a device
+        run: |
+          for script in scripts/*.sh tests/*.sh; do bash -n "$script"; done
+          python3 -m compileall -q scripts kernel tests
+      - name: Run RGB Lab host tests and compile against API 35
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          test -f "$ANDROID_JAR"
+          bash scripts/build-lab.sh --test
