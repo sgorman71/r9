@@ -733,7 +733,7 @@ public final class Lab extends Activity {
             footer(false);
             status.setText("Verify RGB to begin");
         });
-        new AlertDialog.Builder(this).setTitle("Settings  ·  0.5").setView(scroll)
+        new AlertDialog.Builder(this).setTitle("Settings  ·  0.5.0").setView(scroll)
                 .setPositiveButton("Done",null).setOnDismissListener(d -> {
                     report = null;
                     updateLive();

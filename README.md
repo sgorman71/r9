@@ -6,7 +6,11 @@ Match the volume knob and light strip to the album playing on your R9. Give each
 
 **[Installation guide](docs/installation-guide.md)** · [App controls](app/README.md) · [Compatibility](docs/firmware-compatibility.md) · [Developer guide](docs/developer-guide.md)
 
-> **Use at your own risk.** This unofficial build targets only FiiO’s **November 2024 Android 12 beta** for the R9. Custom colors require flashing a modified boot image on an unlocked device. You could lose data or brick the R9. Read the [recovery limits](docs/recovery.md) before you start. Returning to Android 10 after migration remains untested.
+> **Unofficial project · Use at your own risk.** RGB Lab is an independent community project. It is not affiliated with, sponsored by, endorsed by or supported by FiiO. Product names and trademarks belong to their respective owners.
+>
+> The RGB installation kit targets only the FiiO R9 running FiiO’s **November 2024 Android 12 beta**. Custom colors require an unlocked device and a modified boot image. Unlocking or flashing can erase your data, prevent the device from starting, damage the device or affect warranty coverage. The manual procedure worked on one R9. The installation scripts have only been tested with simulated devices. Returning to Android 10 after migration remains untested.
+>
+> Back up your data, check [firmware compatibility](docs/firmware-compatibility.md) and read the [recovery limits](docs/recovery.md) before proceeding. Stop if you cannot verify the build or recover the device. The project carries no warranty. See the [license, exclusions and liability disclaimer](LICENSE.md).
 
 **Android 14 port paused.** [Start with the port guide](Android%2014%20port/README.md) and [integration plan](Android%2014%20port/00-integration.md). A reached the launcher and Play Store, but the owner heard no headphone audio and returned to Android 12 B. Shared data did not provide a clean downgrade. There is no Android 14 installer. See the [evidence map](docs/android-14-roadmap.md) and [recovery limits](docs/recovery.md). The installation links below are for Android 12.
 
@@ -34,7 +38,7 @@ The first screenshot shows **one cover driving two lights**. With **Dominant** a
 
 ## Get started
 
-The kit and APK links below point to the **v0.4-kit.4** prerelease. The [app source](app/README.md) identifies itself as RGB Lab 0.5. Check the release notes before comparing a downloaded build with the source.
+The kit and APK links below point to the **v0.4-kit.4** prerelease. The [app source](app/README.md) is at RGB Lab **0.5.0** (Android version code 5). Check the release notes before comparing a downloaded build with the source.
 
 Choose the download for your task. Extract ZIP files into a new folder and keep their contents together.
 

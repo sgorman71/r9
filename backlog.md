@@ -61,4 +61,4 @@
 
 - [x] Document Android 12 beta as the only release target, prerequisites, backup and recovery limits, and when to stop on unsupported devices.
 - [ ] Verify a stock restoration procedure on approved hardware before recommending distribution. Record compatibility by exact build and test outcome.
-- [ ] Review source licensing, third-party redistribution rights and privacy before any public release. Keep the repository private until explicitly approved.
+- [ ] Verify provenance, corresponding source, third-party redistribution rights and privacy for each proposed release. Review the [license exclusions](LICENSE.md) before packaging any component.

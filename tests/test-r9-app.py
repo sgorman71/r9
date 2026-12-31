@@ -10,6 +10,18 @@ M = runpy.run_path(str(ROOT / "scripts/r9-app.py"))
 
 
 class Manifest(unittest.TestCase):
+    def test_app_version_matches_settings_and_candidate(self):
+        source = (ROOT / "app/AndroidManifest.xml").read_bytes()
+        root = ET.fromstring(source)
+        version = root.attrib[M["A"] + "versionName"]
+        self.assertRegex(version, r"^[0-9]+[.][0-9]+[.][0-9]+$")
+        settings = (ROOT / "app/src/Lab.java").read_text()
+        self.assertIn(f'"Settings  ·  {version}"', settings)
+        candidate = ET.fromstring(M["manifest"](source))
+        for field in ("versionName", "versionCode"):
+            key = M["A"] + field
+            self.assertEqual(candidate.attrib[key], root.attrib[key])
+
     def test_unsigned_apk_reproducible_timestamps(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

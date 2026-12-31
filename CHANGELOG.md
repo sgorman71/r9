@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The RGB Lab source and Settings screen now identify the app as 0.5.0. Android version code 5 and the published installation kits are unchanged.
 - Run script checks, host tests and Java compilation without connecting a device (`a67b116`).
 
 ## Published installation kits

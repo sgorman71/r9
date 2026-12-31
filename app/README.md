@@ -1,4 +1,4 @@
-# RGB Lab 0.5
+# RGB Lab 0.5.0
 
 RGB Lab reads Android media sessions and drives the R9's two LED controls from an ordinary app account. It needs the dynamic RGB driver for custom colors. It has no Internet permission and uses no ADB process or root helper. It does not modify firmware or FiiO's saved preferences.
 
