@@ -1,8 +1,12 @@
 # RGB Lab for the FiiO R9
 
-[![RGB Lab host checks](https://github.com/sgorman71/r9/actions/workflows/validate.yml/badge.svg)](https://github.com/sgorman71/r9/actions/workflows/validate.yml)
-
 Match the volume knob and light strip to the album playing on your R9. Give each light a different color, let just one follow the artwork, or save a favorite pair for everyday listening.
+
+<p align="center">
+  <a href="https://github.com/sgorman71/r9/actions/workflows/validate.yml"><img alt="host checks status" src="https://img.shields.io/github/actions/workflow/status/sgorman71/r9/validate.yml?branch=main&amp;label=host%20checks"></a>
+  <a href="docs/installation-guide.md"><img alt="device FiiO R9" src="https://img.shields.io/badge/device-FiiO%20R9-007ec6"></a>
+  <a href="docs/firmware-compatibility.md"><img alt="installer Android 12 beta Nov 2024" src="https://img.shields.io/badge/installer-Android%2012%20beta%20Nov%202024-e57924"></a>
+</p>
 
 **[Installation guide](docs/installation-guide.md)** · [App controls](app/README.md) · [Compatibility](docs/firmware-compatibility.md) · [Developer guide](docs/developer-guide.md)
 
