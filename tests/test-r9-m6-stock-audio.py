@@ -26,9 +26,16 @@ STUBS = {
     }""",
     "content/ContentResolver": "public class ContentResolver {}",
     "provider/Settings": """public class Settings {
-        public static class System {
+        public static class Secure {
+            public static int mode = -1;
+            public static boolean putInt(android.content.ContentResolver r,String key,int value){
+                assert key.equals("r9_local_output");
+                mode=value;
+                return true;
+            }
             public static int gain;
             public static int getInt(android.content.ContentResolver resolver,String key,int def){
+                if (key.equals("r9_local_output")) return mode;
                 assert key.equals("output_mode_po_gain");
                 return gain;
             }
@@ -113,13 +120,22 @@ def verify(trial, source, work):
     hal = (stage / M["HAL"] / "DeviceHalHidl.cpp").read_text()
     assert "u:r:system_server:s0" in hal and "getCallingUid() != 1000" in hal
     assert "r9::apply(command" in hal and "openPrimaryDevice(" not in hal
+    ui = stage / M["VOLUME_UI"]
+    status = stage / M["STATUS_UI"]
+    assert 'level.update(ss.levelMax == 120' in (ui / 'VolumeDialogImpl.java').read_text()
+    for name, tag in (("status_bar.xml", "com.android.systemui.statusbar.R9Playback"),
+                      ("volume_dialog_row.xml", "com.android.systemui.volume.R9Level")):
+        layout = ET.parse(stage / M["LAYOUT"] / name)
+        assert len(layout.findall(".//" + tag)) == 1
     jdk = Path(os.environ["JAVA_HOME"]) / "bin"
     for name, stub in STUBS.items():
         folder, cls = name.split("/")
         (work / (cls + ".java")).write_text(f"package android.{folder};\n" + stub)
     subprocess.run([jdk / "javac", "-Xlint:all", "-Werror", "-d", work, *work.glob("*.java"),
-                    java / "R9StockAudio.java", ROOT / "tests/volume/R9StockTest.java"], check=True)
+                    java / "R9StockAudio.java", ROOT / "tests/volume/R9StockTest.java",
+                    status / "R9Pcm.java", ROOT / "tests/volume/R9PcmTest.java"], check=True)
     subprocess.run([jdk / "java", "-ea", "-cp", work, "com.android.server.audio.R9StockTest"], check=True)
+    subprocess.run([jdk / "java", "-ea", "-cp", work, "com.android.systemui.statusbar.R9PcmTest"], check=True)
     subprocess.run(["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
                     ROOT / "tests/stock-audio.cpp", "-o", work / "native"], check=True)
     subprocess.run([work / "native"], check=True)

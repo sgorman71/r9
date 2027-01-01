@@ -5,6 +5,7 @@ if [[ $# != 2 ]]; then
     echo "usage: $0 AOSP_ROOT VERIFIED_STAGE" >&2
     exit 2
 fi
+scripts=$(cd "$(dirname "$0")" && pwd -P)
 stage=$(cd "$2" && pwd -P)
 cd "$1"
 test -f build/envsetup.sh
@@ -22,6 +23,12 @@ paths = {
     "frameworks/base/services/core/java/com/android/server/audio/R9StockAudio.java": None,
     "frameworks/av/media/libaudiohal/impl/stock-control.h": None,
     "frameworks/av/media/libaudiohal/impl/stock-hidl.h": None,
+    "frameworks/base/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogImpl.java": 'a617d845e9dcfbd54b9c6e82c7592256b6851f96d25f4b301869964a7e0f1cbb',
+    "frameworks/base/packages/SystemUI/res/layout/status_bar.xml": '05aa5a57dcc3483c5d18b32c3833dab38bf832b2ed590a94e64e90c476c80a41',
+    "frameworks/base/packages/SystemUI/res/layout/volume_dialog_row.xml": 'cf8b8b1c66553102364eefe69ab5e5e7b88f5fb37da60b09d23ac2355d02f2af',
+    "frameworks/base/packages/SystemUI/src/com/android/systemui/volume/R9Level.java": None,
+    "frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/R9Pcm.java": None,
+    "frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/R9Playback.java": None,
 }
 updates = {}
 for name, expected in paths.items():
@@ -46,18 +53,19 @@ fi
 export OUT_DIR="$PWD/out-r9-audio"
 source build/envsetup.sh
 lunch aosp_arm64-user
-m -j"${R9_JOBS:-2}" services libaudioflinger libaudiohal@6.0
+m -j"${R9_JOBS:-2}" services libaudioflinger libaudiohal@6.0 SystemUI
 system="$OUT_DIR/target/product/generic_arm64/system"
+ui="$OUT_DIR/target/product/generic_arm64/system_ext/priv-app/SystemUI/SystemUI.apk"
+test -s "$ui"
+unzip -tq "$ui"
+sha256sum "$ui"
 test -s "$system/framework/services.jar"
 unzip -tq "$system/framework/services.jar"
 for lib in libaudioflinger.so libaudiohal@6.0.so; do
     readelf -h "$system/lib64/$lib" | grep -Eq 'Machine:.*AArch64'
 done
 (cd "$system" && sha256sum framework/services.jar lib64/libaudioflinger.so lib64/libaudiohal@6.0.so)
-readelf -dW "$system/lib64/libaudiohal@6.0.so" > "$OUT_DIR/r9-audio-needed.txt"
-if ! grep -Fq 'Shared library: [/system/lib64/hw/r9.so]' "$OUT_DIR/r9-audio-needed.txt" ||
-    grep -Fq 'Shared library: [android.hardware.audio@6.0.so]' "$OUT_DIR/r9-audio-needed.txt"; then
-    echo "Compilation finished. HOLD for scoped R9 HIDL translation." >&2
-    exit 3
-fi
-echo 'Dependency path verified. Offline artifacts only.'
+# Keep the original outputs intact for reproducible rebuilds and review.
+trial=$(mktemp -d "$OUT_DIR/r9-linked.XXXXXXXX")
+python3 "$scripts/r9-m6-audio-link.py" "$system/lib64/libaudiohal@6.0.so" "$trial/libaudiohal@6.0.so"
+echo "Offline adapter only. Verify the translated client in the target image before packaging."

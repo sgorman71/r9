@@ -13,7 +13,14 @@ PINS = {
     "AudioFlinger.cpp": "b8b107554ca40e3ab9ebc81de8337b2db65598047dbe0a3f86001057e53576b1",
     "DeviceHalHidl.cpp": "5bb010aa87d9ddecc9fe7ee01ab2d36c1f35cbc2f912723641e2f3f9fdd4704b",
     "AudioService.java": "eb6fc1d44f8c0ba445c8e4c6731eac400947dcc853d5d5b0783e28bc6270afbf",
+    "VolumeDialogImpl.java": "a617d845e9dcfbd54b9c6e82c7592256b6851f96d25f4b301869964a7e0f1cbb",
+    "status_bar.xml": "05aa5a57dcc3483c5d18b32c3833dab38bf832b2ed590a94e64e90c476c80a41",
+    "volume_dialog_row.xml": "cf8b8b1c66553102364eefe69ab5e5e7b88f5fb37da60b09d23ac2355d02f2af",
 }
+UI = "frameworks/base/packages/SystemUI/"
+LAYOUT = UI + "res/layout/"
+VOLUME_UI = UI + "src/com/android/systemui/volume/"
+STATUS_UI = UI + "src/com/android/systemui/statusbar/"
 JAVA = "frameworks/base/services/core/java/com/android/server/audio/"
 HAL = "frameworks/av/media/libaudiohal/impl/"
 AF = "frameworks/av/services/audioflinger/"
@@ -56,7 +63,8 @@ def service(src):
         src = edit(src, f'SystemProperties.getInt("ro.config.media_vol_{prop}", -1)', value, True)
     src = edit(src, 'public void onSystemReady() {\n        mSystemReady = true;', """
         mR9StockAudio = new R9StockAudio(mAudioHandler, mContentResolver,
-                () -> getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
+                () -> getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC),
+                device -> setStreamVolumeInt(AudioSystem.STREAM_MUSIC, 0, device, false, TAG, true));
         mR9StockAudio.start();""")
     src = edit(src, 'case AudioSystem.AUDIO_STATUS_SERVER_DIED:',
                '\n                    if (mR9StockAudio != null) mR9StockAudio.invalidate();')
@@ -148,6 +156,44 @@ namespace android {
 #endif""")
 
 
+def dialog(src):
+    return edit(src, "final boolean isMusicStream = row.stream == AudioManager.STREAM_MUSIC;", """
+        if (isMusicStream) {
+            R9Level level = row.view.findViewWithTag("r9_level");
+            if (level != null) level.update(ss.levelMax == 120 && !ss.routedToBluetooth
+                    ? ss.level : -1);
+        }""")
+
+
+def volume_row(src):
+    anchor = '        <FrameLayout\n            android:id="@+id/volume_row_slider_frame"'
+    return edit(src, anchor, """        <com.android.systemui.volume.R9Level
+            android:tag="r9_level"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:textSize="13sp"
+            android:textColor="?android:attr/colorControlNormal"
+            android:visibility="gone" />
+""" + anchor, True)
+
+
+def status_bar(src):
+    anchor = '                    <include layout="@layout/ongoing_call_chip" />'
+    return edit(src, anchor, """
+                    <com.android.systemui.statusbar.R9Playback
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:textAppearance="@style/TextAppearance.StatusBar.Clock"
+                        android:textSize="9sp"
+                        android:includeFontPadding="false"
+                        android:maxLines="2"
+                        android:ellipsize="end"
+                        android:visibility="gone" />""")
+
+
 def stage(trial, source, dest):
     data = (trial / "verified-inputs.json").read_bytes()
     if hashlib.sha256(data).hexdigest() != VOLUME["MANIFEST"]:
@@ -157,11 +203,17 @@ def stage(trial, source, dest):
     files = {}
     for directory, name, patch in ((JAVA, "AudioService.java", service),
                                    (AF, "AudioFlinger.cpp", flinger),
+                                   (LAYOUT, "status_bar.xml", status_bar),
+                                   (LAYOUT, "volume_dialog_row.xml", volume_row),
+                                   (VOLUME_UI, "VolumeDialogImpl.java", dialog),
                                    (HAL, "DeviceHalHidl.cpp", hidl)):
         data = (source / name).read_bytes()
         if hashlib.sha256(data).hexdigest() != PINS[name]:
             raise ValueError(name)
         files[directory + name] = patch(data.decode()).encode()
+    for path, name in ((VOLUME_UI, "R9Level.java"), (STATUS_UI, "R9Pcm.java"),
+                       (STATUS_UI, "R9Playback.java")):
+        files[path + name] = (HERE / "framework-guest/systemui" / name).read_bytes()
     files[JAVA + "R9StockAudio.java"] = (HERE / "framework-guest/volume/R9StockAudio.java").read_bytes()
     for name in ("stock-control.h", "stock-hidl.h"):
         files[HAL + name] = (HERE / "audio-guest" / name).read_bytes()

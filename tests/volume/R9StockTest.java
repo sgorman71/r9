@@ -9,7 +9,9 @@ import java.util.Set;
 public class R9StockTest {
     static Set<Integer> route = Set.of(8);
     static final Handler handler = new Handler();
-    static final R9StockAudio audio = new R9StockAudio(handler, null, () -> route);
+    static int resetCount;
+    static final R9StockAudio audio = new R9StockAudio(handler, null, () -> route,
+            device -> { assert device == 8; resetCount++; });
 
     static void expect(String trace) {
         handler.drain();
@@ -25,11 +27,19 @@ public class R9StockTest {
         audio.start();
         audio.applied(3, 8, 120, 1200, false);
         expect(zero);
-        for (int i = 1; i <= 120; i++) {
-            Settings.System.gain = i % 5;
-            change(i);
-            expect("r9_local=" + i + "," + (i % 5) + ";");
+        assert Settings.Secure.mode == 3 && resetCount == 1;
+        for (int gain = 0; gain < 5; gain++) {
+            Settings.Secure.gain = gain;
+            change(90);
+            expect(zero);
+            for (int i = 1; i <= 120; i++) {
+                change(i);
+                expect("r9_local=" + i + "," + gain + ";");
+            }
+            change(0);
+            expect(zero);
         }
+        Settings.Secure.gain = 0;
         change(3);
         audio.request(8, 40);
         expect("");
@@ -58,6 +68,7 @@ public class R9StockTest {
             audio.reset();
             change(2);
             expect("");
+            assert Settings.Secure.mode == (mode == 2 ? 2 : -1);
         }
         FileUtils.mode = 3;
         for (Set<Integer> devices : java.util.List.of(Set.of(2), Set.of(8, 2), Set.of(128))) {
@@ -71,10 +82,10 @@ public class R9StockTest {
         audio.applied(2, 8, 10, 1200, false);
         audio.applied(3, 8, 1, 1200, false);
         expect("");
-        Settings.System.gain = 5;
+        Settings.Secure.gain = 5;
         change(1);
         expect(zero);
-        Settings.System.gain = 0;
+        Settings.Secure.gain = 0;
         AudioSystem.status = -1;
         change(1);
         expect("r9_local=1,0;");

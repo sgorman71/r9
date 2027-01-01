@@ -10,12 +10,14 @@ import android.content.ContentResolver;
 import java.io.File;
 import java.io.IOException;
 import java.util.Set;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /** The standard Android key and media-session paths remain in charge of the index. */
 final class R9StockAudio extends UEventObserver {
     private static final File SELECTOR =
             new File("/sys/devices/virtual/misc/fiio_control/output_mode");
+    private final IntConsumer resetIndex;
     private final Handler worker;
     private final ContentResolver settings;
     private final Supplier<Set<Integer>> devices;
@@ -58,10 +60,13 @@ final class R9StockAudio extends UEventObserver {
             new java.util.concurrent.atomic.AtomicIntegerArray(9);
     // Accessed only on the audio handler.
     private int readyEpoch = -1;
+    private int activeGain = -1;
     private int readyDevice;
     private String readyName;
 
-    R9StockAudio(Handler worker, ContentResolver settings, Supplier<Set<Integer>> devices) {
+    R9StockAudio(Handler worker, ContentResolver settings, Supplier<Set<Integer>> devices,
+            IntConsumer resetIndex) {
+        this.resetIndex = resetIndex;
         this.worker = worker;
         this.settings = settings;
         this.devices = devices;
@@ -101,7 +106,10 @@ final class R9StockAudio extends UEventObserver {
 
     synchronized void invalidate() {
         offline = true;
-        ++generation;
+        int epoch = ++generation;
+        worker.post(() -> {
+            if (epoch == generation) publish(-1);
+        });
     }
 
     synchronized void reset() {
@@ -110,9 +118,9 @@ final class R9StockAudio extends UEventObserver {
         worker.post(() -> {
             if (epoch != generation || offline) return;
             Set<Integer> routes = devices.get();
-            if (routes.size() != 1) return;
-            int device = routes.iterator().next();
-            if (local(device)) initialize(device, key(mode()), epoch);
+            int device = routes.size() == 1 ? routes.iterator().next() : -1;
+            int selector = local(device) ? mode() : -1;
+            initialize(device, selector, epoch);
         });
     }
 
@@ -121,12 +129,30 @@ final class R9StockAudio extends UEventObserver {
         reset();
     }
 
-    private void initialize(int device, String name, int epoch) {
+    private void initialize(int device, int selector, int epoch) {
+        String name = key(selector);
         readyEpoch = -1;
+        activeGain = -1;
         if (name != null && send(name, 0, 0, epoch)) {
+            if (generation != epoch || offline) return;
+            resetIndex.accept(device);
             readyDevice = device;
             readyName = name;
             readyEpoch = epoch;
+        }
+        if (generation != epoch) return;
+        // Inform the system volume panel only. Never use this cache to select a route.
+        int visible = (readyEpoch == epoch || selector == 2) ? selector : -1;
+        publish(visible);
+    }
+
+    private void publish(int visible) {
+        try {
+            if (Settings.Secure.getInt(settings, "r9_local_output", -1) != visible) {
+                Settings.Secure.putInt(settings, "r9_local_output", visible);
+            }
+        } catch (RuntimeException unavailable) {
+            android.util.Slog.e("R9StockAudio", "Output display unavailable");
         }
     }
 
@@ -145,16 +171,17 @@ final class R9StockAudio extends UEventObserver {
             if (epoch != generation || (!zero && revision != revisions.get(device))) return;
             Set<Integer> routes = devices.get();
             if (routes.size() != 1 || !routes.contains(device)) return;
-            String name = key(mode());
+            int selector = mode();
+            String name = key(selector);
             if (readyEpoch != epoch || device != readyDevice || !readyName.equals(name)) {
-                initialize(device, name, epoch);
+                initialize(device, selector, epoch);
                 return;
             }
             int level = zero ? 0 : index;
             int gain = 0;
             if (level != 0) {
                 try {
-                    gain = Settings.System.getInt(settings, name + "_gain", 0);
+                    gain = Settings.Secure.getInt(settings, name + "_gain", 0);
                 } catch (RuntimeException unavailable) {
                     level = 0;
                 }
@@ -164,7 +191,19 @@ final class R9StockAudio extends UEventObserver {
                 }
             }
             if (!zero && revision != revisions.get(device)) return;
-            if (!send(name, level, gain, epoch)) readyEpoch = -1;
+            // Never replay an old level on a newly selected gain or route.
+            if (level > 1 && activeGain != gain) {
+                level = 0;
+                gain = 0;
+                resetIndex.accept(device);
+            }
+            if (!send(name, level, gain, epoch)) {
+                readyEpoch = -1;
+                activeGain = -1;
+                publish(-1);
+            } else {
+                activeGain = level == 0 ? -1 : gain;
+            }
         });
     }
 
